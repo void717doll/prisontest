@@ -1156,7 +1156,7 @@ std::vector<std::string> Game::itemLore(const Json& item) const {
         lines.push_back("");
         if (crystalSlots() == 0) {
             int firstLevel =
-                data.crystals["slot_levels"].empty() ? 20 : data.crystals["slot_levels"][0].asInt();
+                data.crystals["slot_levels"].empty() ? 25 : data.crystals["slot_levels"][0].asInt();
             lines.push_back("> Crystal slots unlock at Level " + std::to_string(firstLevel));
         } else {
             for (int i = 0; i < crystalSlots(); ++i) {

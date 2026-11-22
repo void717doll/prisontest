@@ -209,6 +209,7 @@
           "title": "Crystals and dust",
           "body": [
             "Identify a crystal by using it or right-clicking it in inventory, then drag it into an unlocked slot in /crystals.",
+            "slots unlock at pickaxe levels 25, 50, 100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000 and 5000.",
             "Convert spare crystals into dust. Use matching dust to preview crafting a higher-tier crystal.",
             "Dust All processes matching unidentified crystals together, crafting one higher-tier crystal per group of four and keeping leftover dust. Craft All works on matching dust. review the totals before choosing either action."
           ],

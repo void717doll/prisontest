@@ -248,7 +248,7 @@ void inventory(Fixture& f) {
     Value crystal = item("crystal");
     crystal["tier"] = 1;
     f.game.state["inventory_slots"][1] = crystal;
-    f.game.state["pick_level"] = 20;
+    f.game.state["pick_level"] = 25;
     f.open("inventory");
     f.click(inventorySlot(1, 400), SDL_BUTTON_RIGHT);
     const Value identified = f.game.state["inventory_slots"][1];

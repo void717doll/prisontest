@@ -549,10 +549,10 @@ int main(int argc, char** argv) {
               "Buy Max exact prefix affordability");
 
         game.newWorld();
-        game.state["pick_level"] = 19;
+        game.state["pick_level"] = 24;
         game.state["equipped_crystals"].append(equipped("crystal", "sell", .5));
         near(game.boost("money"), 1, "locked crystal must not boost");
-        game.state["pick_level"] = 20;
+        game.state["pick_level"] = 25;
         check(game.crystalSlots() == 1, "first crystal unlock");
         near(game.boost("money"), 1.5, "source fractional crystal boost");
         game.state["equipped_parts"]["head"] = equipped("pick_part", "cash boost", .2);
