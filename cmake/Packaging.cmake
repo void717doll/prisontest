@@ -22,14 +22,26 @@ if(APPLE)
     endif()
 elseif(WIN32)
     install(TARGETS prisoncpp RUNTIME_DEPENDENCY_SET prison_runtime RUNTIME DESTINATION bin)
+    pkg_check_modules(SDL2_COMPAT QUIET sdl2-compat)
+    if(SDL2_COMPAT_FOUND)
+        # sdl2-compat loads sdl3 dynamically, so scan its dependencies explicitly.
+        find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3-shared)
+        install(IMPORTED_RUNTIME_ARTIFACTS SDL3::SDL3-shared
+            RUNTIME_DEPENDENCY_SET prison_runtime RUNTIME DESTINATION bin)
+        install(DIRECTORY "${SDL2_RUNTIME_PREFIX}/share/licenses/sdl2-compat"
+            "${SDL2_RUNTIME_PREFIX}/share/licenses/SDL3"
+            DESTINATION "${PRISON_DATA_DESTINATION}/licenses")
+    else()
+        install(DIRECTORY "${SDL2_RUNTIME_PREFIX}/share/licenses/SDL2"
+            DESTINATION "${PRISON_DATA_DESTINATION}/licenses")
+    endif()
     install(RUNTIME_DEPENDENCY_SET prison_runtime
         DIRECTORIES "${SDL2_RUNTIME_PREFIX}/bin"
         PRE_EXCLUDE_REGEXES "api-ms-.*" "ext-ms-.*"
         POST_EXCLUDE_REGEXES ".*[Ww][Ii][Nn][Dd][Oo][Ww][Ss][/\\\\].*"
         RUNTIME DESTINATION bin)
     install(PROGRAMS packaging/prisontest.cmd DESTINATION .)
-    install(DIRECTORY "${SDL2_RUNTIME_PREFIX}/share/licenses/SDL2"
-        "${SDL2_RUNTIME_PREFIX}/share/licenses/freetype"
+    install(DIRECTORY "${SDL2_RUNTIME_PREFIX}/share/licenses/freetype"
         "${SDL2_RUNTIME_PREFIX}/share/licenses/libpng"
         DESTINATION "${PRISON_DATA_DESTINATION}/licenses")
 else()

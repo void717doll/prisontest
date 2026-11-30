@@ -108,6 +108,10 @@ on windows x64, use an MSYS2 UCRT64 shell:
 pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-freetype mingw-w64-ucrt-x86_64-libpng mingw-w64-ucrt-x86_64-jsoncpp mingw-w64-ucrt-x86_64-curl
 ```
 
+msys2 now provides `SDL2` through `sdl2-compat`. those packages include `SDL3.dll`
+and its runtime dependencies beside `SDL2.dll`, with both libraries' licenses.
+builds using the original SDL2 keep its license and do not require SDL3.
+
 for win32, use a MINGW32 shell:
 
 ```sh
