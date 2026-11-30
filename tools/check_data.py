@@ -68,6 +68,28 @@ def check(root):
     require(numeric(rampage["bonus_per_step"]) and
             0 < rampage["bonus_per_step"] <= rampage["bonus_cap"] <= 1,
             "rampage: invalid money bonus")
+    bosses = balance["bosses"]
+    require(type(bosses["required_pickaxe_level"]) is int and bosses["required_pickaxe_level"] >= 1,
+            "bosses: invalid pickaxe unlock")
+    require(numeric(bosses["chance"]) and 0 < bosses["chance"] <= 1, "bosses: invalid spawn chance")
+    require(numeric(bosses["duration"], 1) and numeric(bosses["cooldown"], bosses["duration"]),
+            "bosses: invalid encounter timers")
+    require(numeric(bosses["strike_seconds"], .1), "bosses: invalid strike cooldown")
+    variants = bosses["variants"]
+    require(len(variants) > 0, "bosses: missing variants")
+    unique(variants, "id", "bosses")
+    levels = [row["prestige"] for row in variants]
+    require(all(type(level) is int and level >= 0 for level in levels) and
+            levels[0] == 0 and levels == sorted(set(levels)), "bosses: invalid prestige unlocks")
+    for row in variants:
+        require(isinstance(row["label"], str) and row["label"] and
+                re.fullmatch(r"#[0-9a-fA-F]{6}", row["color"]), "bosses: invalid name or color")
+        require(type(row["health"]) is int and 1 <= row["health"] <= 10000 and
+                row["health"] * bosses["strike_seconds"] < bosses["duration"],
+                "bosses: fight cannot finish within its duration")
+        require(type(row["points"]) is int and 1 <= row["points"] <= 100 and
+                type(row["crystal_tier"]) is int and 1 <= row["crystal_tier"] <= 10,
+                "bosses: invalid reward")
 
     enchants = tables["enchants"]
     economy = tables["native_economy"]

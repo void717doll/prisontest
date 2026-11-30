@@ -338,6 +338,10 @@ void UI::Impl::devMine(Rect box) {
               "Refills the mine at the selected size. Rank and prestige stay unchanged. "
               "Maximum size: 100 × 100 wide, 49 mineable blocks deep.",
               14);
+    button({x, y + 326, width, 36}, "Summon Boss", [this] { command("/test boss"); },
+           available && !game.state["boss"].get("active", false).asBool() &&
+               game.state["boss"].get("crystal_reward", 0).asInt() == 0 &&
+               !game.state["autominer_active"].asBool());
 }
 
 void UI::Impl::devStress(Rect box) {

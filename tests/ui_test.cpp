@@ -1,3 +1,5 @@
+#include "prison/bosses.hpp"
+#include "prison/quarry.hpp"
 #include "prison/ui.hpp"
 #include "prison/world.hpp"
 #include <SDL.h>
@@ -7,6 +9,7 @@
 #include <filesystem>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <stdexcept>
 
 using namespace prison;
@@ -825,6 +828,81 @@ void rampageHud(Fixture& f) {
     }
 }
 
+void bossViews(Fixture& f) {
+    f.fresh();
+    f.context.settings = defaultSettings();
+    auto top = [&] {
+        const auto image = f.pixels();
+        return std::vector<unsigned char>(image.end() - 1280 * 50 * 4, image.end());
+    };
+    const auto idle = top();
+    Mine mine(f.game.data);
+    mine.reset(0, 0, 72);
+    while (mine.resetting() || mine.pendingChunks())
+        mine.step();
+    check(f.game.spawnBoss(mine.spawn() + Vec3{0, -.5f, -1.5f}, true), "spawn visible boss fixture");
+    const auto full = top();
+    check(full != idle, "active boss has a health bar above the mine");
+    f.paint("boss-health");
+    f.game.state["boss"]["health"] = 60;
+    check(top() != full, "boss health bar and weakspot update during the fight");
+    f.paint("boss-half-health");
+
+    f.ui.apply(f.game.command("/boss"));
+    f.paint("boss-menu");
+    check(f.ui.menu() == "bosses", "boss command opens encounter details");
+    const Rect box = panel(690, 490);
+    const Point control{640, box.y + box.h - 45};
+    f.click(control);
+    check(!f.ui.capturesInput() && f.action("mine_entry", "boss"), "go to boss requests a clear combat view");
+
+    const Vec3 eye = mine.spawn() + Vec3{0, 1.62f, 3};
+    const Vec3 direction = mine.spawn() + Vec3{0, 1.125f, -1.5f} - eye;
+    const float yaw = std::atan2(-direction.x, -direction.z);
+    const float pitch = std::atan2(direction.y, std::hypot(direction.x, direction.z));
+    f.renderer.begin(1);
+    f.renderer.world(mine, eye, yaw, pitch, 72);
+    const auto scenery = f.readPixels();
+    f.renderer.boss(f.game.state["boss"], bossWeakPart(f.game.state["boss"]), .5f);
+    check(f.readPixels() != scenery, "boss model is visible in the mine");
+    f.renderer.beginUI();
+    f.ui.draw();
+    if (!f.screenshots.empty())
+        f.renderer.screenshot(f.screenshots / "boss-mine.png");
+    const auto active = f.game.state["boss"];
+    check(f.game.tickBoss(180), "boss fixture expires");
+    check(top() == idle, "expired boss removes its health bar");
+    f.open("bosses");
+    f.context.actions.clear();
+    f.click(control);
+    check(f.action("command", "/test boss"), "devmode summon goes through the command handler");
+    f.ui.apply(f.game.command("/test boss"));
+    check(f.action("boss_spawn") && !f.ui.capturesInput(), "devmode command queues a world boss spawn");
+
+    f.game.state["boss"] = active;
+    f.game.state["boss"]["active"] = false;
+    f.game.state["boss"]["health"] = 0;
+    f.game.state["boss"]["crystal_reward"] = 1;
+    for (unsigned i = 1; i < f.game.state["inventory_slots"].size(); ++i)
+        f.game.state["inventory_slots"][i] = item("pickaxe");
+    f.open("bosses");
+    f.paint("boss-pending-crystal");
+    f.click(control);
+    check(f.game.state["boss"]["crystal_reward"] == 1 && f.ui.menu() == "bosses",
+          "full inventory keeps boss crystal available to claim");
+    f.game.state["inventory_slots"][1] = Value();
+    f.click(control);
+    check(f.game.state["boss"]["crystal_reward"] == 0 &&
+              f.game.state["inventory_slots"][1]["id"] == "crystal",
+          "boss reward button collects the pending crystal after a slot is freed");
+    f.game.state["devmode"] = false;
+    f.paint();
+    f.context.actions.clear();
+    f.click(control);
+    check(f.context.actions.empty(), "normal worlds cannot summon a boss from its menu");
+    f.fresh();
+}
+
 void savedHud(Fixture& f) {
     f.fresh();
     f.context.settings["hud"]["hotbar"]["x"] = "invalid";
@@ -881,6 +959,55 @@ void discoveryViews(Fixture& f) {
     f.open("more");
     f.paint("more-menu");
     f.fresh();
+}
+
+void quarryArt(Fixture& f) {
+    Mine mine(f.game.data);
+    mine.reset(0, 0, 72);
+    while (mine.resetting() || mine.pendingChunks())
+        mine.step();
+    const auto saved = mine.snapshot();
+    auto fingerprint = [](const std::vector<unsigned char>& pixels) {
+        std::uint64_t hash = 14695981039346656037ull;
+        for (unsigned char byte : pixels) {
+            hash ^= byte;
+            hash *= 1099511628211ull;
+        }
+        return hash;
+    };
+    f.renderer.begin(1);
+    const auto empty = fingerprint(f.readPixels());
+    auto render = [&](const Value& style, const std::string& image) {
+        mine.setQuarryStyle(style);
+        f.renderer.begin(1);
+        f.renderer.world(mine, {25, 28, 35}, .62f, -.57f, 72);
+        const auto pixels = fingerprint(f.readPixels());
+        check(pixels != empty, "quarry theme must render visible scenery");
+        check(mine.snapshot() == saved, "quarry art changes must preserve the mined blocks and rewards");
+        if (!image.empty() && !f.screenshots.empty())
+            f.renderer.screenshot(f.screenshots / (image + ".png"));
+        return pixels;
+    };
+    const auto classic = sanitizeQuarryStyle(Value(), 0);
+    std::set<std::uint64_t> themes;
+    const std::string themeCategory = "theme";
+    for (const auto& choice : quarryChoices(themeCategory)) {
+        auto style = classic;
+        for (const auto& category : quarryCategories())
+            style[category.id] = choice.id;
+        check(themes.insert(render(style, "quarry-" + choice.id)).second,
+              "each quarry theme needs distinct scenery");
+    }
+    for (const auto& category : quarryCategories()) {
+        std::set<std::uint64_t> variants;
+        for (const auto& choice : quarryChoices(category.id)) {
+            auto style = classic;
+            style[category.id] = choice.id;
+            const auto image = choice.id == "emerald" ? "quarry-mixed-" + category.id : "";
+            if (!variants.insert(render(style, image)).second)
+                throw std::runtime_error("quarry art is unchanged for " + category.id + ": " + choice.id);
+        }
+    }
 }
 
 void rendererChecks(Fixture& f) {
@@ -1107,8 +1234,10 @@ int main(int argc, char** argv) {
         itemTooltips(fixture);
         miningHover(fixture);
         rampageHud(fixture);
+        bossViews(fixture);
         savedHud(fixture);
         rendererChecks(fixture);
+        quarryArt(fixture);
         discoveryViews(fixture);
         std::cout << "ui regression checks passed\n";
     } catch (const std::exception& error) {

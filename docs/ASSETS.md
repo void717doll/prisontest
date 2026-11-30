@@ -7,7 +7,7 @@ or cache them.
 | directory | contents |
 | --- | --- |
 | `ui/` | app icon, title and menu artwork |
-| `textures/` | blocks, items and mining effects |
+| `textures/` | blocks, quarry surroundings, items and mining effects |
 | `sounds/` | mining, movement and item sounds |
 | `fonts/` | interface fonts |
 | `data/` | gameplay tables and help pages |
@@ -20,6 +20,29 @@ working directory works too. subdirectories such as `sounds/prison/` are kept.
 to add an asset, add its relative filename to `resources.txt` and rebuild.
 building or packaging fails if a listed file is missing. only listed runtime
 files are copied, along with the resource list, credits and packaged licenses.
+
+the four mine textures are drawn from `tools/generate_block_art.py` using only
+the Python standard library. quarry textures come from
+`tools/generate_environment_art.py`, which requires Pillow to regenerate them.
+both draw original patterns without source images. the PNGs are checked in;
+neither generator nor Pillow is needed to build or run the game.
+
+each `textures/environment/<theme>.png` contains a 7×3 sheet of 32-pixel tiles.
+the tile order is defined by `TILES` in the generator and matches the renderer's
+quarry atlas slots. theme ids and the separate path, lamp, flower and banner
+choices remain stable in world saves.
+
+regenerate the textures, or check that the checked-in files match their source:
+
+```sh
+python3 tools/generate_block_art.py
+python3 tools/generate_environment_art.py
+python3 tools/generate_block_art.py --check
+python3 tools/generate_environment_art.py --check
+```
+
+[asset credits](../ASSET_CREDITS.md) records this artwork's provenance and the
+separate font, sound and reference-asset credits.
 
 run `python3 tools/check_data.py .` after editing gameplay data.
 in the shared `client/`, `assets/`, `site/` workspace, run

@@ -35,6 +35,11 @@ class Game {
     void recordEnchantPayout(const std::string& id, const std::string& wallet, double amount);
     Json captureRewardContext() const;
     double rampageBonus() const;
+    void loadBoss();
+    bool spawnBoss(Vec3 position, bool development = false);
+    bool tickBoss(double seconds);
+    Result strikeBoss(int part);
+    Result claimBossReward();
     MiningReward mineBlock(const std::string& blockId, bool allowProcs = true, bool manual = true,
                            const std::string& source = "manual", const Json& context = Json());
     void finishProc(int virtualBlocks, int compressedBlocks, const Json& context = Json());

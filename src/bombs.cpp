@@ -7,20 +7,16 @@ Result Bombs::launch(Mine& mine, const Game& game, Vec3 origin, Vec3 direction, 
         return {false, "Wait for the mine to refill."};
     if (game.state.get("autominer_active", false).asBool())
         return {false, "Stop automining before throwing a bomb."};
-    if (cooldown_ > 0)
-        return {false, "Wait before throwing another bomb."};
     if (projectiles_.size() + blasts_.size() >= 4)
         return {false, "Wait for your other bombs to finish."};
     if (tier < 1 || tier > 20)
         return {false, "Invalid bomb tier."};
     projectiles_.push_back({origin, direction * 24, 0, tier, mine.generation()});
-    cooldown_ = 2;
     return {};
 }
 void Bombs::clear() {
     projectiles_.clear();
     blasts_.clear();
-    cooldown_ = 0;
 }
 void Bombs::tick(Mine& mine, Game& game, double seconds) {
     if (mine.resetting() || game.shaftComplete()) {
@@ -28,7 +24,6 @@ void Bombs::tick(Mine& mine, Game& game, double seconds) {
         return;
     }
     const float dt = std::clamp(float(seconds), 0.f, .1f);
-    cooldown_ = std::max(0.f, cooldown_ - dt);
     for (auto it = projectiles_.begin(); it != projectiles_.end();) {
         if (it->generation != mine.generation()) {
             it = projectiles_.erase(it);

@@ -1,4 +1,5 @@
 #include "prison/bombs.hpp"
+#include "prison/bosses.hpp"
 #include "prison/companion.hpp"
 #include "prison/game.hpp"
 #include "prison/help.hpp"
@@ -319,9 +320,11 @@ int run(const Options& options) {
     bool held = false;
     double saveTime = 0;
     std::uint64_t generation = mine.generation();
+    int bossTarget = -1;
     std::future<Json> saving;
     auto restorePlayer = [&]() {
         companion.clear();
+        mine.setBoss(game.state["boss"]);
         position = mine.spawn();
         velocity = {};
         vertical = 0;
@@ -342,6 +345,8 @@ int run(const Options& options) {
                             : -.25f;
             }
         }
+        if (game.state["boss"].get("active", false).asBool() && !mine.spaceFree(position, .3f, 1.8f))
+            position = mine.spawn();
     };
     restorePlayer();
     auto save = [&](bool async) {
@@ -371,6 +376,9 @@ int run(const Options& options) {
     };
     auto reset = [&]() {
         companion.clear();
+        game.state["boss"]["active"] = false;
+        game.state["boss"]["remaining"] = 0;
+        bossTarget = -1;
         configureMine(mine, game);
         mine.reset(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
         position = mine.spawn();
@@ -392,12 +400,26 @@ int run(const Options& options) {
         apply(game.command(command));
     if (ctx.playing && !options.stress.empty())
         apply(game.command("/test stress " + options.stress));
+    auto summonBoss = [&](bool development) {
+        if (!game.spawnBoss(mine.spawn() + Vec3{0, -.5f, -1.5f}, development))
+            return false;
+        mine.setBoss(game.state["boss"]);
+        if (!mine.spaceFree(position, .3f, 1.8f)) {
+            position = mine.spawn();
+            velocity = {};
+            vertical = 0;
+        }
+        return true;
+    };
     auto reward = [&](const std::string& block, Cell origin, bool manual) {
         auto result = game.mineBlock(block, manual, manual);
         if (result.ok)
             game.recordShaftMining(1);
         for (const auto& proc : result.procs)
             procJobs.enqueue(game, mine, proc, origin, result.context);
+        if (result.ok && manual && mine.resetRemaining() < 0 && summonBoss(false))
+            ctx.say(game.state["boss"]["label"].asString() +
+                    " has awakened at the mine entrance. Use /boss to reach it.");
     };
     Clock::time_point last = Clock::now();
     std::vector<double> frameTimes;
@@ -597,6 +619,23 @@ int run(const Options& options) {
                         ui.open("");
                     }
                     ui.apply(result);
+                } else if (action.kind == "boss_spawn" && ctx.playing) {
+                    if (mine.resetting() && game.state.get("devmode", false).asBool() &&
+                        !game.inShaft() && !game.state["autominer_active"].asBool() &&
+                        !game.state["boss"].get("active", false).asBool() &&
+                        game.state["boss"].get("crystal_reward", 0).asInt() == 0) {
+                        if (std::none_of(ctx.actions.begin(), ctx.actions.end(),
+                                         [](const UiAction& item) { return item.kind == "boss_spawn"; }))
+                            ctx.actions.push_back(action);
+                        continue;
+                    }
+                    if (!mine.resetting() && summonBoss(true)) {
+                        ui.open("");
+                        ctx.actions.push_back({"mine_entry", "boss"});
+                        ctx.say(game.state["boss"]["label"].asString() + " summoned at the mine entrance.");
+                    } else
+                        ui.apply({false, "Boss unavailable. Leave the shaft, stop automining or finish "
+                                         "the current fight and collect its reward."});
                 } else if (action.kind == "reset" && ctx.playing) {
                     if (game.inShaft())
                         ui.apply({false, "Use /shaft to descend or return to your mine."});
@@ -606,6 +645,15 @@ int run(const Options& options) {
                     position = mine.spawn();
                     yaw = mine.spawnYaw();
                     pitch = -.25f;
+                    if (action.value == "boss" && game.state["boss"].get("active", false).asBool()) {
+                        position = position + Vec3{0, 0, 3};
+                        const auto& boss = game.state["boss"];
+                        const Vec3 centre{boss["x"].asFloat(), boss["y"].asFloat() + 1.625f,
+                                          boss["z"].asFloat()};
+                        const Vec3 direction = centre - (position + Vec3{0, 1.62f, 0});
+                        yaw = std::atan2(-direction.x, -direction.z);
+                        pitch = std::atan2(direction.y, std::hypot(direction.x, direction.z));
+                    }
                     vertical = damage = 0;
                     velocity = {};
                     held = false;
@@ -667,6 +715,12 @@ int run(const Options& options) {
             mine.tick(dt);
             if (generation != mine.generation()) {
                 generation = mine.generation();
+                auto& boss = game.state["boss"];
+                if (boss.get("active", false).asBool() &&
+                    std::abs(boss["z"].asFloat() - (mine.spawn().z - 1.5f)) > .1f) {
+                    boss["active"] = false;
+                    boss["remaining"] = 0;
+                }
                 position = mine.spawn();
                 yaw = 0;
                 pitch = -.25f;
@@ -713,6 +767,9 @@ int run(const Options& options) {
             ctx.resetting = mine.resetting();
             ctx.mineSize = {mine.width(), mine.height(), mine.depth()};
             bool input = !ui.capturesInput() && focused && !mine.resetting();
+            if (game.tickBoss(elapsed))
+                ctx.say("The boss returned to stone.");
+            mine.setBoss(game.state["boss"]);
             const Uint8* keys = SDL_GetKeyboardState(nullptr);
             if (input) {
                 float forward = (keys[SDL_SCANCODE_W] ? 1.f : 0) - (keys[SDL_SCANCODE_S] ? 1.f : 0),
@@ -759,13 +816,31 @@ int run(const Options& options) {
             Vec3 eye = position + Vec3{0, 1.62f, 0},
                  dir{-std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch)};
             auto hit = mine.raycast(eye, dir, 8);
-            if (!hit.hit || target.x != hit.cell.x || target.y != hit.cell.y || target.z != hit.cell.z) {
+            const auto bossHit = raycastBoss(game.state["boss"], eye, dir,
+                                             hit.hit ? std::min(8.f, hit.distance) : 8.f);
+            if (bossHit.part != bossTarget ||
+                (bossHit.part < 0 &&
+                 (!hit.hit || target.x != hit.cell.x || target.y != hit.cell.y || target.z != hit.cell.z))) {
                 damage = 0;
                 target = hit.cell;
             }
+            bossTarget = bossHit.part;
             int index = game.state.get("selected_hotbar_index", 0).asInt();
             bool pick = game.state["inventory_slots"][index].get("id", "") == "pickaxe";
-            if (held && input && hit.mineable && pick && procJobs.size() < 61 &&
+            if (held && input && pick && bossTarget >= 0 &&
+                bossTarget == bossWeakPart(game.state["boss"]) &&
+                !game.state["autominer_active"].asBool()) {
+                damage += dt / std::max(.05, game.data.balance["bosses"]["strike_seconds"].asDouble());
+                swing = std::fmod(swing + float(dt) * 4, 1.f);
+                if (damage >= 1) {
+                    const auto result = game.strikeBoss(bossTarget);
+                    if (!result.message.empty())
+                        ui.apply(result);
+                    if (result.ok)
+                        audio.play(MiningSound::Break, ctx.settings.get("master_volume", 1).asFloat());
+                    damage = 0;
+                }
+            } else if (held && input && bossTarget < 0 && hit.mineable && pick && procJobs.size() < 61 &&
                 !game.state["autominer_active"].asBool() && !game.shaftComplete()) {
                 digSoundDelay -= float(dt);
                 if (digSoundDelay <= 0) {
@@ -825,14 +900,16 @@ int run(const Options& options) {
             renderer.begin(gui, mine.skyColor());
             renderer.world(mine, eye, yaw, pitch,
                            std::clamp(ctx.settings.get("fov", 72).asFloat(), 50.f, 120.f));
-            if (input && hit.mineable)
+            if (input && bossTarget < 0 && hit.mineable)
                 renderer.selection(hit.cell, damage);
+            renderer.boss(game.state["boss"], bossTarget, damage);
             for (const auto& bomb : bombs.projectiles())
                 renderer.billboard(bomb.position, .45f, "textures/minebomb.png", yaw, pitch);
             renderer.companion(companion, activePet, yaw, pitch);
             renderer.beginUI();
-            renderer.mineHologram(mine, eye, yaw, pitch, ctx.settings.get("fov", 72).asFloat(),
-                                  game.state["rank_index"].asInt(), game.state["shaft"]);
+            if (bossTarget < 0)
+                renderer.mineHologram(mine, eye, yaw, pitch, ctx.settings.get("fov", 72).asFloat(),
+                                      game.state["rank_index"].asInt(), game.state["shaft"]);
             Json heldItem = game.state["inventory_slots"][index];
             int tier = game.state.get("parts_prestige", 0).asInt();
             if (heldItem.get("id", "") == "pickaxe") {

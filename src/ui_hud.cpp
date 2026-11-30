@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "prison/bosses.hpp"
 #include <array>
 
 namespace prison {
@@ -25,6 +26,13 @@ Rect UI::Impl::bossBars() {
         Color color;
     };
     std::vector<Bar> bars;
+    const auto& boss = game.state["boss"];
+    if (boss.get("active", false).asBool())
+        bars.push_back({boss["label"].asString() + " · " + bossWeakName(boss) + " · " +
+                            boss["health"].asString() + "/" + boss["maximum"].asString() + " · " +
+                            clockText(std::ceil(boss["remaining"].asDouble())),
+                        boss["health"].asDouble() / std::max(1.0, boss["maximum"].asDouble()),
+                        hexColor(boss["color"].asString())});
     const double rampageTime = game.state.get("_rampage_remaining", 0).asDouble();
     if (rampageTime > 0) {
         const double duration = game.data.balance["rampage"].get("idle_seconds", 120).asDouble();

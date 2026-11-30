@@ -134,6 +134,7 @@ struct UI::Impl {
     void mines();
     void quarry();
     void mineUpgrades();
+    void bosses();
     void shaft();
     void contracts();
     void expeditions();

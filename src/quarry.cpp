@@ -13,7 +13,7 @@ const std::vector<QuarryChoice>& quarryChoices(const std::string& category) {
         {"classic", "Classic quarry", 0}, {"sakura", "Sakura grove", 1},
         {"coral", "Coral grove", 3}, {"crystal", "Crystal grove", 5},
         {"frost", "Frost grove", 8}, {"mushroom", "Mushroom grove", 12},
-        {"bamboo", "Bamboo grove", 20}, {"desert", "Forsaken desert", 30},
+        {"bamboo", "Bamboo grove", 20}, {"desert", "Desert quarry", 30},
         {"volcanic", "Volcanic grove", 40}, {"willow", "Willow grove", 50},
         {"cursed", "Cursed grove", 75}, {"golden", "Golden grove", 100},
         {"birch", "Birch grove", 125}, {"jungle", "Jungle grove", 150},
@@ -40,9 +40,9 @@ const std::vector<QuarryChoice>& quarryChoices(const std::string& category) {
         {"redwood", "Amber lanterns", 200}, {"baobab", "Savanna lanterns", 250},
         {"emerald", "Emerald crystals", 300}};
     static const std::vector<QuarryChoice> flowers = {
-        {"classic", "Meadow flowers", 0}, {"sakura", "Ethereal flowers", 1},
+        {"classic", "Meadow flowers", 0}, {"sakura", "Sakura blossoms", 1},
         {"coral", "Coral blooms", 3}, {"crystal", "Crystal lilies", 5},
-        {"frost", "Frost plants", 8}, {"mushroom", "Illumishrooms", 12},
+        {"frost", "Frost plants", 8}, {"mushroom", "Glow mushrooms", 12},
         {"bamboo", "Lotus flowers", 20}, {"desert", "Desert plants", 30},
         {"volcanic", "Firethorn flowers", 40}, {"willow", "Willow lotus", 50},
         {"cursed", "Cursed blooms", 75}, {"golden", "Golden meadow", 100},

@@ -395,15 +395,20 @@ void delayedRewards(const Data& data) {
     mine.reset(0, 0, 12345);
     check(!bombs.launch(mine, game, {0, 4, 0}, {0, -1, 0}, 1).ok, "bomb launched during refill");
     finish(mine);
+    for (int count = 0; count < 4; ++count)
+        check(bombs.launch(mine, game, {0, 20, 0}, {0, 1, 0}, 1).ok,
+              "consecutive bomb throws must not have a cooldown");
+    check(!bombs.launch(mine, game, {0, 20, 0}, {0, 1, 0}, 1).ok,
+          "bomb throws exceeded the four active bomb limit");
+    bombs.clear();
     const auto initial = mine.remaining();
     check(bombs.launch(mine, game, {0, 4, 0}, {0, -1, 0}, 1).ok, "bomb launch failed");
-    check(!bombs.launch(mine, game, {0, 4, 0}, {0, -1, 0}, 1).ok, "bomb cooldown was bypassed");
     for (int frame = 0; frame < 150; ++frame)
         bombs.tick(mine, game, .02);
     check(initial - mine.remaining() == 6 && game.state["blocks_mined"].asInt() == 6,
           "tier one projectile explosion radius or reward count changed");
     check(game.state["pick_xp"].asDouble() == 0, "projectile bomb awarded pickaxe experience");
-    check(bombs.launch(mine, game, {0, 20, 0}, {0, 1, 0}, 1).ok, "second bomb did not clear cooldown");
+    check(bombs.launch(mine, game, {0, 20, 0}, {0, 1, 0}, 1).ok, "second bomb launch failed");
     mine.reset(0, 0, 54321);
     bombs.tick(mine, game, .02);
     finish(mine);
@@ -412,6 +417,18 @@ void delayedRewards(const Data& data) {
         bombs.tick(mine, game, .02);
     check(mine.remaining() == fresh && game.state["blocks_mined"].asInt() == 6,
           "stale projectile damaged or rewarded a new mine generation");
+    game.state["devmode"] = true;
+    check(game.spawnBoss(mine.spawn() + Vec3{0, -.5f, -1.5f}, true), "bomb collision boss spawns");
+    mine.setBoss(game.state["boss"]);
+    const auto health = game.state["boss"]["health"];
+    check(bombs.launch(mine, game, mine.spawn() + Vec3{0, 1.62f, 0}, {0, 0, -1}, 1).ok,
+          "bomb launches toward the boss");
+    bombs.tick(mine, game, .1);
+    check(bombs.projectiles().empty() && game.state["boss"]["health"] == health,
+          "bombs must explode on the boss body without bypassing weak spot damage");
+    bombs.clear();
+    game.state["boss"]["active"] = false;
+    mine.setBoss(game.state["boss"]);
     game.state["autominer_active"] = true;
     check(!bombs.launch(mine, game, {0, 4, 0}, {0, -1, 0}, 1).ok,
           "bomb bypassed autominer mining restriction");

@@ -1,3 +1,4 @@
+#include "prison/bosses.hpp"
 #include "prison/quarry.hpp"
 #include "prison/world.hpp"
 #include "ui_internal.hpp"
@@ -39,12 +40,6 @@ void UI::Impl::credits() {
         {"Pramsing", "Original concept."},
         {"void717doll", "Adaptation of the original concept."},
         {"Luanti", "Engine used by the original Prisontest game and a reference for this client."},
-        {"Minetest Game", "Scenery and flower textures by its community artists. Full attribution is "
-                          "included in ASSET_CREDITS.md and the texture licenses."},
-        {"Ethereal NG", "by TenPlus1. Quarry textures. Additional artists and licenses are "
-                        "listed in ASSET_CREDITS.md and textures/ethereal/license.txt."},
-        {"Everness", "by SaKeL. Quarry textures. Full attribution and licenses are "
-                     "included in ASSET_CREDITS.md and textures/everness/LICENSE.txt."},
         {"Minecraft and Roblox", "Their OP Prison game modes inspired the mining and progression."},
         {"Codex", "Help with coding and development."}};
     for (const auto& [name, contribution] : entries) {
@@ -726,6 +721,7 @@ void UI::Impl::more() {
                                                            {"Mines", "mines"},
                                                            {"Quarry Styles", "quarry"},
                                                            {"Mine Upgrades", "mine_upgrades"},
+                                                           {"Bosses", "bosses"},
                                                            {"Contracts", "contracts"},
                                                            {"Expeditions", "expeditions"},
                                                            {"Challenge Shaft", "shaft"}};
@@ -857,6 +853,65 @@ void UI::Impl::mineUpgrades() {
         y += 108;
     }
     endScroll(y);
+}
+
+void UI::Impl::bosses() {
+    Rect box = panel("Bosses", 690, 490);
+    const float x = box.x + 24, width = box.w - 48;
+    const auto& boss = game.state["boss"];
+    const auto& cfg = game.data.balance["bosses"];
+    const bool active = boss.get("active", false).asBool();
+    const int pending = boss.get("crystal_reward", 0).asInt();
+    label(x, box.y + 63, "Defeated: " + blockCount(boss.get("defeated", 0).asInt()), 15);
+    if (active) {
+        label(x, box.y + 100,
+              boss["label"].asString() + " · " + boss["health"].asString() + "/" +
+                  boss["maximum"].asString(),
+              18);
+        label(x, box.y + 132,
+              bossWeakName(boss) + " exposed · " + clockText(std::ceil(boss["remaining"].asDouble())) +
+                  " left",
+              15);
+        paragraph(x, box.y + 163, width,
+                  "Hold your pickaxe on the bright body part. The weak spot changes as health falls.", 14);
+    } else if (pending > 0) {
+        label(x, box.y + 100, "T" + std::to_string(pending) + " crystal waiting", 18);
+        paragraph(x, box.y + 135, width,
+                  "Free an inventory slot, then collect your crystal. Points have already been awarded.", 14);
+    } else {
+        paragraph(x, box.y + 100, width,
+                  "Mine by hand with a level " + blockCount(cfg["required_pickaxe_level"].asInt()) +
+                      "+ pickaxe to awaken a boss at the entrance.", 15);
+        label(x, box.y + 159,
+              boss.get("cooldown", 0).asDouble() > 0
+                  ? "Next encounter possible in " + clockText(std::ceil(boss["cooldown"].asDouble()))
+                  : "Defeat it within " + clockText(cfg["duration"].asDouble()) + " to earn its rewards.",
+              14);
+    }
+    Rect list{x, box.y + 205, width, 178};
+    beginScroll(list);
+    float y = list.y - scroll;
+    for (const auto& variant : cfg["variants"]) {
+        label(x, y, variant["label"].asString(), 16);
+        label(x, y + 25,
+              "P" + variant["prestige"].asString() + "+ · " + variant["points"].asString() +
+                  " points · T" + variant["crystal_tier"].asString() + " crystal",
+              13);
+        y += 58;
+    }
+    endScroll(y);
+    const Rect control{x, box.y + box.h - 63, width, 37};
+    if (active) {
+        button(control, "Go to Boss", [this] {
+            action("mine_entry", "boss");
+            setPage("");
+        });
+    } else if (pending > 0) {
+        button(control, "Collect Crystal", [this] { apply(game.claimBossReward()); });
+    } else if (game.state.get("devmode", false).asBool()) {
+        button(control, "Summon Boss", [this] { command("/test boss"); },
+               !game.inShaft() && !ctx.resetting && !game.state["autominer_active"].asBool());
+    }
 }
 
 void UI::Impl::shaft() {

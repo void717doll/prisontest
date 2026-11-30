@@ -165,7 +165,7 @@ Json makeTestPet(Game& game, const Json& fields, const std::string& rarity) {
     return pet;
 }
 const std::map<std::string, std::string> usage = {
-    {"test", "/test [mine [max|normal|0-50]|stress <mine|resetmine|rankup|prestige|stop|status>]"},
+    {"test", "/test [boss|mine [max|normal|0-50]|stress <mine|resetmine|rankup|prestige|stop|status>]"},
     {"givecrystal", "/givecrystal <tier> [count] [sell|token|exp] [percent]"},
     {"givedust", "/givedust <tier> [count]"},
     {"givepart", "/givepart <sell|token|exp> <tier> [head|binding|rod] [percent] [count]"},
@@ -218,6 +218,8 @@ Result Game::developmentCommand(const std::string& name, const std::vector<std::
     if (name == "test") {
         if (args.empty())
             return {true, "", "test"};
+        if (args.size() == 1 && lower(args[0]) == "boss")
+            return {true, "", "boss_spawn"};
         if (lower(args[0]) == "mine" && args.size() <= 2) {
             if (args.size() == 1)
                 return {true, "", "test:mine"};

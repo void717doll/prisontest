@@ -1,4 +1,5 @@
 #include "prison/world.hpp"
+#include "prison/bosses.hpp"
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -126,6 +127,27 @@ int main(int argc, char** argv) {
         check(stopped.position.x <= 12.201f, "swept wall collision tunneled");
         auto pad = mine.movePlayer(mine.spawn(), {0, -10, 0});
         check(pad.grounded && std::abs(pad.position.y - 1.5f) < .001f, "spawn pad collision is wrong");
+        prison::Json boss;
+        boss["active"] = true;
+        boss["x"] = 0;
+        boss["y"] = 10;
+        boss["z"] = 0;
+        mine.setBoss(boss);
+        check(mine.solidAt({0, 11.5f, 0}) && !mine.spaceFree({0, 11, 0}, .3f, 1.8f),
+              "boss body must occupy its visible space");
+        const auto blockedByBoss = mine.movePlayer({0, 11, 3}, {0, 0, -6});
+        check(blockedByBoss.position.z > .74f, "player tunneled through boss body");
+        for (const Vec3 eye : {Vec3{-1.1f, 11.5f, 5}, Vec3{1.1f, 11.5f, 5}, Vec3{0, 12.7f, 5}}) {
+            const auto hit = mine.raycast(eye, {0, 0, -1}, 8);
+            const auto part = raycastBoss(boss, eye, {0, 0, -1}, hit.distance);
+            check(hit.hit && !hit.mineable && part.part >= 0 && part.distance == hit.distance,
+                  "solid boss raycasts must preserve weak spot targeting");
+        }
+        boss["active"] = false;
+        mine.setBoss(boss);
+        check(!mine.solidAt({0, 11.5f, 0}) && mine.spaceFree({0, 11, 0}, .3f, 1.8f) &&
+                  mine.movePlayer({0, 11, 3}, {0, 0, -6}).position.z < 0,
+              "defeated boss left an invisible obstacle");
         check(mine.spawnYaw() == 0, "spawn must face toward mine");
         check(mine.enchantTargetCount("jackhammer", 1, {0, -1, 0}) == 625,
               "jackhammer layer target count incorrect");

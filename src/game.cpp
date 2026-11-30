@@ -42,6 +42,7 @@ const std::vector<StatisticDefinition>& statisticDefinitions() {
         {"contracts_completed", "Contracts completed", "Progression"},
         {"expeditions_completed", "Expeditions completed", "Progression"},
         {"mine_upgrades_bought", "Mine upgrades bought", "Progression"},
+        {"bosses_defeated", "Bosses defeated", "Progression"},
         {"shaft_floors_completed", "Shaft floors cleared", "Progression"},
         {"enchant_levels_bought", "Enchant levels bought", "Enchants"},
         {"enchant_procs", "Total enchant procs", "Enchants"},
@@ -722,6 +723,7 @@ void Game::newWorld(bool devmode) {
     loadDailyRewards();
     loadProgression();
     loadShaft();
+    loadBoss();
     loadEndgame();
     updateDerived(*this);
 }
@@ -936,6 +938,7 @@ void Game::loadSnapshot(const Json& snapshot) {
         }
     loadProgression();
     loadShaft();
+    loadBoss();
     loadEndgame();
     loadRecords(snapshot);
     returnStoredItems();

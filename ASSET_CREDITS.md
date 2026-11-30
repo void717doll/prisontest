@@ -1,35 +1,20 @@
 # asset credits
 
-the scenery textures in `textures/luanti` are copied unchanged from the supplied
-Minetest Game `default` and `flowers` mods. the renderer applies prisontest's
-scenery palette and layers the grass-side overlay over dirt. the source texture
-files are unchanged. no generated artwork is used for these scenery materials.
+the mine blocks, mining cracks and quarry surroundings are original prisontest
+pixel art drawn from the included source patterns:
 
-- terrain, wood and lamps: [original authors](textures/luanti/README-default.md)
-  and [media license](textures/luanti/LICENSE.txt). most are CC BY-SA 3.0;
-  `default_gravel.png` is CC0 1.0, as listed in the original attribution.
-- flowers: [original authors](textures/luanti/README-flowers.md) and
-  [CC BY-SA 3.0 license](textures/luanti/LICENSE-flowers.txt).
+- [block art](tools/generate_block_art.py) draws `prisontest_stone.png`,
+  `prisontest_ore.png`, `prisontest_void.png` and `mining_crack.png` at 16×16 pixels.
+- [environment art](tools/generate_environment_art.py) draws all 17 sheets in
+  `textures/environment/`. each has 21 tiles at 32×32 pixels for stone, timber,
+  paths, lamps, foliage, flowers and banners.
 
-the source attribution files are included with the textures in release packages.
+the patterns, palettes and drawing operations start from blank images. neither
+generator copies or recolours external images. the renderer builds the boss
+meshes and colours directly. [game assets](docs/ASSETS.md) explains regeneration.
 
-quarry styles also use unchanged PNGs from these supplied mods:
-
-- **Ethereal NG by TenPlus1** — quarry scenery and decorations. selected textures
-  use CC0, CC BY-SA 3.0 or CC BY-SA 4.0, with work by NameNotQuality, TumeniNodes,
-  Cisoun, asl97, Gambit, philipmi, SickleMoon, Afflatus, ElementW and VanessaE
-  alongside TenPlus1.
-  [selected files and credits](textures/ethereal/README.md),
-  [original licence and attribution](textures/ethereal/license.txt).
-- **Everness by SaKeL** — quarry scenery and decorations. all selected
-  textures are CC BY-SA 4.0.
-  [selected files and credits](textures/everness/README.md),
-  [original licence and attribution](textures/everness/LICENSE.txt).
-
-the renderer resizes these textures into its 64-pixel terrain atlas and combines
-grass-side overlays with dirt. these runtime changes do not alter the bundled PNGs.
-the texture licences above apply to those materials; the mods' separate software
-licences are retained in their original attribution files.
+this replacement covers block and environment art. other item and interface
+artwork carried over from the prisontest reference is unchanged.
 
 the bundled DejaVu fonts retain their [license](fonts/LICENSE-DejaVu.txt).
 the three `stone_break_*.wav` sounds are original procedural effects made by

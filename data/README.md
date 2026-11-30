@@ -6,7 +6,7 @@ from the repository root to preview edits before rebuilding the client.
 
 | file | contents |
 | --- | --- |
-| `balance.json` | currency caps, reward rates, fortune limits, prestige scaling and mine reset rules |
+| `balance.json` | currency caps, reward rates, fortune limits, prestige scaling, bosses and mine reset rules |
 | `ranks.json` | the A-Z rank order and base purchase costs |
 | `blocks.json` | legacy block ids and fallback money/EXP rewards; retained for older items and tests |
 | `mine.json` | mine bounds, spawn, refill timing and the 26 smooth/ore block pairs with source texture expressions |
@@ -79,6 +79,21 @@ only direct mining refreshes the timer. each 50,000 blocks adds 1% mining money,
 capped at 15%. automining receives no rampage bonus and does not advance it.
 the streak is session-only. queued rewards keep their captured bonus, including
 across saves, but cannot restart an expired streak.
+
+`balance.json` also defines `bosses`: manual mining with a level 1000+ pickaxe
+has a 1-in-50,000 chance per block to awaken one at the mine entrance. encounters
+last 180 seconds, with 1800 seconds between possible spawns. the highest unlocked
+variant is used: Stone Titan at total prestige 0, Crystal Colossus at 25 and
+Ember Titan at 100. their health is 120/180/240, points are 3/5/8 and crystal
+tiers are 1/2/3.
+
+only pickaxe hits on the exposed arm or head deal damage, at most once every
+0.25 seconds. switching mine regions, entering a shaft or starting the autominer
+ends the encounter. health, remaining time and cooldown save with the world;
+offline time does not advance them. a victory credits points and the statistic
+once. if inventory is full, the saved crystal waits for `/boss claim` and prevents
+another spawn until collected. `/test boss` summons the unlocked variant in a
+development world.
 
 native `shaft` defines its prestige requirement, block-target progression and
 four floor conditions. each doubling of depth adds one target/difficulty band;

@@ -62,7 +62,7 @@
           "body": [
             "open /stats, /statistics or Statistics in the pause menu to see totals for this world.",
             "track blocks mined, play time, money, tokens, rubies, sapphires and points earned, plus total and per-enchant activations. earned currency counts what you have received over time, including money already spent.",
-            "item totals include pets fed and hatched, pets made into food, food used and created, crystals dusted and crafted, parts salvaged, and other completed actions.",
+            "item totals include pets fed and hatched, pets made into food, food used and created, crystals dusted and crafted, parts salvaged, and other completed actions. bosses defeated are tracked too.",
             "statistics save with each world. older worlds keep their recorded totals; actions that were never tracked start at zero."
           ],
           "keywords": ["statistics", "stats", "totals", "earned", "procs", "world"]
@@ -128,9 +128,20 @@
             "desert unlocks at 30 total prestige, volcanic at 40, willow at 50 and cursed at 75.",
             "golden unlocks at 100 total prestige, birch at 125, jungle at 150, redwood at 200, baobab at 250 and emerald at 300.",
             "choose each part separately. styles are free once unlocked, save with your world and change without refilling the mine. they do not change mining rewards or challenge shafts.",
-            "styles use Ethereal NG textures by TenPlus1 and Everness textures by SaKeL. see Credits for the artists and asset licences."
+            "all block and quarry textures are original prisontest pixel art, including the flowers, foliage, paths and lamps."
           ],
           "keywords": ["quarry", "style", "scenery", "paths", "lamps", "flowers", "banners", "sakura", "coral", "crystal", "frost", "mushroom", "bamboo", "desert", "volcanic", "willow", "cursed", "golden", "birch", "jungle", "redwood", "baobab", "emerald"]
+        },
+        {
+          "id": "bosses",
+          "title": "mine bosses",
+          "body": [
+            "bosses rarely awaken at the mine entrance while manually mining with a level 1000+ pickaxe. open /boss or /bosses and choose Go to Boss to reach an active encounter.",
+            "hold left click with your pickaxe aimed at the bright body part. the weak spot changes from one arm to the other, then the head. the boss bar shows health, the target and the three minutes left to finish.",
+            "Stone Titan is available first, Crystal Colossus at 25 total prestige and Ember Titan at 100. each victory awards points and one crystal; /boss shows their rewards. if inventory is full, free a slot and choose Collect Crystal or use /boss claim.",
+            "encounters have a 30-minute cooldown. the fight and its timers save with the world. entering a challenge shaft, changing mine regions or starting the autominer ends an active encounter."
+          ],
+          "keywords": ["boss", "bosses", "titan", "colossus", "weak spot", "points", "crystal"]
         },
         {
           "id": "contracts",
@@ -424,8 +435,8 @@
           "id": "minebombs",
           "title": "Mine bombs",
           "body": [
-            "Hold a Mine Bomb and left-click to throw it. It explodes on impact or after its fuse; higher tiers clear a wider area.",
-            "Bombs pay money and tokens from removed blocks, without pickaxe EXP or area-enchant triggers. They cannot be thrown while automining or during a refill."
+            "hold a Mine Bomb and left-click to throw it. it explodes on impact or after its fuse; higher tiers clear a wider area. there is no delay between throws, with up to four active bombs at once.",
+            "bombs pay money and tokens from removed blocks, without pickaxe EXP or area-enchant triggers. they cannot be thrown while automining or during a refill."
           ],
           "keywords": [
             "bomb",
@@ -604,6 +615,13 @@
       "usage": "/shaft"
     },
     {
+      "command": "boss",
+      "category": "Mining",
+      "description": "view mine bosses, reach an active encounter or collect a waiting crystal.",
+      "usage": "/boss [claim]",
+      "aliases": ["bosses"]
+    },
+    {
       "command": "contracts",
       "category": "Mining",
       "description": "choose a non-expiring goal for points.",
@@ -726,8 +744,8 @@
     {
       "command": "test",
       "category": "Devmode",
-      "description": "open item, pickaxe and mine editors, progression actions and stress controls.",
-      "usage": "/test [mine [max|normal|0-50]|stress <mine|resetmine|rankup|prestige|stop|status>]",
+      "description": "open item, pickaxe and mine editors, summon a boss, or use progression and stress controls.",
+      "usage": "/test [boss|mine [max|normal|0-50]|stress <mine|resetmine|rankup|prestige|stop|status>]",
       "devmode": true
     },
     {

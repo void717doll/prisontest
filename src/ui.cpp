@@ -175,6 +175,9 @@ void UI::Impl::apply(const Result& result) {
         devTab = "mine";
     } else if (result.menu == "test:mine:apply") {
         setPage("");
+    } else if (result.menu == "boss_spawn") {
+        action("boss_spawn");
+        setPage("");
     } else if (result.menu == "daily:claimed") {
         action("save");
         setPage("rewards");
@@ -457,6 +460,8 @@ void UI::Impl::paint() {
         quarry();
     else if (page == "mine_upgrades")
         mineUpgrades();
+    else if (page == "bosses")
+        bosses();
     else if (page == "shaft")
         shaft();
     else if (page == "contracts")

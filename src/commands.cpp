@@ -124,6 +124,13 @@ Result Game::command(const std::string& input) {
         args.push_back(word);
     if (name.empty())
         return error("Type /help for commands.");
+    if (name == "boss" || name == "bosses") {
+        if (args.empty())
+            return {true, "", "bosses"};
+        if (args.size() == 1 && lower(args[0]) == "claim")
+            return claimBossReward();
+        return error("Usage: /boss [claim]");
+    }
     if (name == "daily") {
         if (args.empty())
             return {true, "", "rewards"};

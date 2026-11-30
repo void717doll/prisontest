@@ -43,6 +43,10 @@ at the repository root. every build and release package includes the files
 listed in `resources.txt`. the client loads them directly from its installation,
 so the first launch works offline without an asset download or cache.
 
+block and quarry textures are original pixel art drawn from the included
+[source patterns](docs/ASSETS.md). other asset credits remain listed in
+[asset credits](ASSET_CREDITS.md).
+
 on linux, saves and settings live under `~/.local/share/prisoncpp/`,
 or `$XDG_DATA_HOME/prisoncpp/` when set. windows uses
 `%LOCALAPPDATA%/prisoncpp/`; macos uses `~/Library/Application Support/prisoncpp/`.
@@ -65,8 +69,17 @@ refreshes the 120-second timer; enchant clears and bombs add blocks while it
 is active. automining does not count. the streak resets when time runs out or
 the world is closed.
 
+bosses can awaken at the mine entrance while mining with a level 1000+ pickaxe.
+use `/boss` to reach one, then hold left click on its bright weak spot. the boss
+bar tracks health, the current target and the three-minute encounter. victories
+award points and a crystal; a full inventory keeps the crystal available through
+`/boss claim`. later prestiges unlock stronger bosses.
+
+mine bombs can be thrown without a delay between throws, with up to four active
+at once. they still explode on impact or when their fuse ends.
+
 open Statistics from the pause menu or use `/stats` for this world's totals:
-mining, currency earned, enchant activations, pets, crystals and other actions.
+mining, currency earned, enchant activations, bosses defeated, pets, crystals and other actions.
 older worlds keep their recorded totals; actions that were never tracked start at zero.
 `/records` shows your fastest prestige, biggest enchant payouts and best mining minute.
 records belong to the world and exclude development worlds.
@@ -116,9 +129,6 @@ in the workspace repositories. standalone client checkouts still build normally.
 - Pramsing — original concept.
 - void717doll — adaptation of the original concept.
 - [Luanti](https://www.luanti.org/) — the original game's engine and a reference for this client.
-- Minetest Game and its artists — scenery and flower textures.
-- [Ethereal NG](textures/ethereal/README.md) — by TenPlus1; quarry scenery and decoration textures.
-- [Everness](textures/everness/README.md) — by SaKeL; quarry scenery and decoration textures.
 - Minecraft and Roblox's OP Prison game modes — mining and progression inspiration.
 - Codex — help with coding and development.
 

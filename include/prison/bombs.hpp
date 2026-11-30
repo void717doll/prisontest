@@ -27,7 +27,6 @@ class Bombs {
         Json context, sample;
         bool started = false;
     };
-    float cooldown_ = 0;
     std::vector<Projectile> projectiles_;
     std::deque<Blast> blasts_;
 };
