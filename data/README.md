@@ -72,6 +72,14 @@ compressed count, spread across queued payouts. manual mining, bomb excavation
 and autominer ticks count directly. this limits side rewards without changing
 core enchant money/EXP, hatchery or drop formulas.
 
+`balance.json` contains rampage's idle timeout, block step, bonus per step and
+bonus cap. direct mining starts or refreshes the 120-second streak. direct,
+enchant and bomb blocks count once, using the same totals as blocks mined;
+only direct mining refreshes the timer. each 50,000 blocks adds 1% mining money,
+capped at 15%. automining receives no rampage bonus and does not advance it.
+the streak is session-only. queued rewards keep their captured bonus, including
+across saves, but cannot restart an expired streak.
+
 native `shaft` defines its prestige requirement, block-target progression and
 four floor conditions. each doubling of depth adds one target/difficulty band;
 targets cap at the smaller of `max_blocks` and half the mine volume.

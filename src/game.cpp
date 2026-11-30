@@ -571,7 +571,8 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
             money = std::max(money, std::floor(tokens * ratio));
         return currency(game, money * field(context["specialization"], "money", 1) *
                                   field(context["robots"], "money", 1, 5) *
-                                  field(context, "surge_mult", 1, 1.5));
+                                  field(context, "surge_mult", 1, 1.5) *
+                                  (source == "autominer" ? 1 : field(context, "rampage_mult", 1, 2)));
     };
     const auto finalTokens = [&](double tokens) {
         return currency(game, tokens * field(context["specialization"], "token", 1) *
@@ -1404,6 +1405,25 @@ Result Game::prestigeParts() {
     return {true, "Parts prestiged. Equipped parts consumed."};
 }
 
+double Game::rampageBonus() const {
+    if (field(state, "_rampage_remaining") <= 0)
+        return 0;
+    const Json& cfg = data.balance["rampage"];
+    const double steps = std::floor(field(state, "_rampage_blocks", 0, progressLimit) /
+                                    std::max(1.0, field(cfg, "blocks_per_step", 50000)));
+    return std::min(field(cfg, "bonus_cap", .15, 1), steps * field(cfg, "bonus_per_step", .01, 1));
+}
+
+void Game::advanceRampage(int blocks, bool manual) {
+    if (blocks <= 0)
+        return;
+    if (manual)
+        state["_rampage_remaining"] = std::max(1.0, field(data.balance["rampage"], "idle_seconds", 120));
+    if (field(state, "_rampage_remaining") <= 0)
+        return;
+    state["_rampage_blocks"] = std::min(progressLimit, field(state, "_rampage_blocks") + blocks);
+}
+
 Json Game::captureRewardContext() const {
     Json context;
     for (const char* kind : {"money", "token", "xp"}) {
@@ -1419,6 +1439,7 @@ Json Game::captureRewardContext() const {
     context["specialization"] = specializationModifiers();
     context["surge_mult"] = endgameMultiplier("hyper_surge");
     context["overdrive_mult"] = endgameMultiplier("overdrive");
+    context["rampage_mult"] = 1 + rampageBonus();
     return context;
 }
 
@@ -1450,6 +1471,9 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
         reward.context = captured;
     applyMiningReward(*this, reward);
     awardBlocks(*this, 1);
+    if (source == "manual" || source == "drill" || source == "jackhammer" || source == "veinminer" ||
+        source == "explosive")
+        advanceRampage(1, manual && source == "manual");
     const bool bulk = source == "jackhammer" || source == "veinminer" || source == "explosive";
     if (!bulk) {
         recordMining(1, blockId.size() >= 4 && blockId.compare(blockId.size() - 4, 4, "_ore") == 0 ? 1 : 0,
@@ -1506,6 +1530,7 @@ void Game::awardBomb(int removed, int samples, int side, const Json& context, co
     }
     applyMiningReward(*this, reward);
     awardBlocks(*this, removed);
+    advanceRampage(removed);
     tickItems(0, side, integer(context["enchants"], "hatchery"));
     finderDrops(*this, true, side, context);
 }
@@ -1578,6 +1603,11 @@ int Game::tickAutominer(double seconds, const Json& sample) {
 void Game::tick(double seconds) {
     if (!std::isfinite(seconds) || seconds <= 0)
         return;
+    if (field(state, "_rampage_remaining") > 0) {
+        state["_rampage_remaining"] = std::max(0.0, field(state, "_rampage_remaining") - seconds);
+        if (state["_rampage_remaining"].asDouble() == 0)
+            state.removeMember("_rampage_blocks");
+    }
     if (state.isMember("forge_slots") && state["forge_slots"].isArray()) {
         const double elapsed = field(state, "_return_items_elapsed") + seconds;
         state["_return_items_elapsed"] = std::fmod(elapsed, 1.0);

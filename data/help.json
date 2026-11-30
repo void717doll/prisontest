@@ -46,6 +46,17 @@
           ]
         },
         {
+          "id": "rampage",
+          "title": "rampage mining streak",
+          "body": [
+            "mine with your pickaxe to start rampage. every 50,000 blocks adds +0.01x mining money, up to +0.15x at 750,000 blocks. the streak keeps counting after the bonus reaches its cap.",
+            "the purple boss bar shows your streak, money bonus and time left. each direct pickaxe break refills it to 120 seconds. reaching zero or leaving the world clears the streak.",
+            "enchant clears and bombs add blocks while rampage is active, but only direct mining refreshes its timer. automining neither extends the streak nor receives the bonus. tokens, gems, experience and daily rewards are unchanged.",
+            "rampage stacks with your mining money boosts. /boosts shows its current bonus and countdown. mine refills, rank-ups and prestige keep an active streak."
+          ],
+          "keywords": ["rampage", "streak", "mining", "money", "bonus", "boss bar"]
+        },
+        {
           "id": "statistics",
           "title": "World statistics",
           "body": [

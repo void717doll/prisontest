@@ -13,6 +13,12 @@
   "proc_reward_ratio": 0.05,
   "proc_reward_block_cap": 250,
   "mine_auto_reset_ratio": 0.3,
+  "rampage": {
+    "idle_seconds": 120,
+    "blocks_per_step": 50000,
+    "bonus_per_step": 0.01,
+    "bonus_cap": 0.15
+  },
   "resetmine_cooldown_seconds": 10,
   "prestige_cost_growth_per_level": 0.1,
   "prestige_cost_growth_power": 7.0,

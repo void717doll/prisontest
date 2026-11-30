@@ -1579,6 +1579,11 @@ void UI::Impl::information() {
         for (int i = 0; i < 3; ++i) {
             currencyLabel(list.x, y, std::string(names[i]) + ": " + number(game.boost(keys[i]), 2) + "x", 18);
             y += 33;
+            if (i == 0 && game.state.get("_rampage_remaining", 0).asDouble() > 0) {
+                label(list.x + 15, y, "Rampage: +" + number(game.rampageBonus(), 2) + "x mining money · " +
+                                         clockText(std::ceil(game.state["_rampage_remaining"].asDouble())), 14);
+                y += 28;
+            }
             const auto& robot = game.state["robot_slots"][i == 1 ? 2 : i == 2 ? 1 : 0];
             if (robot.isObject()) {
                 const bool powered = robot.get("fuel", 0).asInt() >= game.robotFuelCost(robot);

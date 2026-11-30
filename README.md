@@ -59,6 +59,12 @@ active autominer time, sell/token/xp multipliers and temporary enchant effects
 have countdown bars above the mine. the autominer countdown accounts for its
 current speed; stored time remains in the scoreboard.
 
+rampage rewards continuous mining with +1% mining money per 50,000 blocks,
+capped at +15%. its boss bar shows the streak and remaining time. direct mining
+refreshes the 120-second timer; enchant clears and bombs add blocks while it
+is active. automining does not count. the streak resets when time runs out or
+the world is closed.
+
 open Statistics from the pause menu or use `/stats` for this world's totals:
 mining, currency earned, enchant activations, pets, crystals and other actions.
 older worlds keep their recorded totals; actions that were never tracked start at zero.

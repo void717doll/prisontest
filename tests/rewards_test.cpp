@@ -29,6 +29,8 @@ void drain(prison::RewardQueue& rewards, prison::Game& game, prison::Mine& mine)
 void savedQueue(const prison::Data& data) {
     prison::Game game(data);
     game.random.seed(445566);
+    game.state["_rampage_blocks"] = 50000;
+    game.state["_rampage_remaining"] = 120;
     prison::Mine mine(data);
     mine.reset(0, 0, 12345);
     finish(mine);
@@ -48,6 +50,8 @@ void savedQueue(const prison::Data& data) {
     check(restoredRewards.restore(restoredGame.state["native_reward_jobs"], restoredMine),
           "saved reward queue rejected");
     check(restoredRewards.snapshot(restoredMine) == rewards.snapshot(mine), "queue changed across restore");
+    check(std::abs(saved["native_reward_jobs"]["jobs"][0]["context"]["rampage_mult"].asDouble() - 1.01) < 1e-9,
+          "saved reward jobs retain the rampage bonus captured at activation");
 
     drain(rewards, game, mine);
     drain(restoredRewards, restoredGame, restoredMine);
@@ -134,6 +138,12 @@ void invalidSnapshots(const prison::Data& data) {
     invalid.push_back(row);
     row = original;
     row["jobs"][0]["context"]["money_mult"] = std::numeric_limits<double>::infinity();
+    invalid.push_back(row);
+    row = original;
+    row["jobs"][0]["context"]["rampage_mult"] = 3;
+    invalid.push_back(row);
+    row = original;
+    row["jobs"][0]["context"]["rampage_mult"] = std::numeric_limits<double>::quiet_NaN();
     invalid.push_back(row);
     row = original;
     row["jobs"][0]["context"]["enchants"]["fortune"] = "10000";

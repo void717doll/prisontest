@@ -61,6 +61,13 @@ def check(root):
     for key in ("token_ore_chance", "proc_reward_ratio", "mine_auto_reset_ratio"):
         require(numeric(balance[key]) and balance[key] <= 1, f"balance: invalid {key}")
     require(0 <= balance["token_drop_min"] <= balance["token_drop_max"], "balance: invalid token range")
+    rampage = balance["rampage"]
+    require(numeric(rampage["idle_seconds"], 1), "rampage: invalid idle timeout")
+    require(type(rampage["blocks_per_step"]) is int and rampage["blocks_per_step"] >= 1,
+            "rampage: invalid block step")
+    require(numeric(rampage["bonus_per_step"]) and
+            0 < rampage["bonus_per_step"] <= rampage["bonus_cap"] <= 1,
+            "rampage: invalid money bonus")
 
     enchants = tables["enchants"]
     economy = tables["native_economy"]

@@ -25,6 +25,13 @@ Rect UI::Impl::bossBars() {
         Color color;
     };
     std::vector<Bar> bars;
+    const double rampageTime = game.state.get("_rampage_remaining", 0).asDouble();
+    if (rampageTime > 0) {
+        const double duration = game.data.balance["rampage"].get("idle_seconds", 120).asDouble();
+        bars.push_back({"&cRampage&r · " + compact(game.state.get("_rampage_blocks", 0).asDouble()) +
+                            " streak · +" + number(game.rampageBonus(), 2) + "x money",
+                        rampageTime / std::max(1.0, duration), hexColor("#a050d0")});
+    }
     const double autominerTime = game.state.get("autominer_time", 0).asDouble();
     if (game.state.get("autominer_active", false).asBool() && autominerTime > 0) {
         const double duration = game.state.get("_autominer_duration", autominerTime).asDouble();
@@ -69,13 +76,16 @@ Rect UI::Impl::bossBars() {
     }
     const float spacing = std::min(39.f, (draw.height() * .5f - 20) / bars.size());
     const bool compact = spacing < 34;
-    const int font = compact ? 12 : 13;
     Rect bounds{x, 9, width, 0};
     float y = 9;
     for (const auto& bar : bars) {
-        const float textX = x + (width - draw.textWidth(bar.title, font)) / 2;
-        draw.text(textX + 1, y + 1, bar.title, {0, 0, 0, 1}, font);
-        draw.text(textX, y, bar.title, foreground, font);
+        const auto title = namedText(bar.title, foreground);
+        int font = compact ? 12 : 13;
+        while (font > 10 && loreWidth(title, font) > width)
+            --font;
+        const float textX = x + (width - loreWidth(title, font)) / 2;
+        draw.text(textX + 1, y + 1, plainName(bar.title), {0, 0, 0, 1}, font);
+        loreLine(textX, y, title, font);
         Rect track{x, y + (compact ? 15 : 18), width, compact ? 7.f : 10.f};
         draw.rect(track, {0.06f, 0.025f, .08f, .95f});
         draw.rect({x + 2, track.y + 2, float((width - 4) * std::clamp(bar.fraction, 0.0, 1.0)), track.h - 4},

@@ -34,6 +34,7 @@ class Game {
     void recordMiningIncome(double money, double tokens);
     void recordEnchantPayout(const std::string& id, const std::string& wallet, double amount);
     Json captureRewardContext() const;
+    double rampageBonus() const;
     MiningReward mineBlock(const std::string& blockId, bool allowProcs = true, bool manual = true,
                            const std::string& source = "manual", const Json& context = Json());
     void finishProc(int virtualBlocks, int compressedBlocks, const Json& context = Json());
@@ -121,6 +122,7 @@ class Game {
     std::vector<std::string> itemLore(const Json& item) const;
 
   private:
+    void advanceRampage(int blocks, bool manual = false);
     void loadDailyRewards();
     Result developmentCommand(const std::string& name, const std::vector<std::string>& args);
     Result configureFilter(const std::string& action, const Json& args);

@@ -782,6 +782,49 @@ void itemTooltips(Fixture& f) {
     f.paint("pet-tooltip");
 }
 
+void rampageHud(Fixture& f) {
+    f.fresh();
+    f.context.settings["hud"] = Value(::Json::objectValue);
+    auto top = [&] {
+        const auto image = f.pixels();
+        return std::vector<unsigned char>(image.end() - 1280 * 50 * 4, image.end());
+    };
+    const auto idle = top();
+    f.game.mineBlock("tier_a_smooth", false);
+    f.game.state["_rampage_blocks"] = 814000;
+    const auto full = top();
+    check(full != idle, "active rampage appears above the mine");
+    f.paint("rampage-full");
+    f.game.tick(60);
+    check(top() != full, "rampage bar shrinks as idle time passes");
+    f.paint("rampage-half");
+    f.game.tick(60);
+    check(top() == idle, "expired rampage leaves no stale hud bar");
+
+    f.game.mineBlock("tier_a_smooth", false);
+    f.game.state["_rampage_blocks"] = 814000;
+    Value multiplier;
+    multiplier["amount"] = 2;
+    multiplier["remaining"] = 600;
+    multiplier["duration"] = 600;
+    f.game.state["boosts"]["money"].append(multiplier);
+    f.paint("rampage-stacked");
+    f.open("boosts");
+    f.paint("rampage-boosts");
+    f.ui.open("");
+    if (!f.screenshots.empty()) {
+        Mine mine(f.game.data);
+        mine.reset(0, 0, 72);
+        while (mine.resetting() || mine.pendingChunks())
+            mine.step();
+        f.renderer.begin(1);
+        f.renderer.world(mine, mine.spawn() + Vec3{0, 1.62f, 0}, mine.spawnYaw(), -.25f, 72);
+        f.renderer.beginUI();
+        f.ui.draw();
+        f.renderer.screenshot(f.screenshots / "rampage-mine.png");
+    }
+}
+
 void savedHud(Fixture& f) {
     f.fresh();
     f.context.settings["hud"]["hotbar"]["x"] = "invalid";
@@ -1063,6 +1106,7 @@ int main(int argc, char** argv) {
         devtools(fixture);
         itemTooltips(fixture);
         miningHover(fixture);
+        rampageHud(fixture);
         savedHud(fixture);
         rendererChecks(fixture);
         discoveryViews(fixture);

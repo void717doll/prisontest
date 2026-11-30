@@ -32,6 +32,9 @@ bool validSample(const Json& sample) {
 }
 
 bool validContext(const Json& context) {
+    if (context.isObject() && context.isMember("rampage_mult") &&
+        !validNumber(context["rampage_mult"], 1, 2))
+        return false;
     for (const char* key : {"surge_mult", "overdrive_mult"})
         if (context.isObject() && context.isMember(key) &&
             !validNumber(context[key], 1, std::string(key) == "surge_mult" ? 1.5 : 2))
