@@ -64,11 +64,11 @@ active autominer time, sell/token/xp multipliers and temporary enchant effects
 have countdown bars above the mine. the autominer countdown accounts for its
 current speed; stored time remains in the scoreboard.
 
-rampage rewards continuous mining with +1% mining money per 50,000 blocks,
-capped at +15%. its boss bar shows the streak and remaining time. direct mining
-refreshes the 120-second timer; enchant clears and bombs add blocks while it
-is active. automining does not count. the streak resets when time runs out or
-the world is closed.
+rampage rewards continuous mining with +0.1x mining money per 2,500 blocks,
+capped at +100x after 2,500,000 blocks. its red boss bar shows the streak and
+remaining time. direct mining refreshes the 120-second timer; enchant clears
+and bombs add blocks while it is active. automining does not count. the streak
+resets when time runs out or the world is closed.
 
 bosses can awaken at the mine entrance while mining with a level 1000+ pickaxe.
 use `/boss` to reach one, then hold left click on its bright weak spot. the boss

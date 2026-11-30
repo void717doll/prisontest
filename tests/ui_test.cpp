@@ -232,6 +232,19 @@ void enchants(Fixture& f) {
     check(f.ui.menu() == "enchant_detail", "unaffordable enchant can be inspected");
     f.click({640, detail.y + 398});
     check(f.game.state["tokens"].asDouble() == 0, "unaffordable purchase stays blocked");
+    const int cap = f.game.data.enchants["defs"]["efficiency"]["max"].asInt();
+    for (int level : {cap, cap + 1}) {
+        f.game.state["enchants"]["efficiency"] = level;
+        f.open("enchants");
+        const auto capped = f.game.snapshot();
+        f.click({grid.x + 60, grid.y + 168});
+        check(f.ui.menu() == "enchants" && f.game.snapshot() == capped,
+              "maxed enchant cards cannot open a purchase or change the world");
+    }
+    f.game.state["enchants"]["efficiency"] = cap - 1;
+    f.paint();
+    f.click({grid.x + 60, grid.y + 168});
+    check(f.ui.menu() == "enchant_detail", "enchant cards stay available until the last level");
     f.open("enchants");
     f.game.state["tokens"] = 1000000000.0;
     f.paint();
@@ -566,6 +579,8 @@ void feedbackAndMultipliers(Fixture& f) {
     f.game.state["parts_prestige"] = 5;
     f.game.state["autominer_time"] = 3600;
     f.paint("multiplier-with-equipment");
+    f.game.state["autominer_active"] = true;
+    f.paint("autominer-countdown");
 
     f.context.playing = false;
     f.open("import");

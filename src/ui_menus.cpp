@@ -356,12 +356,15 @@ void UI::Impl::enchants() {
         bool enabled = !locked && !maxed && affordable;
         Rect card{list.x + (index % columns) * (cardWidth + 8), list.y - scroll + (index / columns) * 64,
                   cardWidth, 56};
-        button(card, "", [this, key] {
-            selectedEnchant = key;
-            buyAmount = 1;
-            inputs["enchant_amount"] = "1";
-            setPage("enchant_detail");
-        });
+        button(
+            card, "",
+            [this, key] {
+                selectedEnchant = key;
+                buyAmount = 1;
+                inputs["enchant_amount"] = "1";
+                setPage("enchant_detail");
+            },
+            !maxed);
         Color iconTint = maxed         ? hexColor("#f5d58b")
                          : locked      ? hexColor("#797982")
                          : !affordable ? hexColor("#cd8e8e")

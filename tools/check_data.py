@@ -66,7 +66,7 @@ def check(root):
     require(type(rampage["blocks_per_step"]) is int and rampage["blocks_per_step"] >= 1,
             "rampage: invalid block step")
     require(numeric(rampage["bonus_per_step"]) and
-            0 < rampage["bonus_per_step"] <= rampage["bonus_cap"] <= 1,
+            0 < rampage["bonus_per_step"] <= rampage["bonus_cap"] <= 100,
             "rampage: invalid money bonus")
     bosses = balance["bosses"]
     require(type(bosses["required_pickaxe_level"]) is int and bosses["required_pickaxe_level"] >= 1,

@@ -49,8 +49,8 @@
           "id": "rampage",
           "title": "rampage mining streak",
           "body": [
-            "mine with your pickaxe to start rampage. every 50,000 blocks adds +0.01x mining money, up to +0.15x at 750,000 blocks. the streak keeps counting after the bonus reaches its cap.",
-            "the purple boss bar shows your streak, money bonus and time left. each direct pickaxe break refills it to 120 seconds. reaching zero or leaving the world clears the streak.",
+            "mine with your pickaxe to start rampage. every 2,500 blocks adds +0.1x mining money, up to +100x at 2,500,000 blocks. the streak keeps counting after the bonus reaches its cap.",
+            "the red boss bar shows your streak, money bonus and time left. each direct pickaxe break refills it to 120 seconds. reaching zero or leaving the world clears the streak.",
             "enchant clears and bombs add blocks while rampage is active, but only direct mining refreshes its timer. automining neither extends the streak nor receives the bonus. tokens, gems, experience and daily rewards are unchanged.",
             "rampage stacks with your mining money boosts. /boosts shows its current bonus and countdown. mine refills, rank-ups and prestige keep an active streak."
           ],
@@ -172,7 +172,7 @@
           "id": "enchants",
           "title": "Enchants and EXP",
           "body": [
-            "Open /enchant to buy upgrades, grouped by Tokens, Rubys and Sapphires. Pickaxe EXP unlocks more enchants and crystal slots.",
+            "Open /enchant to buy upgrades, grouped by Tokens, Rubys and Sapphires. Pickaxe EXP unlocks more enchants and crystal slots. maxed enchant cards are disabled.",
             "Drag token enchant books or Liquid EXP onto your pickaxe. Gem enchants must be bought with their own currency.",
             "Use /enchantcolor to change lore colours, or /enchantcolor off to restore the defaults."
           ],
@@ -375,7 +375,7 @@
           "title": "Multipliers and rewards",
           "body": [
             "Use multiplier items to activate them. /boosts shows your equipment bonuses and active effects; matching multipliers extend their duration.",
-            "active sell, token and EXP multipliers have countdown bars above the mine. temporary enchant effects use these bars too; /boosts lists the full bonuses.",
+            "active sell, token and EXP multipliers have blue countdown bars matching their notes. the scoreboard's Multi timer and amount use the same blue, with white brackets. temporary enchant effects use countdown bars too; /boosts lists the full bonuses.",
             "/endmulti returns your active sell multiplier as an item. /combinemulti combines matching sell multipliers into a stronger one.",
             "/rewards lists daily rewards and mining milestones. Mining income appears in a one-minute chat summary."
           ],
@@ -393,7 +393,7 @@
           "body": [
             "Use Automine Time items to add time, then open /autominer or /am. Buy speed upgrades in its menu.",
             "/am start starts automining; /am stop stops it. Higher speeds consume more stored time. Manual digging and mine bombs are disabled while automining.",
-            "while running, the autominer countdown bar shows time remaining at the current speed. the scoreboard shows your stored time balance."
+            "while running, the autominer countdown bar shows time remaining at the current speed. its bar and scoreboard time match the orange of Automine Time notes. the scoreboard shows your stored time balance, including while paused."
           ],
           "keywords": [
             "autominer",

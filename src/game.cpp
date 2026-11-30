@@ -573,7 +573,7 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
         return currency(game, money * field(context["specialization"], "money", 1) *
                                   field(context["robots"], "money", 1, 5) *
                                   field(context, "surge_mult", 1, 1.5) *
-                                  (source == "autominer" ? 1 : field(context, "rampage_mult", 1, 2)));
+                                  (source == "autominer" ? 1 : field(context, "rampage_mult", 1, 101)));
     };
     const auto finalTokens = [&](double tokens) {
         return currency(game, tokens * field(context["specialization"], "token", 1) *
@@ -1413,8 +1413,8 @@ double Game::rampageBonus() const {
         return 0;
     const Json& cfg = data.balance["rampage"];
     const double steps = std::floor(field(state, "_rampage_blocks", 0, progressLimit) /
-                                    std::max(1.0, field(cfg, "blocks_per_step", 50000)));
-    return std::min(field(cfg, "bonus_cap", .15, 1), steps * field(cfg, "bonus_per_step", .01, 1));
+                                    std::max(1.0, field(cfg, "blocks_per_step", 2500)));
+    return std::min(field(cfg, "bonus_cap", 100, 100), steps * field(cfg, "bonus_per_step", .1, 100));
 }
 
 void Game::advanceRampage(int blocks, bool manual) {

@@ -75,10 +75,10 @@ core enchant money/EXP, hatchery or drop formulas.
 `balance.json` contains rampage's idle timeout, block step, bonus per step and
 bonus cap. direct mining starts or refreshes the 120-second streak. direct,
 enchant and bomb blocks count once, using the same totals as blocks mined;
-only direct mining refreshes the timer. each 50,000 blocks adds 1% mining money,
-capped at 15%. automining receives no rampage bonus and does not advance it.
-the streak is session-only. queued rewards keep their captured bonus, including
-across saves, but cannot restart an expired streak.
+only direct mining refreshes the timer. each 2,500 blocks adds +0.1x mining money,
+capped at +100x after 2,500,000 blocks. automining receives no rampage bonus and
+does not advance it. the streak is session-only. queued rewards keep their
+captured bonus, including across saves, but cannot restart an expired streak.
 
 `balance.json` also defines `bosses`: manual mining with a level 1000+ pickaxe
 has a 1-in-50,000 chance per block to awaken one at the mine entrance. encounters

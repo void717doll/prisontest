@@ -15,9 +15,9 @@
   "mine_auto_reset_ratio": 0.3,
   "rampage": {
     "idle_seconds": 120,
-    "blocks_per_step": 50000,
-    "bonus_per_step": 0.01,
-    "bonus_cap": 0.15
+    "blocks_per_step": 2500,
+    "bonus_per_step": 0.1,
+    "bonus_cap": 100
   },
   "bosses": {
     "required_pickaxe_level": 1000,

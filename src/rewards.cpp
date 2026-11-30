@@ -33,7 +33,7 @@ bool validSample(const Json& sample) {
 
 bool validContext(const Json& context) {
     if (context.isObject() && context.isMember("rampage_mult") &&
-        !validNumber(context["rampage_mult"], 1, 2))
+        !validNumber(context["rampage_mult"], 1, 101))
         return false;
     for (const char* key : {"surge_mult", "overdrive_mult"})
         if (context.isObject() && context.isMember(key) &&

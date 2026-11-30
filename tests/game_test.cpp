@@ -30,34 +30,43 @@ void rampage(const prison::Data& data) {
     check(game.state["_rampage_blocks"].asDouble() == 1 && game.state["_rampage_remaining"].asDouble() == 120,
           "direct mining starts a two-minute rampage");
     near(game.rampageBonus(), 0, "rampage begins without a bonus");
-    game.state["_rampage_blocks"] = 49999;
+    game.state["_rampage_blocks"] = 2499;
+    near(game.rampageBonus(), 0, "rampage needs a complete block step");
     game.mineBlock("tier_a_smooth", false);
-    near(game.rampageBonus(), .01, "fifty thousand blocks unlock one percent money");
+    near(game.rampageBonus(), .1, "two thousand five hundred blocks unlock ten percent money");
     auto boosted = game.mineBlock("tier_a_smooth", false);
-    near(boosted.money, base.money * 1.01, "rampage increases accepted mining money");
+    near(boosted.money, base.money * 1.1, "rampage increases accepted mining money");
     near(boosted.xp, base.xp, "rampage leaves experience unchanged");
-    game.state["_rampage_blocks"] = 814000;
-    near(game.rampageBonus(), .15, "rampage bonus is capped while the streak grows");
+    game.state["_rampage_blocks"] = 4999;
+    near(game.rampageBonus(), .1, "partial steps do not increase the bonus");
+    game.mineBlock("tier_a_smooth", false);
+    near(game.rampageBonus(), .2, "each complete step adds another ten percent");
+    game.state["_rampage_blocks"] = 2499999;
+    near(game.rampageBonus(), 99.9, "the last step is needed to reach the cap");
+    game.mineBlock("tier_a_smooth", false);
+    near(game.rampageBonus(), 100, "two and a half million blocks reach the bonus cap");
+    game.state["_rampage_blocks"] = 3000000;
+    near(game.rampageBonus(), 100, "rampage bonus is capped while the streak grows");
     const auto captured = game.captureRewardContext();
     game.tick(119);
     for (const char* source : {"explosive", "jackhammer", "veinminer", "drill"})
         game.mineBlock("tier_a_smooth", false, false, source, captured);
-    check(game.state["_rampage_blocks"].asDouble() == 814004 && game.state["_rampage_remaining"].asDouble() == 1,
+    check(game.state["_rampage_blocks"].asDouble() == 3000004 && game.state["_rampage_remaining"].asDouble() == 1,
           "enchant blocks count once without refreshing the timer");
     prison::Json sample;
     sample["smooth"] = "tier_a_smooth";
     sample["ore"] = "tier_a_ore";
     sample["ore_ratio"] = 0;
     game.awardBomb(20, 2, 1, captured, sample);
-    check(game.state["_rampage_blocks"].asDouble() == 814024 && game.state["_rampage_remaining"].asDouble() == 1,
+    check(game.state["_rampage_blocks"].asDouble() == 3000024 && game.state["_rampage_remaining"].asDouble() == 1,
           "bombs count removed blocks rather than reward samples without refreshing rampage");
     game.finishProc(1000, 50, captured);
-    check(game.state["_rampage_blocks"].asDouble() == 814024, "proc completion cannot count blocks twice");
+    check(game.state["_rampage_blocks"].asDouble() == 3000024, "proc completion cannot count blocks twice");
     game.tick(1);
     near(game.rampageBonus(), 0, "rampage expires at exactly 120 idle seconds");
     check(game.state.get("_rampage_blocks", 0) == 0, "expiry clears the streak");
     boosted = game.mineBlock("tier_a_smooth", false, false, "explosive", captured);
-    near(boosted.money, base.money * 1.15, "queued rewards keep their original rampage bonus");
+    near(boosted.money, base.money * 101, "queued rewards keep their original rampage bonus");
     check(game.state.get("_rampage_blocks", 0) == 0, "queued rewards cannot restart an expired streak");
     game.mineBlock("tier_a_smooth", false);
     game.tick(100);
@@ -68,7 +77,7 @@ void rampage(const prison::Data& data) {
     prison::Game oreGame(data);
     auto plain = oreGame.captureRewardContext();
     auto bonus = plain;
-    bonus["rampage_mult"] = 1.15;
+    bonus["rampage_mult"] = 101;
     oreGame.random.seed(51);
     const auto plainOre = oreGame.mineBlock("tier_a_ore", false, false, "explosive", plain);
     oreGame.random.seed(51);
@@ -78,19 +87,19 @@ void rampage(const prison::Data& data) {
 
     plain["money_mult"] = 2;
     bonus = plain;
-    bonus["rampage_mult"] = 1.15;
+    bonus["rampage_mult"] = 101;
     const auto plainMoney = oreGame.mineBlock("tier_a_smooth", false, false, "explosive", plain);
     const auto bonusMoney = oreGame.mineBlock("tier_a_smooth", false, false, "explosive", bonus);
-    near(bonusMoney.money, plainMoney.money * 1.15, "rampage stacks with captured sell multipliers");
+    near(bonusMoney.money, plainMoney.money * 101, "rampage stacks with captured sell multipliers");
 
-    game.state["_rampage_blocks"] = 750000;
+    game.state["_rampage_blocks"] = 2500000;
     game.state["autominer_time"] = 100;
     game.state["autominer_active"] = true;
     const double money = game.state["money"].asDouble();
     const int mined = game.tickAutominer(1, sample);
     check(mined == 3, "autominer fixture mines three blocks");
     near(game.state["money"].asDouble() - money, base.money * mined, "autominer receives no rampage bonus");
-    check(game.state["_rampage_blocks"].asDouble() == 750000, "autominer cannot advance rampage");
+    check(game.state["_rampage_blocks"].asDouble() == 2500000, "autominer cannot advance rampage");
     game.tick(120);
     game.tickAutominer(1, sample);
     near(game.rampageBonus(), 0, "automining cannot keep rampage alive");
