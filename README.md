@@ -80,7 +80,9 @@ award points and a crystal; a full inventory keeps the crystal available through
 `/boss claim`. later prestiges unlock stronger bosses.
 
 mine bombs can be thrown without a delay between throws, with up to four active
-at once. they still explode on impact or when their fuse ends.
+at once. they still explode on impact or when their fuse ends. lucky drops match
+total prestige: p0/p1 give t1, p10 gives t10, and p20+ gives t20. rebirths keep this
+progress; higher tiers clear a larger area.
 
 open Statistics from the pause menu or use `/stats` for this world's totals:
 mining, currency earned, enchant activations, bosses defeated, pets, crystals and other actions.

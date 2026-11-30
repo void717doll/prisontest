@@ -437,6 +437,7 @@
           "id": "minebombs",
           "title": "Mine bombs",
           "body": [
+            "Lucky mine bomb drops match your total prestige: P0 and P1 give T1, P10 gives T10, and P20+ gives T20. rebirths keep this progress.",
             "hold a Mine Bomb and left-click to throw it. it explodes on impact or after its fuse; higher tiers clear a wider area. there is no delay between throws, with up to four active bombs at once.",
             "bombs pay money and tokens from removed blocks, without pickaxe EXP or area-enchant triggers. they cannot be thrown while automining or during a refill."
           ],

@@ -24,6 +24,43 @@ prison::Json equipped(const char* id, const char* kind, double boost, int tier =
     return value;
 }
 
+void mineBombDrops(const prison::Data& source) {
+    prison::Data data = source;
+    data.systems["lucky"] = prison::Json(::Json::objectValue);
+    data.systems["lucky"]["base_chance"] = 1;
+    data.systems["lucky"]["chance_cap"] = 1;
+    data.systems["lucky"]["cooldown_seconds"] = 0;
+    data.systems["lucky"]["minebomb_weight"] = 1;
+    const struct {
+        double prestige;
+        int tier;
+    } cases[] = {{0, 1}, {1, 1}, {2, 2}, {5, 5}, {10, 10}, {19, 19}, {20, 20}, {21, 20},
+                {101, 20}, {9e15, 20}};
+    for (int level : {1, data.enchants["defs"]["lucky"]["max"].asInt()}) {
+        for (const auto& row : cases) {
+            prison::Game game(data);
+            game.random.seed(12345);
+            check(game.state["inventory_slots"][1]["tier"] == 1, "starter bomb stays tier one");
+            game.state["inventory_slots"][1] = prison::Json();
+            game.state["inventory"].removeMember("minebomb");
+            game.state["total_prestige"] = row.prestige;
+            game.state["prestige_level"] = std::fmod(row.prestige, 101);
+            game.state["rebirth"] = std::floor(row.prestige / 101);
+            game.state["enchants"]["lucky"] = level;
+            for (int i = 0; i < 5; ++i)
+                check(game.mineBlock("tier_a_smooth").ok, "bomb drop mining succeeds");
+            int count = 0;
+            for (const auto& slot : game.state["inventory_slots"]) {
+                if (slot.get("id", "") != "minebomb")
+                    continue;
+                check(slot["tier"].asInt() == row.tier, "bomb tier follows total prestige up to tier twenty");
+                count += slot["count"].asInt();
+            }
+            check(count == 5, "lucky awards every forced bomb drop");
+        }
+    }
+}
+
 void rampage(const prison::Data& data) {
     prison::Game game(data);
     const auto base = game.mineBlock("tier_a_smooth", false);
@@ -594,6 +631,7 @@ int main(int argc, char** argv) {
         retiredContent(data);
         nativeEconomy(data);
         tutorial(data);
+        mineBombDrops(data);
         rampage(data);
         pickaxePrestige(data);
         endgame(data);

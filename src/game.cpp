@@ -453,7 +453,7 @@ void luckyReward(Game& game, MiningReward& reward) {
         drop["tier"] = crystalTier(game);
         drop["identified"] = false;
     } else if (chosen == "minebomb")
-        drop["tier"] = roll(game, 1, std::min(20, 1 + (level - 1) / 4));
+        drop["tier"] = std::clamp(integer(game.state, "total_prestige"), 1, 20);
     else if (chosen == "pet_egg") {
         const Json& tiers = game.data.systems["pets"]["tiers"];
         const int count = std::min({5, 1 + (level - 1) / 8, static_cast<int>(tiers.size())});
