@@ -37,8 +37,8 @@ Rect UI::Impl::bossBars() {
                         boss["health"].asDouble() / std::max(1.0, boss["maximum"].asDouble()),
                         hexColor(boss["color"].asString())});
     const double rampageTime = game.state.get("_rampage_remaining", 0).asDouble();
-    if (rampageTime > 0) {
-        const double duration = game.data.balance["rampage"].get("idle_seconds", 120).asDouble();
+    if (rampageTime > 0 && game.rampageBonus() > .1) {
+        const double duration = game.data.balance["rampage"].get("idle_seconds", 30).asDouble();
         bars.push_back({"&cRampage&r · " + compact(game.state.get("_rampage_blocks", 0).asDouble()) +
                             " streak · +" + number(game.rampageBonus(), 2) + "x money",
                         rampageTime / std::max(1.0, duration), hexColor("#ff5555")});
@@ -137,7 +137,18 @@ void UI::Impl::hud() {
             multi.push_back({"None", dim(foreground, .6f)});
         }
         const double bankedTime = game.state.get("autominer_time", 0).asDouble();
-        const std::string autominer = bankedTime > 0 ? clockText(bankedTime) : "None";
+        Json autominerNote;
+        autominerNote["id"] = "automine_time";
+        const Color autominerColor = itemColor(autominerNote);
+        LoreLine autominer{{"Autominer: ", foreground}};
+        if (bankedTime > 0) {
+            autominer.push_back({clockText(bankedTime), autominerColor});
+            autominer.push_back({" (", {1, 1, 1, 1}});
+            autominer.push_back({std::to_string(std::clamp(game.state.get("autominer_bps", 3).asInt(), 1, 10)) +
+                                    " BPS", autominerColor});
+            autominer.push_back({")", {1, 1, 1, 1}});
+        } else
+            autominer.push_back({"None", dim(foreground, .6f)});
         const std::string blocks = blockCount(game.state.get("blocks_mined", 0).asDouble());
         const Json& pet = game.state["pet_data"]["active_pet"];
         const std::string petName = pet.isObject() ? pet.get("mood", "Joyful").asString() + " " +
@@ -158,7 +169,7 @@ void UI::Impl::hud() {
         }
         const float scoreWidth = std::max({240.f, draw.textWidth("Blocks Mined: " + blocks, 14) + 20,
                                            loreWidth(multi, 14) + 20,
-                                           draw.textWidth("Autominer: " + autominer, 14) + 20,
+                                           loreWidth(autominer, 14) + 20,
                                            draw.textWidth("Pet: " + petName, 14) + 20,
                                            loreWidth(hatchery, 14) + 20});
         Rect score = hudRect("scoreboard", {width - scoreWidth - 15, 55, scoreWidth, 314});
@@ -191,9 +202,7 @@ void UI::Impl::hud() {
         row("Points: ", compact(game.state.get("points", 0).asDouble()), {0.3f, 0.9f, 0.3f, 1});
         loreLine(score.x + 10, y, multi, 14);
         y += 21;
-        Json autominerNote;
-        autominerNote["id"] = "automine_time";
-        row("Autominer: ", autominer, bankedTime > 0 ? itemColor(autominerNote) : dim(foreground, .6f));
+        loreLine(score.x + 10, y, autominer, 14);
     }
     const Rect timers = bossBars();
     tutorialHud(timers);

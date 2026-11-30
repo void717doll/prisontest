@@ -1139,6 +1139,8 @@ std::vector<std::string> Game::itemLore(const Json& item) const {
         const double xp = state.get("pick_xp", 0).asDouble(), needed = pickXpNeeded(level);
         lines.insert(lines.end(), {"", "Level: " + std::to_string(level) + " [||||||||||||]",
                                    "EXP: " + compact(xp) + "/" + compact(needed), ""});
+        lines.push_back("Prestige bonus: +" + std::to_string(state.get("parts_prestige", 0).asInt()) +
+                        "% money, tokens and EXP");
         const bool showMax =
             state["message_settings"]
                 .get("show_max_enchant_label", state["settings"].get("show_max_labels", true))

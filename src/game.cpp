@@ -1053,7 +1053,7 @@ double Game::boost(const std::string& type) const {
         if (row.isNumeric())
             value *= number(row, 1);
     }
-    double crystals = 0, parts = field(state, "parts_prestige") * .10;
+    double crystals = 0, parts = 0;
     const Json& equipped = state["equipped_crystals"];
     const int slots = std::min(crystalSlots(), static_cast<int>(equipped.size()));
     for (int i = 0; i < slots; ++i)
@@ -1062,7 +1062,8 @@ double Game::boost(const std::string& type) const {
     for (const auto& part : state["equipped_parts"])
         if (matches(part, kind))
             parts += field(part, "boost");
-    value *= timed * (1 + std::min(parts, field(data.balance, "pick_parts_boost_cap", 12)) +
+    value *= timed * (1 + field(state, "parts_prestige") * .01 +
+                      std::min(parts, field(data.balance, "pick_parts_boost_cap", 12)) +
                       std::min(crystals, field(data.balance, "pick_crystal_boost_cap", 20)));
     const Json& pet = state["pet_data"]["active_pet"];
     if (matches(pet, kind)) {
@@ -1417,14 +1418,13 @@ double Game::rampageBonus() const {
     return std::min(field(cfg, "bonus_cap", 100, 100), steps * field(cfg, "bonus_per_step", .1, 100));
 }
 
-void Game::advanceRampage(int blocks, bool manual) {
-    if (blocks <= 0)
-        return;
-    if (manual)
-        state["_rampage_remaining"] = std::max(1.0, field(data.balance["rampage"], "idle_seconds", 120));
-    if (field(state, "_rampage_remaining") <= 0)
-        return;
-    state["_rampage_blocks"] = std::min(progressLimit, field(state, "_rampage_blocks") + blocks);
+void Game::advanceRampage() {
+    const Json& cfg = data.balance["rampage"];
+    const double maximum = field(cfg, "bonus_cap", 100, 100) /
+                             std::max(.001, field(cfg, "bonus_per_step", .1)) *
+                             std::max(1.0, field(cfg, "blocks_per_step", 2500));
+    state["_rampage_remaining"] = std::max(1.0, field(cfg, "idle_seconds", 30));
+    state["_rampage_blocks"] = std::min(maximum, field(state, "_rampage_blocks") + 1);
 }
 
 Json Game::captureRewardContext() const {
@@ -1474,9 +1474,6 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
         reward.context = captured;
     applyMiningReward(*this, reward);
     awardBlocks(*this, 1);
-    if (source == "manual" || source == "drill" || source == "jackhammer" || source == "veinminer" ||
-        source == "explosive")
-        advanceRampage(1, manual && source == "manual");
     const bool bulk = source == "jackhammer" || source == "veinminer" || source == "explosive";
     if (!bulk) {
         recordMining(1, blockId.size() >= 4 && blockId.compare(blockId.size() - 4, 4, "_ore") == 0 ? 1 : 0,
@@ -1485,6 +1482,7 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
         finderDrops(*this, false, 1, captured);
     }
     if (manual && source == "manual") {
+        advanceRampage();
         tutorialEvent("mined");
         premiumDrops();
     }
@@ -1533,7 +1531,6 @@ void Game::awardBomb(int removed, int samples, int side, const Json& context, co
     }
     applyMiningReward(*this, reward);
     awardBlocks(*this, removed);
-    advanceRampage(removed);
     tickItems(0, side, integer(context["enchants"], "hatchery"));
     finderDrops(*this, true, side, context);
 }
@@ -1607,9 +1604,20 @@ void Game::tick(double seconds) {
     if (!std::isfinite(seconds) || seconds <= 0)
         return;
     if (field(state, "_rampage_remaining") > 0) {
-        state["_rampage_remaining"] = std::max(0.0, field(state, "_rampage_remaining") - seconds);
-        if (state["_rampage_remaining"].asDouble() == 0)
+        double remaining = field(state, "_rampage_remaining") - seconds;
+        if (remaining <= 0) {
+            const Json& cfg = data.balance["rampage"];
+            const double interval = std::max(1.0, field(cfg, "idle_seconds", 30));
+            const double periods = 1 + std::floor(-remaining / interval);
+            state["_rampage_blocks"] = std::floor(field(state, "_rampage_blocks") *
+                std::pow(1 - field(cfg, "decay_ratio", .05, 1), periods));
+            remaining = interval - std::fmod(-remaining, interval);
+        }
+        if (field(state, "_rampage_blocks") == 0) {
             state.removeMember("_rampage_blocks");
+            state.removeMember("_rampage_remaining");
+        } else
+            state["_rampage_remaining"] = remaining;
     }
     if (state.isMember("forge_slots") && state["forge_slots"].isArray()) {
         const double elapsed = field(state, "_return_items_elapsed") + seconds;

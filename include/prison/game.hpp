@@ -127,7 +127,7 @@ class Game {
     std::vector<std::string> itemLore(const Json& item) const;
 
   private:
-    void advanceRampage(int blocks, bool manual = false);
+    void advanceRampage();
     void loadDailyRewards();
     Result developmentCommand(const std::string& name, const std::vector<std::string>& args);
     Result configureFilter(const std::string& action, const Json& args);

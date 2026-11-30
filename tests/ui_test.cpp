@@ -581,6 +581,13 @@ void feedbackAndMultipliers(Fixture& f) {
     f.paint("multiplier-with-equipment");
     f.game.state["autominer_active"] = true;
     f.paint("autominer-countdown");
+    f.game.state["autominer_active"] = false;
+    before = f.pixels();
+    f.game.state["autominer_bps"] = 10;
+    check(f.pixels() != before, "paused autominer scoreboard updates when its selected speed changes");
+    f.paint("autominer-paused-ten-bps");
+    f.game.state["autominer_active"] = true;
+    f.paint("autominer-ten-bps");
 
     f.context.playing = false;
     f.open("import");
@@ -809,15 +816,23 @@ void rampageHud(Fixture& f) {
     };
     const auto idle = top();
     f.game.mineBlock("tier_a_smooth", false);
+    check(top() == idle, "rampage below the display threshold stays hidden");
+    f.game.state["_rampage_blocks"] = 2500;
+    check(top() == idle, "rampage at exactly point one stays hidden");
+    f.game.state["_rampage_blocks"] = 5000;
+    check(top() != idle, "rampage above point one appears");
     f.game.state["_rampage_blocks"] = 814000;
     const auto full = top();
     check(full != idle, "active rampage appears above the mine");
     f.paint("rampage-full");
-    f.game.tick(60);
+    f.game.tick(15);
     check(top() != full, "rampage bar shrinks as idle time passes");
     f.paint("rampage-half");
-    f.game.tick(60);
-    check(top() == idle, "expired rampage leaves no stale hud bar");
+    f.game.tick(15);
+    check(top() != full && top() != idle, "decay updates the streak without removing an active bar");
+    f.game.state["_rampage_blocks"] = 5000;
+    f.game.tick(30);
+    check(top() == idle, "decay hides the bar when the bonus falls to point one");
 
     f.game.mineBlock("tier_a_smooth", false);
     f.game.state["_rampage_blocks"] = 814000;

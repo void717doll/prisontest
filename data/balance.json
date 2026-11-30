@@ -14,7 +14,8 @@
   "proc_reward_block_cap": 250,
   "mine_auto_reset_ratio": 0.3,
   "rampage": {
-    "idle_seconds": 120,
+    "idle_seconds": 30,
+    "decay_ratio": 0.05,
     "blocks_per_step": 2500,
     "bonus_per_step": 0.1,
     "bonus_cap": 100

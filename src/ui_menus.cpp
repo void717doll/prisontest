@@ -490,6 +490,9 @@ void UI::Impl::equipment() {
         }
         label(box.x + 24, box.y + 226,
               "Parts Prestige: P" + std::to_string(game.state.get("parts_prestige", 0).asInt() + 1));
+        label(box.x + 24, box.y + 250,
+              "Prestige bonus: +" + std::to_string(game.state.get("parts_prestige", 0).asInt()) +
+                  "% money, tokens and EXP", 12);
         button({box.x + box.w - 210, box.y + 214, 185, 34}, "Prestige Parts",
                [this] { apply(game.prestigeParts()); });
     } else {
@@ -1639,7 +1642,8 @@ void UI::Impl::information() {
             y += 33;
             if (i == 0 && game.state.get("_rampage_remaining", 0).asDouble() > 0) {
                 label(list.x + 15, y, "Rampage: +" + number(game.rampageBonus(), 2) + "x mining money · " +
-                                         clockText(std::ceil(game.state["_rampage_remaining"].asDouble())), 14);
+                                         clockText(std::ceil(game.state["_rampage_remaining"].asDouble())) +
+                                         " until -5%", 14);
                 y += 28;
             }
             const auto& robot = game.state["robot_slots"][i == 1 ? 2 : i == 2 ? 1 : 0];

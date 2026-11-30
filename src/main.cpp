@@ -412,7 +412,8 @@ int run(const Options& options) {
         return true;
     };
     auto reward = [&](const std::string& block, Cell origin, bool manual) {
-        auto result = game.mineBlock(block, manual, manual);
+        // pause new procs when the queue is full, but keep direct mining responsive.
+        auto result = game.mineBlock(block, manual && procJobs.size() < 61, manual);
         if (result.ok)
             game.recordShaftMining(1);
         for (const auto& proc : result.procs)
@@ -840,7 +841,7 @@ int run(const Options& options) {
                         audio.play(MiningSound::Break, ctx.settings.get("master_volume", 1).asFloat());
                     damage = 0;
                 }
-            } else if (held && input && bossTarget < 0 && hit.mineable && pick && procJobs.size() < 61 &&
+            } else if (held && input && bossTarget < 0 && hit.mineable && pick &&
                 !game.state["autominer_active"].asBool() && !game.shaftComplete()) {
                 digSoundDelay -= float(dt);
                 if (digSoundDelay <= 0) {

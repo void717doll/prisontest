@@ -72,13 +72,18 @@ compressed count, spread across queued payouts. manual mining, bomb excavation
 and autominer ticks count directly. this limits side rewards without changing
 core enchant money/EXP, hatchery or drop formulas.
 
-`balance.json` contains rampage's idle timeout, block step, bonus per step and
-bonus cap. direct mining starts or refreshes the 120-second streak. direct,
-enchant and bomb blocks count once, using the same totals as blocks mined;
-only direct mining refreshes the timer. each 2,500 blocks adds +0.1x mining money,
-capped at +100x after 2,500,000 blocks. automining receives no rampage bonus and
-does not advance it. the streak is session-only. queued rewards keep their
-captured bonus, including across saves, but cannot restart an expired streak.
+`balance.json` contains rampage's idle interval, decay ratio, block step and
+bonus cap. only direct pickaxe breaks increase the streak and refresh its
+30-second idle countdown. each idle interval removes 5% of the streak, rounded
+down to whole blocks. each 2,500 raw blocks adds +0.1x mining money; both the
+streak and bonus stop growing at 2,500,000 blocks and +100x. the red bar appears
+only above +0.1x. enchant clears, bombs and automining cannot build or refresh
+rampage. automining receives no rampage bonus. the streak is session-only;
+queued rewards retain their captured bonus across decay and saves.
+
+each completed pickaxe prestige adds 1% to money, token and EXP equipment bonuses.
+this permanent bonus is separate from the caps on equipped parts and crystals;
+the existing overall multiplier caps still apply. P1 is the unprestiged tool.
 
 `balance.json` also defines `bosses`: manual mining with a level 1000+ pickaxe
 has a 1-in-50,000 chance per block to awaken one at the mine entrance. encounters

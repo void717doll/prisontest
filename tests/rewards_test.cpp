@@ -30,7 +30,7 @@ void savedQueue(const prison::Data& data) {
     prison::Game game(data);
     game.random.seed(445566);
     game.state["_rampage_blocks"] = 2500000;
-    game.state["_rampage_remaining"] = 120;
+    game.state["_rampage_remaining"] = 30;
     prison::Mine mine(data);
     mine.reset(0, 0, 12345);
     finish(mine);

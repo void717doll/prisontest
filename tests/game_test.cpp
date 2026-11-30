@@ -27,8 +27,8 @@ prison::Json equipped(const char* id, const char* kind, double boost, int tier =
 void rampage(const prison::Data& data) {
     prison::Game game(data);
     const auto base = game.mineBlock("tier_a_smooth", false);
-    check(game.state["_rampage_blocks"].asDouble() == 1 && game.state["_rampage_remaining"].asDouble() == 120,
-          "direct mining starts a two-minute rampage");
+    check(game.state["_rampage_blocks"].asDouble() == 1 && game.state["_rampage_remaining"].asDouble() == 30,
+          "direct mining starts the thirty-second idle countdown");
     near(game.rampageBonus(), 0, "rampage begins without a bonus");
     game.state["_rampage_blocks"] = 2499;
     near(game.rampageBonus(), 0, "rampage needs a complete block step");
@@ -45,34 +45,54 @@ void rampage(const prison::Data& data) {
     near(game.rampageBonus(), 99.9, "the last step is needed to reach the cap");
     game.mineBlock("tier_a_smooth", false);
     near(game.rampageBonus(), 100, "two and a half million blocks reach the bonus cap");
-    game.state["_rampage_blocks"] = 3000000;
-    near(game.rampageBonus(), 100, "rampage bonus is capped while the streak grows");
+    game.mineBlock("tier_a_smooth", false);
+    check(game.state["_rampage_blocks"].asDouble() == 2500000, "rampage cannot bank blocks above the bonus cap");
     const auto captured = game.captureRewardContext();
-    game.tick(119);
-    for (const char* source : {"explosive", "jackhammer", "veinminer", "drill"})
+    game.tick(29);
+    for (const char* source : {"explosive", "jackhammer", "veinminer", "drill", "manual"})
         game.mineBlock("tier_a_smooth", false, false, source, captured);
-    check(game.state["_rampage_blocks"].asDouble() == 3000004 && game.state["_rampage_remaining"].asDouble() == 1,
-          "enchant blocks count once without refreshing the timer");
+    check(game.state["_rampage_blocks"].asDouble() == 2500000 && game.state["_rampage_remaining"].asDouble() == 1,
+          "enchant and synthetic blocks cannot advance rampage or refresh its timer");
     prison::Json sample;
     sample["smooth"] = "tier_a_smooth";
     sample["ore"] = "tier_a_ore";
     sample["ore_ratio"] = 0;
     game.awardBomb(20, 2, 1, captured, sample);
-    check(game.state["_rampage_blocks"].asDouble() == 3000024 && game.state["_rampage_remaining"].asDouble() == 1,
-          "bombs count removed blocks rather than reward samples without refreshing rampage");
+    check(game.state["_rampage_blocks"].asDouble() == 2500000 && game.state["_rampage_remaining"].asDouble() == 1,
+          "bombs cannot advance rampage or refresh its timer");
     game.finishProc(1000, 50, captured);
-    check(game.state["_rampage_blocks"].asDouble() == 3000024, "proc completion cannot count blocks twice");
+    check(game.state["_rampage_blocks"].asDouble() == 2500000, "proc completion cannot advance rampage");
     game.tick(1);
-    near(game.rampageBonus(), 0, "rampage expires at exactly 120 idle seconds");
-    check(game.state.get("_rampage_blocks", 0) == 0, "expiry clears the streak");
+    near(game.rampageBonus(), 95, "thirty idle seconds removes five percent of the bonus at its cap");
+    check(game.state["_rampage_blocks"].asDouble() == 2375000 && game.state["_rampage_remaining"].asDouble() == 30,
+          "decay removes five percent of the streak and starts another idle interval");
     boosted = game.mineBlock("tier_a_smooth", false, false, "explosive", captured);
     near(boosted.money, base.money * 101, "queued rewards keep their original rampage bonus");
-    check(game.state.get("_rampage_blocks", 0) == 0, "queued rewards cannot restart an expired streak");
+    check(game.state["_rampage_blocks"].asDouble() == 2375000, "queued rewards cannot rebuild lost rampage");
+    game.tick(20);
     game.mineBlock("tier_a_smooth", false);
-    game.tick(100);
+    check(game.state["_rampage_blocks"].asDouble() == 2375001 && game.state["_rampage_remaining"].asDouble() == 30,
+          "direct mining rebuilds the streak and resets the idle countdown");
+    game.state["_rampage_blocks"] = 4999;
     game.mineBlock("tier_a_smooth", false);
-    check(game.state["_rampage_blocks"].asDouble() == 2 && game.state["_rampage_remaining"].asDouble() == 120,
-          "direct mining refreshes the timer without clearing the streak");
+    near(game.rampageBonus(), .2, "mining earns the lost boost back");
+    for (const char* source : {"explosive", "jackhammer", "veinminer", "drill"})
+        game.mineBlock("tier_a_smooth", false, false, source);
+    game.awardBomb(20, 2, 1, game.captureRewardContext(), sample);
+    check(game.state["_rampage_blocks"].asDouble() == 5000,
+          "only raw mining adds to a streak below the cap");
+    game.tick(65);
+    check(game.state["_rampage_blocks"].asDouble() == 4512 && game.state["_rampage_remaining"].asDouble() == 25,
+          "long frames apply every idle decay and keep the remaining time");
+    game.tick(36000);
+    check(game.state.get("_rampage_blocks", 0).asDouble() == 0 &&
+              game.state.get("_rampage_remaining", 0).asDouble() == 0,
+          "fully decayed streak clears its timer");
+    game.mineBlock("tier_a_smooth", false, false, "drill");
+    check(game.state.get("_rampage_blocks", 0).asDouble() == 0, "enchants cannot start a new streak");
+    game.mineBlock("tier_a_smooth", false);
+    game.tick(30);
+    check(game.state.get("_rampage_blocks", 0).asDouble() == 0, "a single raw block decays to zero");
 
     prison::Game oreGame(data);
     auto plain = oreGame.captureRewardContext();
@@ -93,6 +113,7 @@ void rampage(const prison::Data& data) {
     near(bonusMoney.money, plainMoney.money * 101, "rampage stacks with captured sell multipliers");
 
     game.state["_rampage_blocks"] = 2500000;
+    game.state["_rampage_remaining"] = 30;
     game.state["autominer_time"] = 100;
     game.state["autominer_active"] = true;
     const double money = game.state["money"].asDouble();
@@ -100,10 +121,11 @@ void rampage(const prison::Data& data) {
     check(mined == 3, "autominer fixture mines three blocks");
     near(game.state["money"].asDouble() - money, base.money * mined, "autominer receives no rampage bonus");
     check(game.state["_rampage_blocks"].asDouble() == 2500000, "autominer cannot advance rampage");
-    game.tick(120);
+    game.tick(30);
     game.tickAutominer(1, sample);
-    near(game.rampageBonus(), 0, "automining cannot keep rampage alive");
+    near(game.rampageBonus(), 95, "automining cannot prevent rampage decay");
     game.state["autominer_active"] = false;
+    game.tick(36000);
     game.mineBlock("tier_a_smooth", false);
     prison::Game loaded(data);
     loaded.loadSnapshot(game.snapshot());
@@ -114,8 +136,25 @@ void rampage(const prison::Data& data) {
     game.state["rank_index"] = 25;
     game.state["money"] = game.prestigeCost();
     check(game.prestige(true).ok && game.state["_rampage_blocks"].asDouble() == 1 &&
-              game.state["_rampage_remaining"].asDouble() == 120,
+              game.state["_rampage_remaining"].asDouble() == 30,
           "prestiging keeps the active mining streak");
+}
+
+void pickaxePrestige(const prison::Data& data) {
+    prison::Game game(data);
+    for (int prestige : {0, 1, 10, 100}) {
+        game.state["parts_prestige"] = prestige;
+        for (const char* kind : {"money", "token", "xp"})
+            near(game.boost(kind), 1 + prestige * .01, "each completed pickaxe prestige adds one percent");
+    }
+    game.newWorld();
+    for (const char* slot : {"head", "binding", "rod"})
+        game.state["equipped_parts"][slot] = equipped("pick_part", "sell", .1);
+    check(game.prestigeParts().ok, "matching parts can prestige the pickaxe");
+    prison::Game restored(data);
+    restored.loadSnapshot(game.snapshot());
+    for (const char* kind : {"money", "token", "xp"})
+        near(restored.boost(kind), 1.01, "pickaxe prestige bonus persists after the parts are consumed");
 }
 
 void tutorial(const prison::Data& data) {
@@ -556,6 +595,7 @@ int main(int argc, char** argv) {
         nativeEconomy(data);
         tutorial(data);
         rampage(data);
+        pickaxePrestige(data);
         endgame(data);
         prison::Game game(data);
         game.random.seed(12345);
@@ -652,13 +692,13 @@ int main(int argc, char** argv) {
         near(game.boost("money"), 1.5, "source fractional crystal boost");
         game.state["equipped_parts"]["head"] = equipped("pick_part", "cash boost", .2);
         game.state["parts_prestige"] = 3;
-        near(game.boost("money"), 2, "parts plus crystal additive source bonus");
+        near(game.boost("money"), 1.73, "parts plus crystal additive source bonus");
         game.state["pick_level"] = 5000;
         check(game.crystalSlots() == 14, "all fourteen crystal slots unlock");
         game.state["pet_data"]["active_pet"] = equipped("pet", "money", 0);
         game.state["pet_data"]["active_pet"]["base_boost_pct"] = 10;
         game.state["pet_data"]["active_pet"]["level"] = 1;
-        near(game.boost("money"), 2.2, "pet percent is separate multiplicative bonus");
+        near(game.boost("money"), 1.903, "pet percent is separate multiplicative bonus");
         prison::Json timed;
         timed["amount"] = 3;
         timed["remaining"] = 2;
@@ -666,11 +706,11 @@ int main(int argc, char** argv) {
         timed["amount"] = 2;
         timed["remaining"] = 20;
         game.state["boosts"]["money"].append(timed);
-        near(game.boost("money"), 6.6, "highest timed multiplier only");
+        near(game.boost("money"), 5.709, "highest timed multiplier only");
         near(game.activeMultiplier("sell").amount, 3, "timer shows sell multi without equipment bonus");
         near(game.activeMultiplier("money").remaining, 2, "timer follows strongest active multi");
         game.tick(3);
-        near(game.boost("money"), 4.4, "expired timed boost removed");
+        near(game.boost("money"), 3.806, "expired timed boost removed");
         near(game.activeMultiplier("money").remaining, 17, "weaker multi keeps its own countdown");
         for (const char* slot : {"head", "binding", "rod"})
             game.state["equipped_parts"][slot] = equipped("pick_part", "sell", .1, 4);

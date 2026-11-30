@@ -63,6 +63,8 @@ def check(root):
     require(0 <= balance["token_drop_min"] <= balance["token_drop_max"], "balance: invalid token range")
     rampage = balance["rampage"]
     require(numeric(rampage["idle_seconds"], 1), "rampage: invalid idle timeout")
+    require(numeric(rampage["decay_ratio"]) and 0 < rampage["decay_ratio"] <= 1,
+            "rampage: invalid idle decay")
     require(type(rampage["blocks_per_step"]) is int and rampage["blocks_per_step"] >= 1,
             "rampage: invalid block step")
     require(numeric(rampage["bonus_per_step"]) and
