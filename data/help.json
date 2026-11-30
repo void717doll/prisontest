@@ -127,8 +127,8 @@
             "open /quarry to choose the surroundings, paths, lamps, flowers and banners for this world. classic is available from the start; sakura unlocks at 1 total prestige, coral at 3, crystal at 5, frost at 8, mushroom at 12 and bamboo at 20.",
             "desert unlocks at 30 total prestige, volcanic at 40, willow at 50 and cursed at 75.",
             "golden unlocks at 100 total prestige, birch at 125, jungle at 150, redwood at 200, baobab at 250 and emerald at 300.",
-            "choose each part separately. styles are free once unlocked, save with your world and change without refilling the mine. they do not change mining rewards or challenge shafts.",
-            "all block and quarry textures are original prisontest pixel art, including the flowers, foliage, paths and lamps."
+            "choose each part separately. styles are free once unlocked, save with your world and change without refilling the mine. they do not change mining rewards, bedrock walls and floors, or challenge shafts.",
+            "quarry decor uses original prisontest pixel art, including the flowers, foliage, paths and lamps. mine blocks keep their reference textures."
           ],
           "keywords": ["quarry", "style", "scenery", "paths", "lamps", "flowers", "banners", "sakura", "coral", "crystal", "frost", "mushroom", "bamboo", "desert", "volcanic", "willow", "cursed", "golden", "birch", "jungle", "redwood", "baobab", "emerald"]
         },

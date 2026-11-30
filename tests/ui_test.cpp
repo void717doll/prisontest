@@ -1008,6 +1008,30 @@ void quarryArt(Fixture& f) {
                 throw std::runtime_error("quarry art is unchanged for " + category.id + ": " + choice.id);
         }
     }
+
+    Cell cell;
+    while (mine.nextTarget(cell))
+        mine.dig(cell);
+    while (mine.pendingChunks())
+        mine.step();
+    auto lining = [&]() {
+        std::vector<std::uint64_t> images;
+        for (float pitch : {0.f, -1.48f}) {
+            f.renderer.begin(1);
+            f.renderer.world(mine, {0, -4, -9}, 0, pitch, 72);
+            images.push_back(fingerprint(f.readPixels()));
+        }
+        return images;
+    };
+    mine.setQuarryStyle(classic);
+    const auto bedrock = lining();
+    for (const auto& choice : quarryChoices(themeCategory)) {
+        auto style = classic;
+        for (const auto& category : quarryCategories())
+            style[category.id] = choice.id;
+        mine.setQuarryStyle(style);
+        check(lining() == bedrock, "bedrock walls and floor must look the same in every quarry theme");
+    }
 }
 
 void rendererChecks(Fixture& f) {

@@ -11,12 +11,11 @@ void Mine::buildScenery() {
     const float bottom = minimum_.y - 1.5f, top = maximum_.y + 1.5f;
     const float left = minX - 6, right = maxX + 6, back = minZ - 6, front = spawn_.z + 5.5f;
     const bool shaft = options_["shaft"].isObject();
-    const int wallTile = shaft ? TerrainBedrockTile : TerrainMasonryTile;
     shell_ = {{{minX, bottom, minZ}, {maxX, bottom + 1, maxZ}},
-              {{minX - 1, bottom, minZ - 1}, {minX, top, maxZ + 1}, wallTile},
-              {{maxX, bottom, minZ - 1}, {maxX + 1, top, maxZ + 1}, wallTile},
-              {{minX, bottom, minZ - 1}, {maxX, top, minZ}, wallTile},
-              {{minX, bottom, maxZ}, {maxX, top, maxZ + 1}, wallTile}};
+              {{minX - 1, bottom, minZ - 1}, {minX, top, maxZ + 1}},
+              {{maxX, bottom, minZ - 1}, {maxX + 1, top, maxZ + 1}},
+              {{minX, bottom, minZ - 1}, {maxX, top, minZ}},
+              {{minX, bottom, maxZ}, {maxX, top, maxZ + 1}}};
     auto add = [&](Vec3 low, Vec3 high, int tile) { shell_.push_back({low, high, tile}); };
     const float border = shaft ? 1.f : .75f;
     walkMinimum_ = {left + border, bottom + 1, back + border};

@@ -43,8 +43,9 @@ at the repository root. every build and release package includes the files
 listed in `resources.txt`. the client loads them directly from its installation,
 so the first launch works offline without an asset download or cache.
 
-block and quarry textures are original pixel art drawn from the included
-[source patterns](docs/ASSETS.md). other asset credits remain listed in
+quarry textures and mining cracks are original pixel art drawn from the included
+[source patterns](docs/ASSETS.md). mine blocks retain their reference textures.
+other asset credits remain listed in
 [asset credits](ASSET_CREDITS.md).
 
 on linux, saves and settings live under `~/.local/share/prisoncpp/`,

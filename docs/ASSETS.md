@@ -21,7 +21,10 @@ to add an asset, add its relative filename to `resources.txt` and rebuild.
 building or packaging fails if a listed file is missing. only listed runtime
 files are copied, along with the resource list, credits and packaged licenses.
 
-the four mine textures are drawn from `tools/generate_block_art.py` using only
+the mine's stone, ore and bedrock use the previous reference textures. quarry
+styles change the decor; the mine's bedrock walls and floor stay the same.
+
+the mining crack texture is drawn from `tools/generate_block_art.py` using only
 the Python standard library. quarry textures come from
 `tools/generate_environment_art.py`, which requires Pillow to regenerate them.
 both draw original patterns without source images. the PNGs are checked in;
