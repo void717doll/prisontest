@@ -248,7 +248,7 @@
           "body": [
             "Identify a part, then equip it in the matching Head, Binding or Rod slot in /parts.",
             "Equip all three parts at the required tier to prestige the parts. This consumes that set and advances the tool tier; it is separate from rank prestige.",
-            "each completed pickaxe prestige adds +1% money, tokens and EXP. P1 is the starting tier: P2 gives +1%, P11 gives +10%. the bonus stays after the parts are consumed and is shown in /parts and the pickaxe tooltip.",
+            "each completed pickaxe prestige adds +1% money, tokens and EXP. P1 is the starting tier: P2 gives +1%, P11 gives +10%. the bonus stays after the parts are consumed and is shown in /parts.",
             "open /bin to select inventory items, choose Discard Selected, then review and confirm. the pickaxe is protected; equipped items stay in place."
           ],
           "keywords": [
@@ -320,6 +320,7 @@
           "title": "pets, companions and hatchery",
           "body": [
             "Use an egg or drag it into /pets to start hatching. Mining advances it; drag a ready pet out to claim it. Equip a pet for its boost and feed it when ready.",
+            "hover over a hatching egg to see its progress and mined blocks. finished pets are marked Ready beneath their hatchery slot.",
             "your active pet follows beside you, with its own colour, mood and species name. choose Sit or Follow in /pets. companions move while idle and react when successfully fed; they catch up after mine resets and travel.",
             "Pet Companion in Settings hides the companion without changing its boost. sitting also keeps the boost active, and your choice saves with the world.",
             "in /pets, choose Make Pet Food to select spare pets or Select All. Convert Selected shows the pets and food total before confirmation. matching food stacks together.",

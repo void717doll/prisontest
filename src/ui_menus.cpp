@@ -609,13 +609,10 @@ void UI::Impl::pets() {
         if (egg.isObject())
             egg["id"] = egg.get("ready", false).asBool() ? "pet" : "pet_egg";
         slot({start + i * 70, y + 119, 50, 50}, "hatchery", i, egg);
-        std::string caption = !egg.isObject() ? "Add egg"
-                              : egg.get("ready", false).asBool()
-                                  ? "Ready"
-                                  : number(100 * egg.get("progress", 0).asDouble() /
-                                           std::max(1.0, egg.get("required", 1).asDouble())) +
-                                        "%";
-        label(start + i * 70, y + 173, caption, 12);
+        if (!egg.isObject())
+            label(start + i * 70, y + 173, "Add egg", 12);
+        else if (egg.get("ready", false).asBool())
+            label(start + i * 70, y + 173, "Ready", 12);
     }
     const bool sitting = game.state["pet_data"].get("companion_sitting", false).asBool();
     label(x, box.y + 293, "Companion", 14);

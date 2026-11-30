@@ -805,6 +805,22 @@ void itemTooltips(Fixture& f) {
     f.paint();
     f.motion(inventorySlot(2, 400));
     f.paint("pet-tooltip");
+
+    f.fresh();
+    check(f.game.command("/giveegg 1 rare").ok && f.game.useItem(1).ok, "start a rare egg hatching");
+    f.open("pets");
+    f.motion({15, 400});
+    const auto hatchery = f.pixels();
+    auto& egg = f.game.state["pet_data"]["hatchery"][0];
+    egg["progress"] = egg["required"].asDouble() / 2;
+    check(f.pixels() == hatchery, "hatching percentages stay out of the slot captions");
+    const Rect pets = panel(690, 590);
+    f.motion({pets.x + (pets.w - 6 * 70) * .5f + 25, pets.y + 205});
+    const auto hatching = f.pixels();
+    f.paint("hatchery-progress-tooltip");
+    egg["progress"] = 0;
+    check(f.pixels() != hatching, "hatching progress updates in the egg tooltip");
+    f.paint("hatchery-new-egg-tooltip");
 }
 
 void rampageHud(Fixture& f) {

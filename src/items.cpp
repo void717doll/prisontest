@@ -1139,8 +1139,6 @@ std::vector<std::string> Game::itemLore(const Json& item) const {
         const double xp = state.get("pick_xp", 0).asDouble(), needed = pickXpNeeded(level);
         lines.insert(lines.end(), {"", "Level: " + std::to_string(level) + " [||||||||||||]",
                                    "EXP: " + compact(xp) + "/" + compact(needed), ""});
-        lines.push_back("Prestige bonus: +" + std::to_string(state.get("parts_prestige", 0).asInt()) +
-                        "% money, tokens and EXP");
         const bool showMax =
             state["message_settings"]
                 .get("show_max_enchant_label", state["settings"].get("show_max_labels", true))
@@ -1230,7 +1228,13 @@ std::vector<std::string> Game::itemLore(const Json& item) const {
         lines.push_back("Held: left-click to craft.");
         lines.push_back("Inventory: right-click to craft.");
     } else if (name == "pet_egg") {
-        lines.push_back("Right-click to start hatching");
+        if (item.isMember("required")) {
+            const double required = std::max(1.0, item["required"].asDouble());
+            const double progress = std::clamp(item.get("progress", 0).asDouble(), 0.0, required);
+            lines.push_back("Hatching: " + std::to_string(int(100 * progress / required)) + "%");
+            lines.push_back("Blocks: " + compact(progress) + "/" + compact(required));
+        } else
+            lines.push_back("Right-click to start hatching");
     } else if (name == "pet") {
         const Json tier = petTier(*this, item.get("tier_id", "common").asString());
         const auto& mutation = petMutation(item);
