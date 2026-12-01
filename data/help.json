@@ -233,6 +233,8 @@
           "title": "Crystals and dust",
           "body": [
             "Identify a crystal by using it or right-clicking it in inventory, then drag it into an unlocked slot in /crystals.",
+            "crystal boosts roll at t1 1-10%, t2 10-25%, t3 25-50%, t4 70-100% and t5 85-125%.",
+            "higher tiers gain more per upgrade: t6 120-180%, t7 175-265%, t8 250-380%, t9 345-525% and t10 460-700%. crafted tiers above t10 keep increasing with larger jumps. equipped crystals can add up to +10,000% per boost type. already identified crystals keep their saved rolls.",
             "slots unlock at pickaxe levels 25, 50, 100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000 and 5000.",
             "Convert spare crystals into dust. Use matching dust to preview crafting a higher-tier crystal.",
             "Dust All processes matching unidentified crystals together, crafting one higher-tier crystal per group of four and keeping leftover dust. Craft All works on matching dust. review the totals before choosing either action."
@@ -324,6 +326,7 @@
             "Use an egg or drag it into /pets to start hatching. Mining advances it; drag a ready pet out to claim it. Equip a pet for its boost and feed it when ready.",
             "removing an unfinished egg pauses hatching without losing progress or changing the pet. return it to the hatchery to resume, even after storage or reloading the world.",
             "hover over a hatching egg to see its progress and mined blocks. finished pets are marked Ready beneath their hatchery slot.",
+            "the scoreboard counts unfinished eggs as hatching and lists ready pets separately: six finished pets show 0 hatching (6 ready). ready pets stay in the hatchery until claimed.",
             "your active pet follows beside you, with its own colour, mood and species name. choose Sit or Follow in /pets. companions move while idle and react when successfully fed; they catch up after mine resets and travel.",
             "Pet Companion in Settings hides the companion without changing its boost. sitting also keeps the boost active, and your choice saves with the world.",
             "in /pets, choose Make Pet Food to select spare pets or Select All. Convert Selected shows the pets and food total before confirmation. matching food stacks together.",

@@ -32,22 +32,6 @@ double randomRange(Game& game, double low, double high) {
     return std::uniform_real_distribution<double>(low, high)(game.random);
 }
 
-double rollBoost(Game& game, int tier, const std::string& family) {
-    static const double lo[] = {1, 5, 10, 20, 35}, hi[] = {5, 10, 20, 35, 50};
-    tier = std::max(1, tier);
-    double low, high;
-    if (tier <= 5) {
-        low = lo[tier - 1];
-        high = hi[tier - 1];
-    } else {
-        double n = tier - 5;
-        low = std::floor(35 + 8 * n + 1.25 * n * n);
-        high = std::max(low + 1, std::floor(50 + 11 * n + 1.55 * n * n));
-    }
-    const double precision = family == "pick_part" ? 1000.0 : 100.0;
-    return std::floor(randomRange(game, low, high) / 100 * precision + 0.5) / precision;
-}
-
 Json rollPet(Game& game, const std::string& rarity) {
     const Json& tier = petTier(game, rarity);
     const Json& cfg = game.data.systems["pets"];
@@ -112,6 +96,30 @@ std::string percent(double boost) {
 } // namespace
 
 namespace item_detail {
+std::pair<double, double> boostRange(int tier, const std::string& family) {
+    tier = std::max(1, tier);
+    const double n = tier - 5;
+    if (family == "crystal") {
+        static const std::pair<double, double> ranges[] = {
+            {1, 10}, {10, 25}, {25, 50}, {70, 100}, {85, 125}};
+        if (tier <= 5)
+            return ranges[tier - 1];
+        return {85 + 25 * n + 10 * n * n, 125 + 40 * n + 15 * n * n};
+    }
+    static const std::pair<double, double> ranges[] = {
+        {1, 5}, {5, 10}, {10, 20}, {20, 35}, {35, 50}};
+    if (tier <= 5)
+        return ranges[tier - 1];
+    const double low = std::floor(35 + 8 * n + 1.25 * n * n);
+    return {low, std::max(low + 1, std::floor(50 + 11 * n + 1.55 * n * n))};
+}
+
+double rollBoost(Game& game, int tier, const std::string& family) {
+    const auto [low, high] = boostRange(tier, family);
+    const double precision = family == "pick_part" ? 1000.0 : 100.0;
+    return std::floor(randomRange(game, low, high) / 100 * precision + 0.5) / precision;
+}
+
 Result fail(const std::string& message) {
     return {false, message, {}};
 }

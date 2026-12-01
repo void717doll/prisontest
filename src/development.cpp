@@ -1,4 +1,5 @@
 #include "commands_internal.hpp"
+#include "items_internal.hpp"
 #include "prison/game.hpp"
 #include "prison/world.hpp"
 #include <iomanip>
@@ -81,18 +82,6 @@ std::string boostKind(std::string kind) {
     if (kind == "token" || kind == "tokenboost")
         return "token";
     return "";
-}
-double rollTierBoost(Game& game, int tier, bool part) {
-    static const double lowValues[] = {1, 5, 10, 20, 35};
-    static const double highValues[] = {5, 10, 20, 35, 50};
-    tier = std::max(1, tier);
-    const double n = tier - 5;
-    const double low = tier <= 5 ? lowValues[tier - 1] : std::floor(35 + 8 * n + 1.25 * n * n);
-    const double high =
-        tier <= 5 ? highValues[tier - 1] : std::max(low + 1, std::floor(50 + 11 * n + 1.55 * n * n));
-    const double precision = part ? 1000.0 : 100.0;
-    return std::floor(std::uniform_real_distribution<double>(low, high)(game.random) / 100 * precision + .5) /
-           precision;
 }
 double fieldNumber(const Json& fields, const char* key, double fallback, double minimum, double maximum,
                    bool whole = true) {
@@ -310,7 +299,7 @@ Result Game::developmentCommand(const std::string& name, const std::vector<std::
                 crystal["count"] = 1;
                 crystal["identified"] = true;
                 crystal["boost_type"] = kinds[i % 3];
-                crystal["boost"] = 1.43;
+                crystal["boost"] = item_detail::boostRange(10, "crystal").second / 100;
                 state["equipped_crystals"].append(crystal);
             }
             return ok("Test pickaxe equipped.");
@@ -632,7 +621,7 @@ Result Game::giveTestItem(const Json& fields) {
                 item["boost"] =
                     checked.isMember("percent")
                         ? std::floor(checked["percent"].asDouble() / 100 * precision + .5) / precision
-                        : rollTierBoost(*this, item["tier"].asInt(), id == "pick_part");
+                        : item_detail::rollBoost(*this, item["tier"].asInt(), id);
                 item["uid"] = "dev-" + id + "-" + std::to_string(random());
             }
         }

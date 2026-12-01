@@ -61,7 +61,7 @@
   "fortune_effective_cap": 10000,
   "crystal_drop_tier_cap": 10,
   "pick_parts_boost_cap": 12.0,
-  "pick_crystal_boost_cap": 20.0,
+  "pick_crystal_boost_cap": 100.0,
   "greed_proc_base": 0.05,
   "greed_proc_per_level": 0.008,
   "greed_proc_cap": 1.5,

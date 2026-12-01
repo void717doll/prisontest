@@ -1071,7 +1071,7 @@ double Game::boost(const std::string& type) const {
             parts += field(part, "boost");
     value *= timed * (1 + field(state, "parts_prestige") * .01 +
                       std::min(parts, field(data.balance, "pick_parts_boost_cap", 12)) +
-                      std::min(crystals, field(data.balance, "pick_crystal_boost_cap", 20)));
+                      std::min(crystals, field(data.balance, "pick_crystal_boost_cap", 100)));
     const Json& pet = state["pet_data"]["active_pet"];
     if (matches(pet, kind)) {
         const Json& cfg = data.systems["pets"];

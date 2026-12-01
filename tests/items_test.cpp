@@ -252,6 +252,76 @@ void hatcheryProgress(const prison::Data& data) {
     check(game.state["pet_data"]["hatchery"][0]["progress"].asDouble() == 1,
           "repaired egg can still progress");
 }
+
+void crystalBoosts(const prison::Data& data) {
+    prison::Game game(data);
+    clear(game);
+    game.random.seed(41);
+    const struct {
+        const char* family;
+        int tier;
+        double low, high;
+    } ranges[] = {{"crystal", 1, 1, 10},     {"crystal", 2, 10, 25},
+                  {"crystal", 3, 25, 50},    {"crystal", 4, 70, 100},
+                  {"crystal", 5, 85, 125},   {"crystal", 6, 120, 180},
+                  {"crystal", 7, 175, 265},  {"crystal", 8, 250, 380},
+                  {"crystal", 9, 345, 525},  {"crystal", 10, 460, 700},
+                  {"crystal", 11, 595, 905}, {"pick_part", 4, 20, 35},
+                  {"pick_part", 10, 106, 143}};
+    for (const auto& range : ranges) {
+        for (bool granted : {false, true}) {
+            double highest = 0;
+            for (int roll = 0; roll < 128; ++roll) {
+                Value crystal = item(range.family);
+                crystal["tier"] = range.tier;
+                if (granted) {
+                    game.state["inventory_slots"][1] = Value();
+                    crystal["identified"] = true;
+                    check(game.giveTestItem(crystal).ok, "grant a rolled boost");
+                } else {
+                    game.state["inventory_slots"][1] = crystal;
+                    check(game.itemAction("identify", args(1)).ok, "identify a rolled boost");
+                }
+                const double percent = game.state["inventory_slots"][1]["boost"].asDouble() * 100;
+                check(percent >= range.low - 1e-9 && percent <= range.high + 1e-9,
+                      "crystals use their new ranges and parts keep their existing ranges");
+                highest = std::max(highest, percent);
+            }
+            check(highest > range.low + .75 * (range.high - range.low),
+                  "identification and grants can reach the upper end of each tier");
+        }
+    }
+
+    clear(game);
+    Value crystal = item("crystal");
+    crystal["tier"] = 4;
+    crystal["identified"] = true;
+    crystal["boost_type"] = "sell";
+    crystal["boost"] = .25;
+    game.state["inventory_slots"][1] = crystal;
+    game.loadSnapshot(game.snapshot());
+    check(game.state["inventory_slots"][1]["boost"].asDouble() == .25 &&
+              !game.itemAction("identify", args(1)).ok,
+          "existing identified crystals retain their saved rolls");
+    check(game.command("/test max").ok, "equip maximum test crystals");
+    for (const auto& equipped : game.state["equipped_crystals"])
+        check(equipped["boost"].asDouble() == 7, "test max uses the new t10 upper bound");
+    for (const auto& part : game.state["equipped_parts"])
+        check(part["boost"].asDouble() == 1.43, "test max keeps part boosts unchanged");
+
+    clear(game);
+    game.state["pick_level"] = 5000;
+    crystal["tier"] = 10;
+    crystal["boost"] = 7;
+    for (int slot = 0; slot < game.crystalSlots(); ++slot)
+        game.state["equipped_crystals"][slot] = crystal;
+    check(std::abs(game.boost("money") - 99) < 1e-9 && game.boost("tokens") == 1,
+          "fourteen matching t10 crystals apply their full bonus only to their boost type");
+    for (auto& equipped : game.state["equipped_crystals"])
+        equipped["boost"] = 1000;
+    check(std::abs(game.boost("money") - 101) < 1e-9,
+          "higher crafted tiers respect the combined ten thousand percent cap");
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -261,6 +331,7 @@ int main(int argc, char** argv) {
         filterRouting(data);
         voidFilter(data);
         hatcheryProgress(data);
+        crystalBoosts(data);
         prison::Game game(data);
         clear(game);
         game.random.seed(1);

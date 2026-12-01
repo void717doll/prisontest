@@ -73,8 +73,13 @@ enchants, bombs and automining do not build the streak. closing the world clears
 each completed pickaxe prestige adds +1% money, tokens and EXP. equip a matching
 set of parts and use /parts to prestige; the bonus remains after the parts are consumed.
 
+crystal boosts range from 1-10% at t1 to 460-700% at t10, with larger gains per
+tier after t5. crafting can raise them further. equipped crystals add up to
++10,000% per boost type; already identified crystals keep their saved rolls.
+
 removing an unfinished egg from `/pets` pauses hatching and keeps its progress
 and pet details. put it back to resume; storage and world reloads keep that status.
+ready pets are counted separately from eggs still hatching on the scoreboard.
 
 `/filter` has one on/off switch. listed automatic drops use their selected action;
 unlisted drops stay in inventory. void deletes a drop without a token payout.

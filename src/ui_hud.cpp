@@ -160,7 +160,7 @@ void UI::Impl::hud() {
             if (egg.get("ready", false).asBool())
                 ++ready;
         LoreLine hatchery{{"Hatchery: ", foreground},
-                          {std::to_string(eggs.size()), {1, 0.8f, 0.2f, 1}},
+                          {std::to_string(eggs.size() - ready), {1, 0.8f, 0.2f, 1}},
                           {" hatching", foreground}};
         if (ready > 0) {
             hatchery.push_back({" (", foreground});

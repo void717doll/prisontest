@@ -866,6 +866,18 @@ void itemTooltips(Fixture& f) {
     egg["progress"] = 0;
     check(f.pixels() != hatching, "hatching progress updates in the egg tooltip");
     f.paint("hatchery-new-egg-tooltip");
+
+    const Value templateEgg = egg;
+    auto& eggs = f.game.state["pet_data"]["hatchery"];
+    eggs.resize(6);
+    for (auto& row : eggs)
+        row = templateEgg;
+    f.ui.open("");
+    for (int ready : {0, 2, 6}) {
+        for (unsigned i = 0; i < eggs.size(); ++i)
+            eggs[i]["ready"] = i < unsigned(ready);
+        f.paint("hatchery-ready-" + std::to_string(ready));
+    }
 }
 
 void rampageHud(Fixture& f) {

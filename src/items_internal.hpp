@@ -1,5 +1,6 @@
 #pragma once
 #include "prison/game.hpp"
+#include <utility>
 
 namespace prison::item_detail {
 inline constexpr const char* partNames[] = {"head", "binding", "rod"};
@@ -12,6 +13,8 @@ bool insert(Json& slots, const Json& item, int start = 0);
 void consume(Json& slots, int index, int amount = 1);
 std::string uid(Game& game, const std::string& prefix);
 std::string rewardKind(std::string value);
+std::pair<double, double> boostRange(int tier, const std::string& family);
+double rollBoost(Game& game, int tier, const std::string& family);
 bool apply(Game& game, const Json& item);
 bool salvage(Game& game, const Json& item);
 std::string filterAction(const Json& settings, const Json& item);
