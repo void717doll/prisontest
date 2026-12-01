@@ -461,7 +461,101 @@ Json Game::crystalConversionQuote(int index) const {
     return quote;
 }
 
+Json Game::crystalCombineQuote(const Json& selected) const {
+    auto error = [](const std::string& message) {
+        Json quote;
+        quote["error"] = message;
+        return quote;
+    };
+    const auto& slots = state["inventory_slots"];
+    if (!selected.isArray() || selected.empty() || selected.size() >= slots.size())
+        return error("Select crystals or dust from your inventory.");
+    std::set<int> seen;
+    std::map<int, std::int64_t> available, generated;
+    std::int64_t total = 0, dusted = 0, crafted = 0;
+    for (const auto& row : selected) {
+        if (!row.isObject() || !row["index"].isInt())
+            return error("Choose crystals or dust from your inventory.");
+        const int index = row["index"].asInt();
+        if (index <= 0 || index >= int(slots.size()) || !seen.insert(index).second)
+            return error("Choose each inventory slot once.");
+        const auto& item = slots[index];
+        if (row["item"] != item)
+            return error("A selected item changed. Select it again.");
+        if (!item.isObject() || (item["id"] != "crystal" && item["id"] != "crystal_dust"))
+            return error("Only crystals and dust can be combined.");
+        const auto tier = item.get("tier", 1), amount = item.get("count", 1);
+        if (!tier.isInt() || tier.asInt() < 1 || !amount.isInt() || amount.asInt() < 1 ||
+            amount.asInt() > 100000)
+            return error("This crystal or dust has an invalid tier or count.");
+        available[tier.asInt()] += amount.asInt();
+        total += amount.asInt();
+    }
+    Json planned = slots;
+    for (auto it = available.begin(); it != available.end(); ++it) {
+        const int tier = it->first;
+        const auto upgrades = it->second / 4;
+        if (!upgrades)
+            continue;
+        if (tier == std::numeric_limits<int>::max())
+            return error("This crystal tier cannot be increased.");
+        auto needed = upgrades * 4;
+        const auto reused = std::min(needed, generated[tier]);
+        generated[tier] -= reused;
+        needed -= reused;
+        dusted += reused;
+        for (const auto* family : {"crystal_dust", "crystal"})
+            for (const auto& row : selected) {
+                const int index = row["index"].asInt();
+                if (!needed || id(planned[index]) != family ||
+                    planned[index].get("tier", 1).asInt() != tier)
+                    continue;
+                const int take = int(std::min<std::int64_t>(needed, count(planned[index])));
+                if (id(planned[index]) == "crystal")
+                    dusted += take;
+                consume(planned, index, take);
+                needed -= take;
+            }
+        generated[tier + 1] += upgrades;
+        available[tier + 1] += upgrades;
+        crafted += upgrades;
+    }
+    if (!crafted)
+        return error("Four crystals or dust of the same tier are needed to combine.");
+    Json quote;
+    quote["outputs"] = Json(::Json::arrayValue);
+    for (auto it = generated.rbegin(); it != generated.rend(); ++it) {
+        if (!it->second)
+            continue;
+        Json output;
+        output["id"] = "crystal";
+        output["tier"] = it->first;
+        output["count"] = ::Json::Int64(it->second);
+        output["identified"] = false;
+        if (!insert(planned, output, 1))
+            return error("Not enough inventory space for the combined crystals.");
+        quote["outputs"].append(output);
+    }
+    quote["items"] = selected;
+    quote["inventory"] = std::move(planned);
+    quote["count"] = ::Json::Int64(total);
+    quote["dusted"] = ::Json::Int64(dusted);
+    quote["crafted"] = ::Json::Int64(crafted);
+    return quote;
+}
+
 Result Game::itemAction(const std::string& action, const Json& args) {
+    if (action == "combinecrystals") {
+        const auto quote = crystalCombineQuote(args.isObject() ? args["items"] : Json());
+        if (quote.isMember("error"))
+            return fail(quote["error"].asString());
+        state["inventory_slots"] = quote["inventory"];
+        addStatistic("crystals_dusted", quote["dusted"].asDouble());
+        addStatistic("crystal_dust_created", quote["dusted"].asDouble());
+        addStatistic("crystals_crafted", quote["crafted"].asDouble());
+        return success("Combined crystals up to T" + quote["outputs"][0]["tier"].asString() +
+                       ". Unused crystals and dust were kept.");
+    }
     if (action == "robot_refuel" || action == "robot_upgrade") {
         const int index = args.get("index", -1).asInt();
         if (index < 0 || index >= 3 || id(state["robot_slots"][index]) != "robot")

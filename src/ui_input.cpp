@@ -23,11 +23,14 @@ void UI::Impl::rightClick(const Slot& value) {
     if (value.container == "preview")
         return;
     if (value.container == "inventory") {
-        if (page == "pet_food" || page == "bin") {
+        if (page == "pet_food" || page == "bin" || page == "combinecrystals") {
             const bool bin = page == "bin";
-            auto& selection = bin ? binSelection : petFoodSelection;
+            const bool combine = page == "combinecrystals";
+            auto& selection = bin ? binSelection : combine ? crystalSelection : petFoodSelection;
             if (value.index > 0 && value.item.isObject() &&
-                (bin ? value.item["id"] != "pickaxe" : value.item["id"] == "pet")) {
+                (bin ? value.item["id"] != "pickaxe"
+                     : combine ? value.item["id"] == "crystal" || value.item["id"] == "crystal_dust"
+                               : value.item["id"] == "pet")) {
                 if (selection.count(value.index))
                     selection.erase(value.index);
                 else
@@ -138,7 +141,8 @@ void UI::Impl::event(const SDL_Event& event) {
                     transferTo(value);
                     return;
                 }
-                if (page == "bin" || page == "pet_food" || page == "combinemulti") {
+                if (page == "bin" || page == "pet_food" || page == "combinemulti" ||
+                    page == "combinecrystals") {
                     rightClick(value);
                     return;
                 }

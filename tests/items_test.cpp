@@ -1,6 +1,7 @@
 #include "prison/game.hpp"
 #include <algorithm>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 using Value = prison::Json;
 namespace {
@@ -84,6 +85,117 @@ void binning(const prison::Data& data) {
           "bin only changes the selected inventory items");
     check(game.statistic("parts_salvaged") == 3 && game.statistic("tokens_earned") > 0,
           "eligible items keep their salvage payout");
+}
+
+void combiningCrystals(const prison::Data& data) {
+    prison::Game game(data);
+    clear(game);
+    auto crystal = [](int tier, int amount, bool dust = false) {
+        auto value = item(dust ? "crystal_dust" : "crystal", amount);
+        value["tier"] = tier;
+        return value;
+    };
+    auto selection = [&](std::initializer_list<int> indices) {
+        Value rows(::Json::arrayValue);
+        for (int index : indices) {
+            Value row;
+            row["index"] = index;
+            row["item"] = game.state["inventory_slots"][index];
+            rows.append(row);
+        }
+        return rows;
+    };
+    auto combine = [&](const Value& rows) {
+        Value request;
+        request["items"] = rows;
+        return game.itemAction("combinecrystals", request);
+    };
+    check(game.command("/combinecrystals").menu == "combinecrystals" &&
+              !game.command("/combinecrystals all").ok,
+          "combine command opens selection and rejects extra arguments");
+    game.state["inventory_slots"][1] = crystal(1, 64);
+    game.state["inventory_slots"][2] = crystal(4, 3, true);
+    auto rows = selection({1, 2});
+    auto before = game.snapshot();
+    auto quote = game.crystalCombineQuote(rows);
+    check(game.snapshot() == before && !quote.isMember("error") && quote["outputs"].size() == 1 &&
+              quote["outputs"][0]["tier"] == 5 && quote["outputs"][0]["count"] == 1,
+          "preview cascades through several tiers and combines existing dust without consuming items");
+    check(combine(rows).ok && game.state["inventory_slots"] == quote["inventory"],
+          "confirmation matches the preview");
+    check(game.statistic("crystals_dusted") == 85 && game.statistic("crystal_dust_created") == 85 &&
+              game.statistic("crystals_crafted") == 22,
+          "combining records every intermediate dust and craft operation");
+    before = game.snapshot();
+    check(!combine(rows).ok && game.snapshot() == before, "repeated confirmation cannot duplicate crystals");
+    game.loadSnapshot(before);
+    check(game.state["inventory_slots"] == quote["inventory"], "combined crystals survive reload");
+
+    clear(game);
+    game.state["inventory_slots"][1] = crystal(1, 5);
+    game.state["inventory_slots"][2] = crystal(2, 3);
+    auto identified = crystal(10, 1);
+    identified["identified"] = true;
+    identified["boost_type"] = "token";
+    identified["boost"] = 5.67;
+    identified["uid"] = "keep-this-roll";
+    game.state["inventory_slots"][3] = identified;
+    game.state["inventory_slots"][4] = crystal(1, 64);
+    game.state["equipped_crystals"][0] = identified;
+    game.state["cleaner_settings"]["enabled"] = true;
+    game.state["cleaner_settings"]["rules"][0]["pattern"] = "prisontest:*";
+    game.state["cleaner_settings"]["rules"][0]["action"] = "void";
+    before = game.snapshot();
+    check(combine(selection({1, 2, 3})).ok, "selected mixed-tier crystals combine under void filtering");
+    check(game.state["inventory_slots"][1]["count"] == 1 &&
+              game.state["inventory_slots"][2]["tier"] == 3 &&
+              !game.state["inventory_slots"][2]["identified"].asBool() &&
+              game.state["inventory_slots"][3] == identified &&
+              game.state["inventory_slots"][4] == before["inventory_slots"][4] &&
+              game.state["equipped_crystals"] == before["equipped_crystals"],
+          "unused rolls, leftovers, unselected stacks and equipped crystals are preserved");
+
+    clear(game);
+    identified["tier"] = 12;
+    game.state["inventory_slots"][1] = identified;
+    game.state["inventory_slots"][2] = crystal(12, 3, true);
+    check(combine(selection({1, 2})).ok && game.state["inventory_slots"][1]["tier"] == 13 &&
+              !game.state["inventory_slots"][1]["identified"].asBool(),
+          "identified crystals can be deliberately combined above the drop tier cap");
+
+    clear(game);
+    game.state["inventory_slots"][1] = crystal(1, 4);
+    game.state["inventory_slots"][2] = item("pet");
+    before = game.snapshot();
+    for (const auto& invalid : {Value(), selection({}), selection({0, 1}), selection({1, 1}), selection({1, 2})})
+        check(!combine(invalid).ok && game.snapshot() == before,
+              "empty, duplicate, pickaxe and non-crystal selections are rejected atomically");
+    rows = selection({1});
+    rows[0]["index"] = 999;
+    check(!combine(rows).ok && game.snapshot() == before, "invalid slot cannot consume items");
+    rows = selection({1});
+    rows[0]["item"]["count"] = 5;
+    check(!combine(rows).ok && game.snapshot() == before, "changed stack cancels the entire conversion");
+    game.state["inventory_slots"][1]["tier"] = std::numeric_limits<int>::max();
+    before = game.snapshot();
+    check(!combine(selection({1})).ok && game.snapshot() == before, "tier overflow cannot consume items");
+    game.state["inventory_slots"][1] = crystal(1, 3);
+    before = game.snapshot();
+    check(!combine(selection({1})).ok && game.snapshot() == before, "incomplete recipe keeps crystals intact");
+
+    clear(game);
+    full(game);
+    game.state["inventory_slots"][1] = crystal(1, 5);
+    before = game.snapshot();
+    check(!combine(selection({1})).ok && game.snapshot() == before,
+          "no output space leaves the entire inventory and statistics unchanged");
+    game.state["inventory_slots"][2] = crystal(2, 63);
+    game.state["inventory_slots"][2]["identified"] = false;
+    check(combine(selection({1})).ok && game.state["inventory_slots"][2]["count"] == 64,
+          "outputs stack into existing inventory space");
+    game.state["inventory_slots"][1] = crystal(1, 64);
+    check(combine(selection({1})).ok && game.state["inventory_slots"][1]["tier"] == 4,
+          "a consumed input slot can hold the result in a full inventory");
 }
 
 void filterRouting(const prison::Data& data) {
@@ -328,6 +440,7 @@ int main(int argc, char** argv) {
         prison::Data data;
         data.load(argc > 1 ? argv[1] : "..");
         binning(data);
+        combiningCrystals(data);
         filterRouting(data);
         voidFilter(data);
         hatcheryProgress(data);

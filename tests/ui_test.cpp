@@ -369,6 +369,100 @@ void binAndDaily(Fixture& f) {
     check(f.game.statistic("daily_rewards_claimed") == 1, "claimed daily button cannot pay twice");
 }
 
+void combineCrystals(Fixture& f) {
+    f.fresh();
+    auto crystals = item("crystal");
+    crystals["tier"] = 1;
+    crystals["count"] = 16;
+    auto dust = item("crystal_dust");
+    dust["tier"] = 3;
+    dust["count"] = 3;
+    f.game.state["inventory_slots"][1] = crystals;
+    f.game.state["inventory_slots"][2] = item("pick_part");
+    f.game.state["inventory_slots"][3] = dust;
+    f.game.state["equipped_crystals"][0] = crystals;
+    const auto before = f.game.snapshot();
+    f.ui.apply(f.game.command("/combinecrystals"));
+    f.paint("combine-crystals-empty");
+    check(f.ui.menu() == "combinecrystals", "combine command opens its selection screen");
+    const auto box = panel(690, 445), confirm = panel(690, 460);
+    const Point selectAll{box.x + 76, box.y + 167};
+    const Point review{box.x + box.w - 96, box.y + 167};
+    const Point accept{confirm.x + 100, confirm.y + confirm.h - 66};
+    const Point cancel{confirm.x + confirm.w - 100, confirm.y + confirm.h - 66};
+    f.click(review);
+    check(f.ui.menu() == "combinecrystals", "combine stays disabled without a valid selection");
+    f.click(inventorySlot(1, 445));
+    f.click(inventorySlot(3, 445), SDL_BUTTON_RIGHT);
+    f.click(inventorySlot(0, 445));
+    f.click(inventorySlot(2, 445));
+    f.motion({15, 400});
+    f.paint("combine-crystals-selected");
+    f.click(review);
+    check(f.ui.menu() == "confirm" && f.game.snapshot() == before,
+          "either mouse button selects crystals or dust while pickaxes and parts are ignored");
+    f.motion({15, 400});
+    f.paint("combine-crystals-confirm");
+    f.click({confirm.x + 48, confirm.y + 205}, SDL_BUTTON_RIGHT);
+    check(f.game.snapshot() == before, "result previews cannot be used or moved into inventory");
+    SDL_SetWindowSize(f.window_.get(), 640, 480);
+    f.paint("combine-crystals-small-confirm");
+    f.click({526, 398});
+    check(f.ui.menu() == "combinecrystals" && f.game.snapshot() == before,
+          "confirmation remains usable at the minimum window size");
+    f.motion({5, 5});
+    f.paint("combine-crystals-small");
+    f.click({530, 185});
+    check(f.ui.menu() == "confirm", "selection remains usable at the minimum window size");
+    SDL_SetWindowSize(f.window_.get(), 1280, 800);
+    f.paint();
+    f.click(cancel);
+    check(f.ui.menu() == "combinecrystals" && f.game.snapshot() == before,
+          "cancel returns to the selection without consuming anything");
+    f.click(review);
+    check(f.ui.menu() == "confirm", "cancel preserves the selection for review");
+    f.game.state["inventory_slots"][1]["count"] = 15;
+    const auto changed = f.game.snapshot();
+    f.click(accept);
+    check(f.ui.menu() == "confirm" && f.game.snapshot() == changed,
+          "confirmation rejects a stack that changed after the preview");
+    f.click(cancel);
+    f.game.state["inventory_slots"][1] = crystals;
+    f.click(selectAll);
+    f.click({box.x + 185, box.y + 167});
+    f.click(review);
+    check(f.ui.menu() == "combinecrystals" && f.game.snapshot() == before,
+          "clear selection disables combining without altering items");
+    f.click(selectAll);
+    f.click(review);
+    f.click(accept);
+    check(f.ui.menu() == "combinecrystals" && f.game.state["inventory_slots"][1]["tier"] == 4 &&
+              f.game.state["inventory_slots"][1]["count"] == 1 &&
+              f.game.state["inventory_slots"][3].isNull() &&
+              f.game.state["inventory_slots"][2] == before["inventory_slots"][2] &&
+              f.game.state["equipped_crystals"] == before["equipped_crystals"] && f.action("save"),
+          "confirmed selection combines to the highest tier and requests a save");
+    f.click(selectAll);
+    f.key(SDLK_ESCAPE);
+    check(f.ui.menu().empty() && f.game.state["inventory_slots"][1]["tier"] == 4,
+          "closing the selection leaves unconsumed crystals in inventory");
+    f.open("crystals");
+    const auto equipped = panel(690, 540);
+    f.click({640 - 100, equipped.y + 264});
+    check(f.ui.menu() == "combinecrystals", "equipped crystals screen links to the combiner");
+
+    f.fresh();
+    f.game.state["inventory_slots"][1] = item("pet");
+    f.open("pet_food");
+    f.click(selectAll);
+    f.click(review);
+    check(f.ui.menu() == "confirm", "shared selection still previews pet food conversion");
+    const auto petConfirm = panel(530, 440);
+    f.click({petConfirm.x + 100, petConfirm.y + petConfirm.h - 66});
+    check(f.ui.menu() == "pet_food" && f.game.state["inventory_slots"][1]["id"] == "pet_food",
+          "shared selection still confirms and returns to pet food");
+}
+
 void filtersAndCurrencies(Fixture& f) {
     f.fresh();
     f.game.state["rubies"] = 13000000;
@@ -1368,6 +1462,7 @@ int main(int argc, char** argv) {
         enchants(fixture);
         inventory(fixture);
         binAndDaily(fixture);
+        combineCrystals(fixture);
         filtersAndCurrencies(fixture);
         storage(fixture);
         settings(fixture);

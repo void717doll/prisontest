@@ -90,6 +90,7 @@ class Game {
     Result itemAction(const std::string& action, const Json& args = Json());
     int petFoodValue(const Json& pet) const;
     Json crystalConversionQuote(int index) const;
+    Json crystalCombineQuote(const Json& selected) const;
     Json multiplierRecipes() const;
     const Json& pointShopProducts() const;
     std::string filterPattern(const Json& item, bool family = false) const;

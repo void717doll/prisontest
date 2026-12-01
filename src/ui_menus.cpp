@@ -511,7 +511,8 @@ void UI::Impl::equipment() {
                   "Slot " + std::to_string(count + 1) + " unlocks at Level " +
                       std::to_string(game.data.crystals["slot_levels"][count].asInt()),
                   15);
-        button({center - 90, box.y + 250, 180, 28}, "Unequip All", [this, count] {
+        pageButton({center - 190, box.y + 250, 180, 28}, "Combine Crystals", "combinecrystals");
+        button({center + 10, box.y + 250, 180, 28}, "Unequip All", [this, count] {
             for (int i = count - 1; i >= 0; --i)
                 if (game.state["equipped_crystals"][i].isObject()) {
                     auto result = game.transfer("crystals", i, "inventory");
@@ -1091,12 +1092,13 @@ void UI::Impl::confirm() {
                           confirmArgs.isMember("pets") && confirmArgs["pets"].isArray();
     const bool binBatch = page == "confirm" && confirmAction == "bin_items" &&
                           confirmArgs.isMember("items") && confirmArgs["items"].isArray();
+    const bool combine = page == "confirm" && confirmAction == "combinecrystals";
     const bool dust = page == "confirm" && confirmAction == "crystal_dust";
     const bool craft = page == "confirm" && confirmAction == "crystal_craft";
     const auto total = confirmArgs.get("count", 0).asInt64();
     const bool bulk = (dust && !confirmArgs["item"].get("identified", false).asBool() && total > 0) ||
                       (craft && total >= 8);
-    Rect box = panel("Confirm", 530, petBatch || binBatch ? 440 : 330);
+    Rect box = panel("Confirm", combine ? 690 : 530, combine ? 460 : petBatch || binBatch ? 440 : 330);
     std::string text;
     if (page == "prestige" || page == "confirm_prestige")
         text = "Prestige for " + compact(game.prestigeCost()) + " money? Your rank returns to A.";
@@ -1126,6 +1128,10 @@ void UI::Impl::confirm() {
         text = "Convert this crystal into dust?";
     else if (confirmAction == "crystal_craft")
         text = "Use four dust of this tier to craft one crystal of the next tier?";
+    else if (combine)
+        text = "Combine " + std::to_string(total) + " selected items to reach T" +
+               confirmArgs["outputs"][0]["tier"].asString() +
+               "? Used crystals lose their current boosts. Unused crystals and dust stay in your inventory.";
     else if (petBatch) {
         std::int64_t food = 0;
         for (const auto& row : confirmArgs["pets"])
@@ -1147,7 +1153,18 @@ void UI::Impl::confirm() {
     else
         text = "Confirm this action?";
     paragraph(box.x + 28, box.y + 85, box.w - 56, text, 17);
-    if (petBatch || binBatch) {
+    if (combine) {
+        label(box.x + 28, box.y + 160, "Result", 15);
+        const auto& outputs = confirmArgs["outputs"];
+        beginScroll({box.x + 28, box.y + 185, box.w - 56, box.h - 300});
+        for (unsigned i = 0; i < outputs.size(); ++i) {
+            const float x = box.x + 28 + (i % 9) * 54;
+            const float y = box.y + 185 + (i / 9) * 54 - scroll;
+            slot({x, y, 40, 40}, "preview", int(i), outputs[i]);
+            label(x, y + 40, "T" + outputs[i]["tier"].asString(), 12);
+        }
+        endScroll(box.y + 185 + ((outputs.size() + 8) / 9) * 54 - scroll);
+    } else if (petBatch || binBatch) {
         const auto& selected = confirmArgs[petBatch ? "pets" : "items"];
         const float x = box.x + (box.w - 9 * 40) / 2;
         for (unsigned i = 0; i < selected.size(); ++i)
@@ -1163,7 +1180,7 @@ void UI::Impl::confirm() {
                        (dust ? "returned." : "left over.");
         paragraph(box.x + 28, box.y + 142, box.w - 56, details, 15);
     }
-    auto convert = [this, petBatch, binBatch](bool all) {
+    auto convert = [this, petBatch, binBatch, combine](bool all) {
         if (page == "confirm" && confirmAction == "shaft_leave") {
             action("shaft", "leave");
             return;
@@ -1186,6 +1203,10 @@ void UI::Impl::confirm() {
             } else if (binBatch) {
                 binSelection.clear();
                 setPage("bin");
+            } else if (combine) {
+                crystalSelection.clear();
+                setPage("combinecrystals");
+                action("save");
             } else
                 setPage(confirmAction == "pet_food" ? "pets" : "inventory");
         }
@@ -1194,12 +1215,12 @@ void UI::Impl::confirm() {
     const float width = (box.w - 56 - (bulk ? 28 : 14)) / (bulk ? 3 : 2);
     const float y = box.y + box.h - 85;
     button({box.x + 28, y, width, 38},
-           dust ? "Dust" : craft ? "Craft" : binBatch ? "Trash Selected" : "Confirm",
+           dust ? "Dust" : craft ? "Craft" : binBatch ? "Trash Selected" : combine ? "Combine" : "Confirm",
            [convert] { convert(false); });
     if (bulk)
         button({box.x + 42 + width, y, width, 38}, dust ? "Dust All" : "Craft All",
                [convert] { convert(true); });
-    button({box.x + box.w - 28 - width, y, width, 38}, "Cancel", [this, petBatch, binBatch] {
+    button({box.x + box.w - 28 - width, y, width, 38}, "Cancel", [this, petBatch, binBatch, combine] {
         std::string destination = "inventory";
         if (page == "confirm") {
             if (confirmAction == "vault_buy")
@@ -1220,6 +1241,8 @@ void UI::Impl::confirm() {
                 destination = petBatch ? "pet_food" : "pets";
             else if (binBatch)
                 destination = "bin";
+            else if (combine)
+                destination = "combinecrystals";
         }
         setPage(destination);
     });
@@ -1227,50 +1250,66 @@ void UI::Impl::confirm() {
 
 void UI::Impl::itemSelection() {
     const bool bin = page == "bin";
-    auto& selection = bin ? binSelection : petFoodSelection;
-    Rect box = panel(bin ? "Bin" : "Make Pet Food", 690, 445);
+    const bool combine = page == "combinecrystals";
+    auto& selection = bin ? binSelection : combine ? crystalSelection : petFoodSelection;
+    Rect box = panel(bin ? "Bin" : combine ? "Combine Crystals" : "Make Pet Food", 690, 445);
     const auto& items = game.state["inventory_slots"];
     std::int64_t total = 0;
+    Json selected(::Json::arrayValue);
     for (auto it = selection.begin(); it != selection.end();) {
         if (it->first >= int(items.size()) || items[it->first] != it->second)
             it = selection.erase(it);
         else {
-            total += bin ? it->second.get("count", 1).asInt() : game.petFoodValue(it->second);
+            total += bin || combine ? it->second.get("count", 1).asInt() : game.petFoodValue(it->second);
+            Json row;
+            row["index"] = it->first;
+            row["item"] = it->second;
+            selected.append(row);
             ++it;
         }
     }
     paragraph(box.x + 26, box.y + 69, box.w - 52,
               bin ? "Select items to trash. Salvageable items give tokens. Your pickaxe stays."
+                  : combine ? "Select crystals and dust to combine as far as possible."
                     : "Select pets to turn into food. Nothing is consumed until you confirm.");
-    label(box.x + 26, box.y + 112,
-          bin ? std::to_string(total) + (total == 1 ? " item selected" : " items selected")
-                : std::to_string(selection.size()) + " selected · " + std::to_string(total) + " pet food");
-    button({box.x + 26, box.y + 150, 110, 34}, "Select All", [this, bin] {
-        auto& selection = bin ? binSelection : petFoodSelection;
+    Json quote;
+    if (combine) {
+        quote = game.crystalCombineQuote(selected);
+        if (quote.isMember("error"))
+            paragraph(box.x + 26, box.y + 112, box.w - 52, quote["error"].asString(), 15);
+        else
+            label(box.x + 26, box.y + 112, std::to_string(total) + " selected · result up to T" +
+                  quote["outputs"][0]["tier"].asString() + " · unused items kept");
+    } else
+        label(box.x + 26, box.y + 112,
+              bin ? std::to_string(total) + (total == 1 ? " item selected" : " items selected")
+                  : std::to_string(selection.size()) + " selected · " + std::to_string(total) + " pet food");
+    const float actionsY = box.y + 150;
+    button({box.x + 26, actionsY, 110, 34}, "Select All", [this, bin, combine] {
+        auto& selection = bin ? binSelection : combine ? crystalSelection : petFoodSelection;
         const auto& items = game.state["inventory_slots"];
         for (int i = 1; i < int(items.size()); ++i)
-            if (items[i].isObject() && (bin ? items[i]["id"] != "pickaxe" : items[i]["id"] == "pet"))
+            if (items[i].isObject() &&
+                (bin ? items[i]["id"] != "pickaxe"
+                     : combine ? items[i]["id"] == "crystal" || items[i]["id"] == "crystal_dust"
+                               : items[i]["id"] == "pet"))
                 selection[i] = items[i];
     });
-    button({box.x + 146, box.y + 150, 80, 34}, "Clear",
-           [this, bin] { (bin ? binSelection : petFoodSelection).clear(); }, !selection.empty());
+    button({box.x + 146, actionsY, 80, 34}, "Clear",
+           [this, bin, combine] { (bin ? binSelection : combine ? crystalSelection : petFoodSelection).clear(); },
+           !selection.empty());
     button(
-        {box.x + box.w - 166, box.y + 150, 140, 34}, bin ? "Trash Selected" : "Convert Selected",
-        [this, bin] {
-            const auto& selection = bin ? binSelection : petFoodSelection;
+        {box.x + box.w - 166, actionsY, 140, 34},
+        bin ? "Trash Selected" : combine ? "Combine Selected" : "Convert Selected",
+        [this, bin, combine, selected, quote] {
             const char* key = bin ? "items" : "pets";
-            confirmAction = bin ? "bin_items" : "pet_food";
-            confirmArgs = Json();
-            confirmArgs[key] = Json(::Json::arrayValue);
-            for (const auto& selected : selection) {
-                Json row;
-                row["index"] = selected.first;
-                row["item"] = selected.second;
-                confirmArgs[key].append(row);
-            }
+            confirmAction = bin ? "bin_items" : combine ? "combinecrystals" : "pet_food";
+            confirmArgs = quote;
+            if (!combine)
+                confirmArgs[key] = selected;
             setPage("confirm");
         },
-        !selection.empty());
+        !selection.empty() && !quote.isMember("error"));
     inventory(box);
 }
 

@@ -58,6 +58,8 @@ void UI::Impl::setPage(const std::string& name) {
         petFoodSelection.clear();
     if (name != "bin" && name != "confirm")
         binSelection.clear();
+    if (name != "combinecrystals" && name != "confirm")
+        crystalSelection.clear();
     if (ctx.playing)
         game.returnStoredItems();
     if (page == "tutorial" && name.empty() && game.state["tutorial"].get("status", "") == "new") {
@@ -339,6 +341,8 @@ Rect UI::Impl::panel(const std::string& title, float width, float height) {
             setPage(confirmArgs.get("pets", Json()).isArray() ? "pet_food" : "pets");
         else if (page == "confirm" && confirmAction == "bin_items")
             setPage("bin");
+        else if (page == "confirm" && confirmAction == "combinecrystals")
+            setPage("combinecrystals");
         else
             setPage(ctx.playing ? "" : "title");
     });
@@ -376,6 +380,8 @@ void UI::Impl::slot(Rect box, const std::string& container, int index, const Jso
         selected = petFoodSelection.count(index) != 0;
     else if (page == "bin" && container == "inventory")
         selected = binSelection.count(index) != 0;
+    else if (page == "combinecrystals" && container == "inventory")
+        selected = crystalSelection.count(index) != 0;
     if (active && (selected || box.contains(mouseX, mouseY)))
         draw.border(box, foreground, selected ? 2 : 1);
     draw.item({box.x + 4, box.y + 4, box.w - 8, box.h - 8}, value,
@@ -470,7 +476,7 @@ void UI::Impl::paint() {
         expeditions();
     else if (page == "combinemulti")
         combineMultipliers();
-    else if (page == "bin" || page == "pet_food")
+    else if (page == "bin" || page == "pet_food" || page == "combinecrystals")
         itemSelection();
     else if (page == "filter")
         filter();

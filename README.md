@@ -78,6 +78,9 @@ tier after t5. crafting can raise them further. equipped crystals add up to
 +10,000% per boost type; already identified crystals keep their saved rolls.
 enable Show Crystal Tiers in title or pause Settings to show coloured tiers
 instead of arrows beside the pickaxe's crystal boosts.
+`/combinecrystals` combines selected crystals and dust through as many tiers as
+possible at four to one. review the result before confirming; unused items keep
+their rolls, and equipped crystals stay in place.
 
 removing an unfinished egg from `/pets` pauses hatching and keeps its progress
 and pet details. put it back to resume; storage and world reloads keep that status.

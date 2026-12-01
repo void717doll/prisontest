@@ -238,12 +238,14 @@
             "higher tiers gain more per upgrade: t6 120-180%, t7 175-265%, t8 250-380%, t9 345-525% and t10 460-700%. crafted tiers above t10 keep increasing with larger jumps. equipped crystals can add up to +10,000% per boost type. already identified crystals keep their saved rolls.",
             "slots unlock at pickaxe levels 25, 50, 100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000 and 5000.",
             "Convert spare crystals into dust. Use matching dust to preview crafting a higher-tier crystal.",
+            "/combinecrystals opens a selection screen for inventory crystals and dust. select stacks, choose Combine Selected, then review the result and confirm. every four matching crystals or dust make one crystal of the next tier, repeating as far as possible. unused items keep their rolls, equipped crystals stay in place, and used identified crystals lose their boosts. new crystals are unidentified. the same screen is available from /crystals.",
             "Dust All processes matching unidentified crystals together, crafting one higher-tier crystal per group of four and keeping leftover dust. Craft All works on matching dust. review the totals before choosing either action."
           ],
           "keywords": [
             "crystal",
             "dust",
             "craft",
+            "combinecrystals",
             "slots"
           ]
         },
@@ -524,6 +526,12 @@
       "category": "Pickaxe",
       "description": "equip crystals and view unlocked slots.",
       "usage": "/crystals"
+    },
+    {
+      "command": "combinecrystals",
+      "category": "Pickaxe",
+      "description": "select crystals and dust, preview the highest tiers they can make, then confirm. unused and equipped items are kept.",
+      "usage": "/combinecrystals"
     },
     {
       "command": "enchant",

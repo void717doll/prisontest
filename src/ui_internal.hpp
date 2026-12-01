@@ -45,6 +45,7 @@ struct UI::Impl {
     std::string confirmAction;
     std::map<int, Json> petFoodSelection;
     std::map<int, Json> binSelection;
+    std::map<int, Json> crystalSelection;
     std::vector<std::string> history;
     int historyIndex = 0;
     bool filterFamily = false;
