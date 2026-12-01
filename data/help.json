@@ -320,6 +320,7 @@
           "title": "pets, companions and hatchery",
           "body": [
             "Use an egg or drag it into /pets to start hatching. Mining advances it; drag a ready pet out to claim it. Equip a pet for its boost and feed it when ready.",
+            "removing an unfinished egg pauses hatching without losing progress or changing the pet. return it to the hatchery to resume, even after storage or reloading the world.",
             "hover over a hatching egg to see its progress and mined blocks. finished pets are marked Ready beneath their hatchery slot.",
             "your active pet follows beside you, with its own colour, mood and species name. choose Sit or Follow in /pets. companions move while idle and react when successfully fed; they catch up after mine resets and travel.",
             "Pet Companion in Settings hides the companion without changing its boost. sitting also keeps the boost active, and your choice saves with the world.",

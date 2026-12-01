@@ -73,6 +73,9 @@ enchants, bombs and automining do not build the streak. closing the world clears
 each completed pickaxe prestige adds +1% money, tokens and EXP. equip a matching
 set of parts and use /parts to prestige; the bonus remains after the parts are consumed.
 
+removing an unfinished egg from `/pets` pauses hatching and keeps its progress
+and pet details. put it back to resume; storage and world reloads keep that status.
+
 bosses can awaken at the mine entrance while mining with a level 1000+ pickaxe.
 use `/boss` to reach one, then hold left click on its bright weak spot. the boss
 bar tracks health, the current target and the three-minute encounter. victories

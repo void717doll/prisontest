@@ -171,13 +171,20 @@ Json cleanItem(const Json& raw, int depth = 0) {
             continue;
         item[key] = integer(item, key, 1, 2147483646);
     }
-    if (item["id"] == "pet") {
+    const bool hatching = item["id"] == "pet_egg" && item.isMember("required");
+    if (item["id"] == "pet" || hatching) {
         item["level"] = std::clamp(integer(item, "level", 1), 1, 75);
         item["exp"] = std::clamp(integer(item, "exp"), 0, 99);
         if (item.isMember("surge_blocks"))
             item["surge_blocks"] = integer(item, "surge_blocks", 0, 19);
         if (item.isMember("mutation_rolled"))
             item["mutation_rolled"] = boolean(item, "mutation_rolled");
+    }
+    if (hatching) {
+        item["count"] = 1;
+        item["required"] = std::max(1.0, field(item, "required", 25000, progressLimit));
+        item["progress"] = field(item, "progress", 0, item["required"].asDouble());
+        item["ready"] = item["progress"].asDouble() >= item["required"].asDouble();
     }
     if (item["id"] == "robot") {
         const std::string kind = rewardKind(string(item, "boost_type"));

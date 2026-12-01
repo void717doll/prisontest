@@ -568,14 +568,21 @@ Result Game::itemAction(const std::string& action, const Json& args) {
         const Json tier = petTier(*this, item.get("tier_id", "common").asString());
         if (!tier.get("hatchable", true).asBool())
             return fail("This pet is available by merging only.");
-        Json egg = rollPet(*this, tier["id"].asString());
-        egg["progress"] = 0;
-        egg["raw_progress"] = 0.0;
-        egg["required"] = tier.get("hatch_blocks", 25000);
-        egg["ready"] = false;
+        const bool resuming = item.isMember("required");
+        Json egg = item;
+        if (!resuming) {
+            egg = rollPet(*this, tier["id"].asString());
+            egg["progress"] = 0;
+            egg["raw_progress"] = 0.0;
+            egg["required"] = tier.get("hatch_blocks", 25000);
+            egg["ready"] = false;
+        }
+        egg["id"] = "pet";
+        egg["count"] = 1;
         eggs.append(egg);
         consume(slots, index);
-        addStatistic("eggs_incubated");
+        if (!resuming)
+            addStatistic("eggs_incubated");
         return success("Egg added to the hatchery.");
     }
     if (action == "claim") {
@@ -589,14 +596,9 @@ Result Game::itemAction(const std::string& action, const Json& args) {
             for (const char* key : {"progress", "raw_progress", "required", "ready"})
                 payload.removeMember(key);
             payload["id"] = "pet";
-            payload["count"] = 1;
-        } else {
-            const std::string rarity = payload.get("tier_id", "common").asString();
-            payload = Json(::Json::objectValue);
+        } else
             payload["id"] = "pet_egg";
-            payload["tier_id"] = rarity;
-            payload["count"] = 1;
-        }
+        payload["count"] = 1;
         Json planned = slots;
         if (target == -1) {
             if (!insert(planned, payload, 1))

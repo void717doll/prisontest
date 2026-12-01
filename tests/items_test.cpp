@@ -1,4 +1,5 @@
 #include "prison/game.hpp"
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 using Value = prison::Json;
@@ -134,6 +135,77 @@ void filterRouting(const prison::Data& data) {
     check(game.giveItem(time) && game.state["autominer_time"].asDouble() == 200,
           "manual consumables must bypass automatic application");
 }
+
+void hatcheryProgress(const prison::Data& data) {
+    prison::Game game(data);
+    clear(game);
+    game.state["enchants"]["hatchery"] = 5;
+    check(game.command("/giveegg 2 common").ok && game.useItem(1).ok, "start hatching an egg");
+    game.tickItems(0, 1001);
+    const Value egg = game.state["pet_data"]["hatchery"][0];
+    const auto random = game.random;
+    check(game.transfer("hatchery", 0, "inventory").ok, "remove an unfinished egg");
+    Value paused = egg;
+    paused["id"] = "pet_egg";
+    check(game.state["inventory_slots"][2] == paused,
+          "removing an egg preserves hatching progress and rolled pet details");
+    check(game.state["inventory_slots"][1]["count"].asInt() == 1,
+          "unfinished eggs stay separate from unused eggs");
+    game.tickItems(0, 1000);
+    check(game.state["inventory_slots"][2] == paused, "eggs outside the hatchery stop progressing");
+    check(game.transfer("inventory", 2, "vault", 0).ok, "store unfinished egg");
+    game.loadSnapshot(game.snapshot());
+    check(game.transfer("vault", 0, "inventory", 2).ok, "retrieve unfinished egg after reload");
+    const auto lore = game.itemLore(game.state["inventory_slots"][2]);
+    check(std::find(lore.begin(), lore.end(), "Hatching: 4%") != lore.end(),
+          "stored egg tooltip retains hatch progress");
+    check(game.useItem(2).ok, "resume hatching the stored egg");
+    const auto& resumed = game.state["pet_data"]["hatchery"][0];
+    for (const char* key : {"uid", "tier_id", "boost_type", "mood", "pet_type", "pet_color"})
+        check(resumed[key] == egg[key], "resuming keeps the same pet");
+    for (const char* key : {"progress", "raw_progress", "required", "base_boost_pct"})
+        check(resumed[key].asDouble() == egg[key].asDouble(), "resuming keeps numeric pet status");
+    check(game.random == random && game.statistic("eggs_incubated") == 1,
+          "resuming does not reroll or count the same egg twice");
+    game.tickItems(0, 1);
+    check(game.state["pet_data"]["hatchery"][0]["progress"].asDouble() == 1152,
+          "resumed hatching keeps fractional enchant progress");
+    game.tickItems(0, 20738);
+    check(game.state["pet_data"]["hatchery"][0]["ready"].asBool(),
+          "resumed egg finishes without mining its earlier blocks again");
+    const Value ready = game.state["pet_data"]["hatchery"][0];
+    const auto inventory = game.state["inventory_slots"];
+    full(game);
+    check(!game.transfer("hatchery", 0, "inventory").ok &&
+              game.state["pet_data"]["hatchery"][0] == ready,
+          "full inventory leaves the finished pet in its hatchery slot");
+    game.state["inventory_slots"] = inventory;
+    check(game.transfer("hatchery", 0, "inventory", 2).ok, "claim resumed pet");
+    Value claimed = ready;
+    for (const char* key : {"progress", "raw_progress", "required", "ready"})
+        claimed.removeMember(key);
+    check(game.state["inventory_slots"][2] == claimed && game.statistic("pets_hatched") == 1,
+          "claiming preserves the finished pet and records one hatch");
+
+    auto saved = game.snapshot();
+    auto& damaged = saved["inventory_slots"][3];
+    damaged = paused;
+    damaged["count"] = 99;
+    damaged["required"] = "invalid";
+    damaged["progress"] = "invalid";
+    damaged["raw_progress"] = -1;
+    damaged["ready"] = true;
+    game.loadSnapshot(saved);
+    const auto& restored = game.state["inventory_slots"][3];
+    check(restored["count"].asInt() == 1 && restored["required"].asDouble() == 25000 &&
+              restored["progress"].asDouble() == 0 && restored["raw_progress"].asDouble() == 0 &&
+              !restored["ready"].asBool(),
+          "loaded eggs validate saved hatch progress before resuming");
+    check(game.useItem(3).ok, "resume egg with repaired save metadata");
+    game.tickItems(0, 1);
+    check(game.state["pet_data"]["hatchery"][0]["progress"].asDouble() == 1,
+          "repaired egg can still progress");
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -141,6 +213,7 @@ int main(int argc, char** argv) {
         data.load(argc > 1 ? argv[1] : "..");
         binning(data);
         filterRouting(data);
+        hatcheryProgress(data);
         prison::Game game(data);
         clear(game);
         game.random.seed(1);
