@@ -233,6 +233,7 @@
           "title": "Crystals and dust",
           "body": [
             "Identify a crystal by using it or right-clicking it in inventory, then drag it into an unlocked slot in /crystals.",
+            "enable Show Crystal Tiers in title or pause Settings to replace each crystal's > marker on the pickaxe tooltip with its coloured tier, such as T12 4543% Token Boost. the setting is off by default and saves between launches.",
             "crystal boosts roll at t1 1-10%, t2 10-25%, t3 25-50%, t4 70-100% and t5 85-125%.",
             "higher tiers gain more per upgrade: t6 120-180%, t7 175-265%, t8 250-380%, t9 345-525% and t10 460-700%. crafted tiers above t10 keep increasing with larger jumps. equipped crystals can add up to +10,000% per boost type. already identified crystals keep their saved rolls.",
             "slots unlock at pickaxe levels 25, 50, 100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000 and 5000.",
@@ -469,6 +470,7 @@
             "/settings opens the world settings. Title and pause Settings include volume, GUI scale, FOV, Hand view, Tool angle, Left hand and key bindings.",
             "item viewer leaves your held tool visible while adjusting its size, angle, field of view and handedness.",
             "Pet Companion shows or hides your equipped pet beside you. its mining boost stays active when hidden.",
+            "Show Crystal Tiers replaces crystal arrows on the pickaxe tooltip with coloured tier labels. percentages and boost types stay visible. turn it off to restore the arrows.",
             "Right Shift opens the HUD editor; F8 also works. Crosshair, held-item name and tool progress stay fixed. Escape closes menus directly to gameplay.",
             "/scoreboard [on|off|toggle], or /sc, controls scoreboard visibility. This is saved with the world."
           ],

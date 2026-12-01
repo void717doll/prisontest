@@ -259,7 +259,8 @@ LoreLine itemTitle(const Game& game, const Json& item, Color foreground) {
     return {{title, tint}};
 }
 
-std::vector<LoreLine> itemLoreLines(const Game& game, const Json& item, Color foreground) {
+std::vector<LoreLine> itemLoreLines(const Game& game, const Json& item, Color foreground,
+                                  bool showCrystalTiers) {
     const auto text = game.itemLore(item);
     const auto id = item.get("id", "").asString();
     std::vector<LoreLine> lines;
@@ -285,7 +286,9 @@ std::vector<LoreLine> itemLoreLines(const Game& game, const Json& item, Color fo
                     lines[i] = {{line, hexColor("#919191")}};
                 else {
                     const auto& crystal = game.state["equipped_crystals"][crystalIndex];
-                    lines[i] = {{"> ", tierColor(crystal.get("tier", 1).asInt())},
+                    const int tier = crystal.get("tier", 1).asInt();
+                    const std::string marker = showCrystalTiers ? "T" + std::to_string(tier) + " " : "> ";
+                    lines[i] = {{marker, tierColor(tier)},
                                 {line.substr(2), hexColor("#c6c6c6")}};
                 }
                 ++crystalIndex;

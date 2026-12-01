@@ -76,6 +76,8 @@ set of parts and use /parts to prestige; the bonus remains after the parts are c
 crystal boosts range from 1-10% at t1 to 460-700% at t10, with larger gains per
 tier after t5. crafting can raise them further. equipped crystals add up to
 +10,000% per boost type; already identified crystals keep their saved rolls.
+enable Show Crystal Tiers in title or pause Settings to show coloured tiers
+instead of arrows beside the pickaxe's crystal boosts.
 
 removing an unfinished egg from `/pets` pauses hatching and keeps its progress
 and pet details. put it back to resume; storage and world reloads keep that status.

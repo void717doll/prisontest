@@ -451,6 +451,19 @@ void settings(Fixture& f) {
     f.click({x + half + 12 + half / 2, y + 69});
     check(!f.context.settings["vsync"].asBool(), "first settings page exposes vsync toggle");
     check(f.action("settings"), "vsync toggle requests persistence");
+    check(!f.context.settings["show_crystal_tiers"].asBool(), "crystal tier labels default to off");
+    f.click({x + half + 12 + half / 2, y + 419});
+    check(f.context.settings["show_crystal_tiers"].asBool() && f.action("settings"),
+          "crystal tier toggle requests persistence");
+    f.paint("crystal-tier-setting");
+    const auto settingsFile = std::filesystem::temp_directory_path() /
+                              ("prisontest-ui-settings-" + std::to_string(SDL_GetPerformanceCounter()) + ".json");
+    saveSettings(settingsFile, f.context.settings);
+    f.context.settings = loadSettings(settingsFile);
+    std::filesystem::remove(settingsFile);
+    check(f.context.settings["show_crystal_tiers"].asBool(), "crystal tier setting survives a reload");
+    f.click({x + half + 12 + half / 2, y + 419});
+    check(!f.context.settings["show_crystal_tiers"].asBool(), "crystal tier toggle can be turned off");
     f.click({x + half / 2, y + 269});
     check(f.ui.menu() == "itemviewer", "settings item viewer button opens dedicated page");
     Rect viewer = panel(690, 270);
@@ -811,6 +824,11 @@ void itemTooltips(Fixture& f) {
     f.motion(inventorySlot(0, 400));
     f.paint("max-pick-tooltip");
     const auto unscrolled = f.pixels();
+    f.context.settings["show_crystal_tiers"] = true;
+    check(f.pixels() != unscrolled, "crystal tier setting changes the displayed pickaxe tooltip");
+    f.paint("pickaxe-crystal-tiers");
+    f.context.settings["show_crystal_tiers"] = false;
+    check(f.pixels() == unscrolled, "turning crystal tiers off restores the arrow tooltip");
     f.wheel(3);
     check(f.pixels() != unscrolled, "wheel must move hovered tooltip even when it fits the screen");
     f.paint("scrolled-pick-tooltip");

@@ -349,7 +349,8 @@ void UI::Impl::tooltip() {
         tooltipTarget = target;
         tooltipScroll = 0;
     }
-    auto lines = itemLoreLines(game, hovered->item, foreground);
+    auto lines = itemLoreLines(game, hovered->item, foreground,
+                              ctx.settings.get("show_crystal_tiers", false).asBool());
     if (lines.empty())
         return;
     if ((hovered->container == "crystals" || hovered->container == "parts") && lines.size() >= 2) {

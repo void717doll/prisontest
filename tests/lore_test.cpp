@@ -137,6 +137,34 @@ int main(int argc, char** argv) {
         enchant = find(itemLoreLines(game, item, white), "Efficiency:");
         check(!same(enchant[0].color, hexColor("#102030")), "enchantcolor off retains custom color");
 
+        game.state["pick_level"] = 100;
+        prison::Json crystal;
+        crystal["id"] = "crystal";
+        crystal["tier"] = 12;
+        crystal["boost_type"] = "token";
+        crystal["boost"] = 45.43;
+        game.state["equipped_crystals"][1] = crystal;
+        crystal["tier"] = 2;
+        crystal["boost_type"] = "exp";
+        crystal["boost"] = .2;
+        game.state["equipped_crystals"][2] = crystal;
+        const auto arrow = find(itemLoreLines(game, item, white), "> 4543% Token Boost");
+        check(arrow.size() == 2 && arrow[0].text == "> " && same(arrow[0].color, tierColor(12)),
+              "crystal tiers remain hidden by default");
+        lines = itemLoreLines(game, item, white, true);
+        const auto tier = find(lines, "T12 4543% Token Boost");
+        check(tier.size() == 2 && tier[0].text == "T12 " && same(tier[0].color, tierColor(12)) &&
+                  same(tier[1].color, arrow[1].color),
+              "tier labels replace only the arrow and keep the crystal colour");
+        check(same(find(lines, "T2 20% EXP Boost")[0].color, tierColor(2)),
+              "each equipped crystal uses its own tier and boost");
+        check(plain(find(lines, "> Empty")) == "> Empty Crystal Slot",
+              "empty slots keep their caption and do not shift equipped crystal tiers");
+        game.state["pick_level"] = 1;
+        check(plain(find(itemLoreLines(game, item, white, true), "> Crystal slots")) ==
+                  "> Crystal slots unlock at Level 25",
+              "locked crystal slots keep their unlock message");
+
         for (const auto& row : std::vector<std::pair<std::string, std::string>>{
                  {"liquid_xp", "#5796a1"}, {"automine_time", "#c9705f"}, {"multiplier", "#8fd6ff"}}) {
             item = prison::Json();

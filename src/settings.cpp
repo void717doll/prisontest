@@ -28,6 +28,7 @@ Json defaultSettings() {
     settings["inventory_key"] = int(SDLK_e);
     settings["pickaxe_key"] = int(SDLK_m);
     settings["show_max_labels"] = true;
+    settings["show_crystal_tiers"] = false;
     settings["left_handed"] = false;
     settings["new_devmode"] = false;
     settings["hud"] = Json(::Json::objectValue);

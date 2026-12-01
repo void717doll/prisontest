@@ -15,5 +15,6 @@ LoreLine miningSummaryText(const Data& data, const Json& summary);
 LoreLine nextRankText(const Game& game);
 Color itemNameColor(const Game& game, const Json& item, Color fallback);
 LoreLine itemTitle(const Game& game, const Json& item, Color foreground);
-std::vector<LoreLine> itemLoreLines(const Game& game, const Json& item, Color foreground);
+std::vector<LoreLine> itemLoreLines(const Game& game, const Json& item, Color foreground,
+                                  bool showCrystalTiers = false);
 } // namespace prison
