@@ -75,8 +75,8 @@ core enchant money/EXP, hatchery or drop formulas.
 `balance.json` contains rampage's idle interval, decay ratio, block step and
 bonus cap. only direct pickaxe breaks increase the streak and refresh its
 30-second idle countdown. each idle interval removes 5% of the streak, rounded
-down to whole blocks. each 2,500 raw blocks adds +0.1x mining money; both the
-streak and bonus stop growing at 2,500,000 blocks and +100x. the red bar appears
+down to whole blocks. each 2,500 raw blocks adds +0.1x mining money, tokens and EXP.
+the streak and bonus stop growing at 2,500,000 blocks and +100x. the red bar appears
 only above +0.1x. enchant clears, bombs and automining cannot build or refresh
 rampage. automining receives no rampage bonus. the streak is session-only;
 queued rewards retain their captured bonus across decay and saves.

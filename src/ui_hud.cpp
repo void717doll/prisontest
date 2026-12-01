@@ -40,7 +40,7 @@ Rect UI::Impl::bossBars() {
     if (rampageTime > 0 && game.rampageBonus() > .1) {
         const double duration = game.data.balance["rampage"].get("idle_seconds", 30).asDouble();
         bars.push_back({"&cRampage&r · " + compact(game.state.get("_rampage_blocks", 0).asDouble()) +
-                            " streak · +" + number(game.rampageBonus(), 2) + "x money",
+                            " streak · +" + number(game.rampageBonus(), 2) + "x boost",
                         rampageTime / std::max(1.0, duration), hexColor("#ff5555")});
     }
     const double autominerTime = game.state.get("autominer_time", 0).asDouble();

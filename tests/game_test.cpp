@@ -70,10 +70,10 @@ void rampage(const prison::Data& data) {
     game.state["_rampage_blocks"] = 2499;
     near(game.rampageBonus(), 0, "rampage needs a complete block step");
     game.mineBlock("tier_a_smooth", false);
-    near(game.rampageBonus(), .1, "two thousand five hundred blocks unlock ten percent money");
+    near(game.rampageBonus(), .1, "two thousand five hundred blocks unlock ten percent mining rewards");
     auto boosted = game.mineBlock("tier_a_smooth", false);
     near(boosted.money, base.money * 1.1, "rampage increases accepted mining money");
-    near(boosted.xp, base.xp, "rampage leaves experience unchanged");
+    near(boosted.xp, base.xp * 1.1, "rampage increases mining experience");
     game.state["_rampage_blocks"] = 4999;
     near(game.rampageBonus(), .1, "partial steps do not increase the bonus");
     game.mineBlock("tier_a_smooth", false);
@@ -105,6 +105,7 @@ void rampage(const prison::Data& data) {
           "decay removes five percent of the streak and starts another idle interval");
     boosted = game.mineBlock("tier_a_smooth", false, false, "explosive", captured);
     near(boosted.money, base.money * 101, "queued rewards keep their original rampage bonus");
+    near(boosted.xp, base.xp * 101, "queued experience keeps its captured rampage bonus after decay");
     check(game.state["_rampage_blocks"].asDouble() == 2375000, "queued rewards cannot rebuild lost rampage");
     game.tick(20);
     game.mineBlock("tier_a_smooth", false);
@@ -133,14 +134,20 @@ void rampage(const prison::Data& data) {
 
     prison::Game oreGame(data);
     auto plain = oreGame.captureRewardContext();
+    plain["token_mult"] = 2;
+    plain["xp_mult"] = 3;
     auto bonus = plain;
     bonus["rampage_mult"] = 101;
     oreGame.random.seed(51);
     const auto plainOre = oreGame.mineBlock("tier_a_ore", false, false, "explosive", plain);
     oreGame.random.seed(51);
     const auto bonusOre = oreGame.mineBlock("tier_a_ore", false, false, "explosive", bonus);
-    near(bonusOre.tokens, plainOre.tokens, "rampage does not multiply token rewards");
+    near(bonusOre.tokens, plainOre.tokens * 101, "rampage stacks with captured token multipliers");
+    near(bonusOre.xp, plainOre.xp * 101, "rampage stacks with captured experience multipliers");
     near(bonusOre.money, 0, "rampage does not add money to token ores");
+    for (const char* source : {"jackhammer", "veinminer"})
+        near(oreGame.mineBlock("tier_a_ore", false, false, source, bonus).xp, 0,
+             "rampage preserves sources that award no experience");
 
     plain["money_mult"] = 2;
     bonus = plain;
@@ -161,6 +168,20 @@ void rampage(const prison::Data& data) {
     game.tick(30);
     game.tickAutominer(1, sample);
     near(game.rampageBonus(), 95, "automining cannot prevent rampage decay");
+
+    prison::Game plainMiner(data), boostedMiner(data);
+    boostedMiner.state["_rampage_blocks"] = 2500000;
+    boostedMiner.state["_rampage_remaining"] = 30;
+    sample["ore_ratio"] = 1;
+    for (auto* miner : {&plainMiner, &boostedMiner}) {
+        miner->random.seed(51);
+        miner->state["autominer_active"] = true;
+        miner->state["autominer_time"] = 100;
+        check(miner->tickAutominer(1, sample) == 3, "autominer mines the token ore sample");
+    }
+    check(plainMiner.state["tokens"].asDouble() > 0 && plainMiner.state["tokens"] == boostedMiner.state["tokens"] &&
+              plainMiner.state["xp"] == boostedMiner.state["xp"],
+          "active rampage does not multiply automated token or experience rewards");
     game.state["autominer_active"] = false;
     game.tick(36000);
     game.mineBlock("tier_a_smooth", false);

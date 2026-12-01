@@ -572,6 +572,7 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
     const double rawMoney = reward.money, rawTokens = reward.tokens;
     const double ratio = std::min(100.0, 3.0 + std::max(0.0, moneyBoost - 1) * 1.75 +
                                              std::log10(fortuneLevel + 1.0) * 12.5);
+    const double rampage = source == "autominer" ? 1 : field(context, "rampage_mult", 1, 101);
     const auto finalMoney = [&](double money, double tokens) {
         if (ore)
             return 0.0;
@@ -579,13 +580,12 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
             money = std::max(money, std::floor(tokens * ratio));
         return currency(game, money * field(context["specialization"], "money", 1) *
                                   field(context["robots"], "money", 1, 5) *
-                                  field(context, "surge_mult", 1, 1.5) *
-                                  (source == "autominer" ? 1 : field(context, "rampage_mult", 1, 101)));
+                                  field(context, "surge_mult", 1, 1.5) * rampage);
     };
     const auto finalTokens = [&](double tokens) {
         return currency(game, tokens * field(context["specialization"], "token", 1) *
                                    field(context["robots"], "token", 1, 5) *
-                                   field(context, "surge_mult", 1, 1.5));
+                                   field(context, "surge_mult", 1, 1.5) * rampage);
     };
     reward.money = finalMoney(rawMoney, rawTokens);
     reward.tokens = finalTokens(rawTokens);
@@ -607,7 +607,8 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
     recordBonus("lucky", luckyMoney, luckyTokens);
     reward.xp =
         currency(game, reward.xp * field(context["specialization"], "xp", 1) *
-                           field(context["robots"], "xp", 1, 5) * field(context, "overdrive_mult", 1, 2));
+                           field(context["robots"], "xp", 1, 5) * field(context, "overdrive_mult", 1, 2) *
+                           rampage);
     return reward;
 }
 void applyMiningReward(Game& game, MiningReward& reward) {

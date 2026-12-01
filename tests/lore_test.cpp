@@ -152,11 +152,12 @@ int main(int argc, char** argv) {
         check(arrow.size() == 2 && arrow[0].text == "> " && same(arrow[0].color, tierColor(12)),
               "crystal tiers remain hidden by default");
         lines = itemLoreLines(game, item, white, true);
-        const auto tier = find(lines, "T12 4543% Token Boost");
-        check(tier.size() == 2 && tier[0].text == "T12 " && same(tier[0].color, tierColor(12)) &&
-                  same(tier[1].color, arrow[1].color),
-              "tier labels replace only the arrow and keep the crystal colour");
-        check(same(find(lines, "T2 20% EXP Boost")[0].color, tierColor(2)),
+        const auto tier = find(lines, "T12 > 4543% Token Boost");
+        check(tier.size() == 3 && tier[0].text == "T12 " && same(tier[0].color, tierColor(12)) &&
+                  tier[1].text == "> " && same(tier[1].color, hexColor("#555555")) &&
+                  same(tier[2].color, arrow[1].color),
+              "coloured tiers precede a dark gray arrow and the original boost");
+        check(same(find(lines, "T2 > 20% EXP Boost")[0].color, tierColor(2)),
               "each equipped crystal uses its own tier and boost");
         check(plain(find(lines, "> Empty")) == "> Empty Crystal Slot",
               "empty slots keep their caption and do not shift equipped crystal tiers");

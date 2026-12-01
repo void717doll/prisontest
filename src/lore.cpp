@@ -287,9 +287,10 @@ std::vector<LoreLine> itemLoreLines(const Game& game, const Json& item, Color fo
                 else {
                     const auto& crystal = game.state["equipped_crystals"][crystalIndex];
                     const int tier = crystal.get("tier", 1).asInt();
-                    const std::string marker = showCrystalTiers ? "T" + std::to_string(tier) + " " : "> ";
-                    lines[i] = {{marker, tierColor(tier)},
+                    lines[i] = {{"> ", showCrystalTiers ? hexColor("#555555") : tierColor(tier)},
                                 {line.substr(2), hexColor("#c6c6c6")}};
+                    if (showCrystalTiers)
+                        lines[i].insert(lines[i].begin(), {"T" + std::to_string(tier) + " ", tierColor(tier)});
                 }
                 ++crystalIndex;
             } else {

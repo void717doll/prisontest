@@ -64,8 +64,8 @@ active autominer time, sell/token/xp multipliers and temporary enchant effects
 have countdown bars above the mine. the autominer countdown accounts for its
 current speed; the scoreboard shows stored time and the selected speed in BPS.
 
-rampage adds +0.1x mining money per 2,500 blocks broken directly with the pickaxe,
-capped at +100x and 2,500,000 blocks. after 30 seconds idle, the streak loses 5%,
+rampage adds +0.1x mining money, tokens and EXP per 2,500 blocks broken directly
+with the pickaxe, capped at +100x and 2,500,000 blocks. after 30 seconds idle, the streak loses 5%,
 then another 5% every 30 seconds until mining resumes. mine to earn that bonus
 back. the red bar appears above +0.1x and counts down to the next decay.
 enchants, bombs and automining do not build the streak. closing the world clears it.
@@ -77,7 +77,7 @@ crystal boosts range from 1-10% at t1 to 460-700% at t10, with larger gains per
 tier after t5. crafting can raise them further. equipped crystals add up to
 +10,000% per boost type; already identified crystals keep their saved rolls.
 enable Show Crystal Tiers in title or pause Settings to show coloured tiers
-instead of arrows beside the pickaxe's crystal boosts.
+followed by a dark gray arrow, such as `T12 > 4543% Token Boost`, on the pickaxe tooltip.
 `/combinecrystals` combines selected crystals and dust through as many tiers as
 possible at four to one. review the result before confirming; unused items keep
 their rolls, and equipped crystals stay in place.
