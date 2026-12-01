@@ -76,6 +76,10 @@ set of parts and use /parts to prestige; the bonus remains after the parts are c
 removing an unfinished egg from `/pets` pauses hatching and keeps its progress
 and pet details. put it back to resume; storage and world reloads keep that status.
 
+`/filter` has one on/off switch. listed automatic drops use their selected action;
+unlisted drops stay in inventory. void deletes a drop without a token payout.
+`/bin` uses Trash Selected, followed by confirmation, for items already in inventory.
+
 bosses can awaken at the mine entrance while mining with a level 1000+ pickaxe.
 use `/boss` to reach one, then hold left click on its bright weak spot. the boss
 bar tracks health, the current target and the three-minute encounter. victories

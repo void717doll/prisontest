@@ -70,6 +70,20 @@ int main(int argc, char** argv) {
             if (span.text.find_first_not_of(' ') != std::string::npos)
                 check(same(span.color, currencyColor(data, "tokens")),
                       "token greed label and value must share a color");
+        for (const std::string text : {"Rubys: 13.00M   Sapphires: 0",
+                                       "Sapphires: 0   Rubys: 13.00M",
+                                       "13.00M Rubys and 0 Sapphires"}) {
+            const auto line = currencyText(data, text, white);
+            check(plain(line) == text, "currency formatting preserves the text");
+            for (const auto& span : line) {
+                if (span.text == "13.00M")
+                    check(same(span.color, currencyColor(data, "rubies")),
+                          "ruby balance must not inherit the next currency's colour");
+                if (span.text == "0")
+                    check(same(span.color, currencyColor(data, "sapphires")),
+                          "sapphire balance keeps its own colour");
+            }
+        }
         prison::Json item;
         item["id"] = "crystal";
         item["tier"] = 2;

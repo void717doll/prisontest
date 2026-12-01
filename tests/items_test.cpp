@@ -123,17 +123,63 @@ void filterRouting(const prison::Data& data) {
     check(!game.itemAction("filter_rule", rule).ok, "invalid wildcard rejected");
     check(game.filterPattern(item("robot_fuel"), true) == "prisontest_robots:*", "robot family supported");
     clear(game);
-    settings["mode"] = "blacklist";
-    settings["default_action"] = "apply";
-    check(game.itemAction("filter", settings).ok, "blacklist accepts default action");
+    settings = Value();
+    settings["enabled"] = true;
+    rule["pattern"] = "automine_time";
+    rule["action"] = "apply";
+    settings["rules"].append(rule);
+    check(game.itemAction("filter", settings).ok, "enable consumable rule");
     Value time = item("automine_time", 2);
     time["duration"] = 100;
     check(game.giveItem(time, true) && game.state["autominer_time"].asDouble() == 200,
-          "unlisted automatic consumables apply");
+          "listed automatic consumables apply");
     check(game.giveItem(crystal, true) && total(game.state["inventory_slots"], "crystal") == 4,
-          "blacklisted exact and family matches remain in inventory");
+          "unlisted drops remain in inventory");
     check(game.giveItem(time) && game.state["autominer_time"].asDouble() == 200,
           "manual consumables must bypass automatic application");
+}
+
+void voidFilter(const prison::Data& data) {
+    prison::Game game(data);
+    clear(game);
+    Value rule;
+    rule["pattern"] = "prisontest:*";
+    rule["action"] = "void";
+    check(game.itemAction("filter_rule", rule).ok, "void is a supported filter action");
+    Value crystal = item("crystal", 4);
+    crystal["tier"] = 2;
+    check(game.giveItem(crystal, true) && total(game.state["inventory_slots"], "crystal") == 4,
+          "disabled filter keeps drops even with void rules");
+    auto settings = game.state["cleaner_settings"];
+    settings["enabled"] = true;
+    check(game.itemAction("filter", settings).ok, "turn on filtering");
+    const auto before = game.snapshot();
+    check(game.giveItem(crystal, true) && game.snapshot() == before,
+          "void removes incoming drops without tokens or inventory changes");
+    check(game.giveItem(crystal) && total(game.state["inventory_slots"], "crystal") == 8,
+          "manual rewards bypass void rules");
+    check(game.giveItem(item("robot_fuel"), true) && find(game, "robot_fuel") > 0,
+          "unlisted drops are kept");
+    full(game);
+    check(game.giveItem(crystal, true), "void works with a full inventory");
+    game.loadSnapshot(game.snapshot());
+    check(game.giveItem(crystal, true), "void rules survive reloading");
+    rule["pattern"] = "crystal";
+    rule["action"] = "keep";
+    check(game.itemAction("filter_rule", rule).ok && !game.giveItem(crystal, true),
+          "exact keep rule overrides family void rule");
+
+    auto saved = game.snapshot();
+    saved["cleaner_settings"]["mode"] = "blacklist";
+    saved["cleaner_settings"]["default_action"] = "salvage";
+    game.loadSnapshot(saved);
+    const auto migrated = game.state["cleaner_settings"];
+    check(!migrated.isMember("mode") && !migrated.isMember("default_action"),
+          "legacy filtering has no hidden mode or unlisted action");
+    for (const auto& row : migrated["rules"])
+        check(row["action"] == "keep", "legacy blacklist never starts destroying protected items");
+    game.loadSnapshot(game.snapshot());
+    check(game.state["cleaner_settings"] == migrated, "filter migration happens only once");
 }
 
 void hatcheryProgress(const prison::Data& data) {
@@ -213,6 +259,7 @@ int main(int argc, char** argv) {
         data.load(argc > 1 ? argv[1] : "..");
         binning(data);
         filterRouting(data);
+        voidFilter(data);
         hatcheryProgress(data);
         prison::Game game(data);
         clear(game);
@@ -268,8 +315,6 @@ int main(int argc, char** argv) {
         check(!game.transfer("inventory", pouch, bag, 0).ok, "reject nesting pouch into itself");
         Value filter;
         filter["enabled"] = true;
-        filter["mode"] = "whitelist";
-        filter["default_action"] = "salvage";
         Value rule;
         rule["pattern"] = "prisontest_pets:*";
         rule["action"] = "vault";

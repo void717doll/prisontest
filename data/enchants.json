@@ -141,7 +141,7 @@
     "experienced": {
       "label": "Experienced",
       "color": "#4eb8c2",
-      "base_cost": 25000,
+      "base_cost": 18750,
       "step": 68.0,
       "max": 2000,
       "required_pickaxe_level": 25

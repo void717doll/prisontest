@@ -173,6 +173,8 @@
           "title": "Enchants and EXP",
           "body": [
             "Open /enchant to buy upgrades, grouped by Tokens, Rubys and Sapphires. Pickaxe EXP unlocks more enchants and crystal slots. maxed enchant cards are disabled.",
+            "the selected purchase amount stays when reopening or switching enchants during play. it is capped to the levels still available.",
+            "experienced increases pickaxe EXP from mining. its token price is now 25% lower at every level, with the same level 25 unlock and 2,000-level cap.",
             "Drag token enchant books or Liquid EXP onto your pickaxe. Gem enchants must be bought with their own currency.",
             "Use /enchantcolor to change lore colours, or /enchantcolor off to restore the defaults."
           ],
@@ -249,7 +251,7 @@
             "Identify a part, then equip it in the matching Head, Binding or Rod slot in /parts.",
             "Equip all three parts at the required tier to prestige the parts. This consumes that set and advances the tool tier; it is separate from rank prestige.",
             "each completed pickaxe prestige adds +1% money, tokens and EXP. P1 is the starting tier: P2 gives +1%, P11 gives +10%. the bonus stays after the parts are consumed and is shown in /parts.",
-            "open /bin to select inventory items, choose Discard Selected, then review and confirm. the pickaxe is protected; equipped items stay in place."
+            "open /bin to select inventory items, choose Trash Selected, then review and confirm. the pickaxe is protected; equipped items stay in place."
           ],
           "keywords": [
             "parts",
@@ -286,7 +288,7 @@
           "body": [
             "Drag items between inventory, equipment and storage. Matching items stack while keeping their metadata.",
             "Right-click a held pouch to open it. /pv opens your vault, where you can buy and name extra pages.",
-            "open /bin to select any inventory item except your pickaxe, then review and confirm. eligible items give tokens; other items and any pouch contents are discarded. /salvage, /scrap and /trash open the same selector."
+            "open /bin to select any inventory item except your pickaxe. choose Trash Selected, review the items, then confirm. eligible items give tokens; other items and any pouch contents are trashed. /salvage, /scrap and /trash open the same selector."
           ],
           "keywords": [
             "pouch",
@@ -303,7 +305,7 @@
           "body": [
             "Rare mining drops and Jackpot can find sell, EXP or token robots. Equip one of each in /robots.",
             "FuelFinder supplies Robot Fuel. Drag fuel onto a robot or choose Load Fuel. Robots only boost mining while fueled; idle and offline time do not burn fuel.",
-            "Upgrades cost gems and increase both the boost and fuel demand. Review costs in /robots. Returning a robot keeps its level and fuel."
+            "Upgrades cost gems and increase both the boost and fuel demand. Review costs in /robots, where ruby balances are red and sapphire balances are blue. Returning a robot keeps its level and fuel."
           ],
           "keywords": [
             "robot",
@@ -409,13 +411,15 @@
           "id": "filter",
           "title": "Item filter",
           "body": [
-            "Hold the item you want to filter and open /filter. Add a rule for keeping, salvaging, applying or moving matching items to the vault.",
+            "hold an item, open /filter and choose Add Held. new rules use void; change the action to keep, salvage, vault or apply when needed. turn Filter on to enable the rules, or off to keep every drop.",
+            "void deletes matching automatic drops without giving tokens. unlisted drops stay in inventory. exact item rules override family rules, and old blacklist entries become keep rules.",
             "Rules apply only to automatic drops. Manual transfers, equipment returns, purchases and crafted items stay in inventory."
           ],
           "keywords": [
             "cleaner",
             "filter",
             "automation",
+            "void",
             "vault"
           ]
         },
@@ -691,7 +695,7 @@
     {
       "command": "salvage",
       "category": "Items & Storage",
-      "description": "select inventory items to discard after confirmation; the pickaxe is protected.",
+      "description": "select inventory items to trash after confirmation; the pickaxe is protected.",
       "usage": "/salvage",
       "aliases": [
         "scrap",

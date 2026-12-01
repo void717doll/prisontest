@@ -78,8 +78,8 @@ void storage(const prison::Data& data) {
           "full inventory leaves the entire claim untouched");
     game.state["inventory_slots"][4] = prison::Json();
     game.state["cleaner_settings"]["enabled"] = true;
-    game.state["cleaner_settings"]["mode"] = "blacklist";
-    game.state["cleaner_settings"]["default_action"] = "salvage";
+    game.state["cleaner_settings"]["rules"][0]["pattern"] = "prisontest:crystal";
+    game.state["cleaner_settings"]["rules"][0]["action"] = "void";
     check(game.claimDailyReward(day).ok && game.state["inventory_slots"][4]["id"] == "crystal",
           "daily crystal bypasses automatic filters");
     check(game.claimDailyReward(tomorrow).ok && game.state["inventory_slots"][4]["count"] == 2,

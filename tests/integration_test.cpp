@@ -287,8 +287,8 @@ void savedMining(const Data& data, const std::filesystem::path& root) {
 void transfersAndFilters(const Data& data, const std::filesystem::path& root) {
     Game game(data);
     game.state["cleaner_settings"]["enabled"] = true;
-    game.state["cleaner_settings"]["mode"] = "blacklist";
-    game.state["cleaner_settings"]["default_action"] = "salvage";
+    game.state["cleaner_settings"]["rules"][0]["pattern"] = "prisontest_pets:*";
+    game.state["cleaner_settings"]["rules"][0]["action"] = "salvage";
     prison::Json pet = item("pet");
     pet["uid"] = "pet-with-metadata";
     pet["tier_id"] = "mythical";

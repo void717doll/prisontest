@@ -154,7 +154,8 @@ LoreLine currencyText(const Data& data, const std::string& text, Color foregroun
             if (i + 2 < words.size() && amount(words[i + 2].key))
                 words[i + 2].currency = currency;
         }
-        if (i > 0 && amount(words[i - 1].key))
+        // colon labels refer only to the following amount.
+        if (i > 0 && text[word.end - 1] != ':' && amount(words[i - 1].key))
             words[i - 1].currency = currency;
         if (i + 1 < words.size() && amount(words[i + 1].key))
             words[i + 1].currency = currency;

@@ -219,11 +219,21 @@ void enchants(Fixture& f) {
     check(f.game.state["enchants"]["efficiency"].asInt() == 11, "plus-ten then buy purchases eleven levels");
     check(f.game.state["tokens"].asDouble() == before - expected, "purchase charges the displayed amount");
 
+    f.click({x + 50, detail.y + detail.h - 46});
+    f.click({grid.x + 60, grid.y + 168});
+    before = f.game.state["tokens"].asDouble();
+    expected = f.game.enchantCost("efficiency", 11);
+    f.click({640, detail.y + 398});
+    check(f.game.state["enchants"]["efficiency"].asInt() == 22,
+          "reopening an enchant preserves the selected purchase amount");
+    check(f.game.state["tokens"].asDouble() == before - expected,
+          "repeated purchase uses the current cost for the remembered amount");
+
     f.game.state["tokens"] = f.game.enchantCost("efficiency", 7);
     f.paint();
     f.click({x + 6 * (buttonWidth + 7) + buttonWidth / 2, detail.y + 293});
     f.click({640, detail.y + 398});
-    check(f.game.state["enchants"]["efficiency"].asInt() == 18, "max selects only affordable levels");
+    check(f.game.state["enchants"]["efficiency"].asInt() == 29, "max selects only affordable levels");
     check(f.game.state["tokens"].asDouble() == 0, "max purchase cannot overdraw tokens");
     f.paint("enchant-detail");
 
@@ -242,9 +252,13 @@ void enchants(Fixture& f) {
               "maxed enchant cards cannot open a purchase or change the world");
     }
     f.game.state["enchants"]["efficiency"] = cap - 1;
+    f.game.state["tokens"] = f.game.enchantCost("efficiency", 1);
     f.paint();
     f.click({grid.x + 60, grid.y + 168});
     check(f.ui.menu() == "enchant_detail", "enchant cards stay available until the last level");
+    f.click({640, detail.y + 398});
+    check(f.game.state["enchants"]["efficiency"].asInt() == cap && f.game.state["tokens"].asDouble() == 0,
+          "remembered purchase amount is capped to the remaining levels");
     f.open("enchants");
     f.game.state["tokens"] = 1000000000.0;
     f.paint();
@@ -272,8 +286,8 @@ void inventory(Fixture& f) {
     check(identified.get("count", 0).asInt() == 1, "identifying preserves stack count");
 
     f.game.state["cleaner_settings"]["enabled"] = true;
-    f.game.state["cleaner_settings"]["default_action"] = "salvage";
-    f.game.state["cleaner_settings"]["rules"] = Value(::Json::arrayValue);
+    f.game.state["cleaner_settings"]["rules"][0]["pattern"] = "prisontest:*";
+    f.game.state["cleaner_settings"]["rules"][0]["action"] = "void";
     f.open("crystals");
     Rect crystals = panel(690, 540);
     Point equipped{640 - 24 + 22, crystals.y + 96 + 22};
@@ -331,6 +345,7 @@ void binAndDaily(Fixture& f) {
     const auto before = f.game.snapshot();
     const auto box = panel(690, 445), confirm = panel(530, 440);
     f.click({box.x + 76, box.y + 167});
+    f.paint("bin-selected");
     f.click({box.x + box.w - 96, box.y + 167});
     check(f.ui.menu() == "confirm" && f.game.snapshot() == before,
           "select all previews mixed bin items without consuming them");
@@ -354,6 +369,35 @@ void binAndDaily(Fixture& f) {
     check(f.game.statistic("daily_rewards_claimed") == 1, "claimed daily button cannot pay twice");
 }
 
+void filtersAndCurrencies(Fixture& f) {
+    f.fresh();
+    f.game.state["rubies"] = 13000000;
+    f.open("robots");
+    f.paint("robot-balances");
+
+    Value crystal = item("crystal");
+    crystal["tier"] = 2;
+    f.game.state["inventory_slots"][1] = crystal;
+    f.game.state["selected_hotbar_index"] = 1;
+    f.open("filter");
+    const auto box = panel(690, 550);
+    const float x = box.x + 22, y = box.y + 60, width = box.w - 44;
+    f.click({x + width - 58, y + 117});
+    check(f.game.state["cleaner_settings"]["rules"][0]["action"] == "void",
+          "add held defaults to void without changing the held stack");
+    check(f.game.state["inventory_slots"][1] == crystal, "adding a void rule does not destroy inventory");
+    f.paint("filter-off");
+    f.click({x + 90, y + 17});
+    check(f.game.state["cleaner_settings"]["enabled"].asBool(), "filter has one on switch");
+    check(f.game.giveItem(crystal, true) && f.game.state["inventory_slots"][1] == crystal,
+          "on switch enables the listed void action");
+    f.paint("filter-void");
+    f.click({x + 90, y + 17});
+    check(!f.game.state["cleaner_settings"]["enabled"].asBool() && f.game.giveItem(crystal, true) &&
+              f.game.state["inventory_slots"][1]["count"] == 2,
+          "off switch keeps matching drops");
+}
+
 void storage(Fixture& f) {
     const char* sizes[] = {"small", "medium", "large", "vault"};
     const int counts[] = {18, 27, 54, prison::VaultPageSize};
@@ -370,7 +414,8 @@ void storage(Fixture& f) {
         crystal["uid"] = "stored-crystal";
         f.game.state["inventory_slots"][10] = crystal;
         f.game.state["cleaner_settings"]["enabled"] = true;
-        f.game.state["cleaner_settings"]["default_action"] = "salvage";
+        f.game.state["cleaner_settings"]["rules"][0]["pattern"] = "prisontest:crystal";
+        f.game.state["cleaner_settings"]["rules"][0]["action"] = "void";
         f.open(vault ? "vault" : "pouch:1");
         float controls = vault ? 82 : 0;
         float height = ((counts[i] + 8) / 9) * 43 + 299 + controls;
@@ -1293,6 +1338,7 @@ int main(int argc, char** argv) {
         enchants(fixture);
         inventory(fixture);
         binAndDaily(fixture);
+        filtersAndCurrencies(fixture);
         storage(fixture);
         settings(fixture);
         tutorial(fixture);

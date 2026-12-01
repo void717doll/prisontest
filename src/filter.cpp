@@ -55,7 +55,8 @@ std::string cleanPattern(std::string pattern) {
 }
 
 bool filterActionValid(const std::string& action) {
-    return action == "keep" || action == "salvage" || action == "vault" || action == "apply";
+    return action == "keep" || action == "void" || action == "salvage" || action == "vault" ||
+           action == "apply";
 }
 } // namespace
 
@@ -74,8 +75,6 @@ std::string filterAction(const Json& settings, const Json& item) {
         if (!matched.empty())
             break;
     }
-    if (settings.get("mode", "whitelist").asString() == "blacklist")
-        return matched.empty() ? settings.get("default_action", "salvage").asString() : "keep";
     return matched.empty() ? "keep" : matched;
 }
 } // namespace item_detail
@@ -91,11 +90,6 @@ Json Game::filterProfile(const Json& settings) const {
     const Json raw = settings.isObject() ? settings : Json(::Json::objectValue);
     Json result;
     result["enabled"] = raw["enabled"].isBool() && raw["enabled"].asBool();
-    result["mode"] = raw["mode"] == "blacklist" ? "blacklist" : "whitelist";
-    result["default_action"] =
-        raw["default_action"].isString() && filterActionValid(raw["default_action"].asString())
-            ? raw["default_action"]
-            : Json("salvage");
     result["vault"] = raw["vault"].isNumeric() && std::isfinite(raw["vault"].asDouble())
                           ? int(std::clamp(raw["vault"].asDouble(), 1.0, double(MaxVaultPages)))
                           : 1;
@@ -107,17 +101,19 @@ Json Game::filterProfile(const Json& settings) const {
             const auto pattern = cleanPattern(row["pattern"].asString());
             if (pattern.empty() || !filterActionValid(row["action"].asString()))
                 continue;
+            // old blacklist rules protected these items, regardless of their stored action.
+            const Json action = raw["mode"] == "blacklist" ? Json("keep") : row["action"];
             bool updated = false;
             for (auto& rule : result["rules"])
                 if (rule["pattern"] == pattern) {
-                    rule["action"] = row["action"];
+                    rule["action"] = action;
                     updated = true;
                     break;
                 }
             if (!updated && result["rules"].size() < 64) {
                 Json rule;
                 rule["pattern"] = pattern;
-                rule["action"] = row["action"];
+                rule["action"] = action;
                 result["rules"].append(rule);
             }
         }

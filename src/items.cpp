@@ -826,7 +826,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
     if (action == "bin_items") {
         const auto& selected = args["items"];
         if (!selected.isArray() || selected.empty() || selected.size() >= slots.size())
-            return fail("Select the items to discard first.");
+            return fail("Select the items to trash first.");
         std::set<int> seen;
         std::int64_t total = 0;
         for (const auto& row : selected) {
@@ -845,7 +845,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
             salvage(*this, slots[slot]);
             consume(slots, slot, count(slots[slot]));
         }
-        return success("Discarded " + std::to_string(total) + (total == 1 ? " item." : " items."));
+        return success("Trashed " + std::to_string(total) + (total == 1 ? " item." : " items."));
     }
     if (action == "buy_point") {
         for (const auto& product : pointShopProducts())

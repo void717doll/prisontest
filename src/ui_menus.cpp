@@ -8,6 +8,8 @@
 
 namespace prison {
 namespace {
+const std::array<std::string, 5> filterActions = {"keep", "void", "salvage", "vault", "apply"};
+
 bool validColor(const std::string& value) {
     if (value.size() != 7 || value[0] != '#')
         return false;
@@ -360,8 +362,7 @@ void UI::Impl::enchants() {
             card, "",
             [this, key] {
                 selectedEnchant = key;
-                buyAmount = 1;
-                inputs["enchant_amount"] = "1";
+                setAmount(buyAmount);
                 setPage("enchant_detail");
             },
             !maxed);
@@ -1135,7 +1136,7 @@ void UI::Impl::confirm() {
         std::int64_t count = 0;
         for (const auto& row : confirmArgs["items"])
             count += row["item"].get("count", 1).asInt();
-        text = "Discard " + std::to_string(count) + (count == 1 ? " item" : " items") +
+        text = "Trash " + std::to_string(count) + (count == 1 ? " item" : " items") +
                " and any pouch contents? Eligible items give tokens. This cannot be undone.";
     } else if (confirmAction == "pet_food")
         text = "Convert this pet into food?";
@@ -1191,7 +1192,8 @@ void UI::Impl::confirm() {
     };
     const float width = (box.w - 56 - (bulk ? 28 : 14)) / (bulk ? 3 : 2);
     const float y = box.y + box.h - 85;
-    button({box.x + 28, y, width, 38}, dust ? "Dust" : craft ? "Craft" : "Confirm",
+    button({box.x + 28, y, width, 38},
+           dust ? "Dust" : craft ? "Craft" : binBatch ? "Trash Selected" : "Confirm",
            [convert] { convert(false); });
     if (bulk)
         button({box.x + 42 + width, y, width, 38}, dust ? "Dust All" : "Craft All",
@@ -1237,7 +1239,7 @@ void UI::Impl::itemSelection() {
         }
     }
     paragraph(box.x + 26, box.y + 69, box.w - 52,
-              bin ? "Select items to discard. Salvageable items give tokens. Your pickaxe stays."
+              bin ? "Select items to trash. Salvageable items give tokens. Your pickaxe stays."
                     : "Select pets to turn into food. Nothing is consumed until you confirm.");
     label(box.x + 26, box.y + 112,
           bin ? std::to_string(total) + (total == 1 ? " item selected" : " items selected")
@@ -1252,7 +1254,7 @@ void UI::Impl::itemSelection() {
     button({box.x + 146, box.y + 150, 80, 34}, "Clear",
            [this, bin] { (bin ? binSelection : petFoodSelection).clear(); }, !selection.empty());
     button(
-        {box.x + box.w - 166, box.y + 150, 140, 34}, bin ? "Discard Selected" : "Convert Selected",
+        {box.x + box.w - 166, box.y + 150, 140, 34}, bin ? "Trash Selected" : "Convert Selected",
         [this, bin] {
             const auto& selection = bin ? binSelection : petFoodSelection;
             const char* key = bin ? "items" : "pets";
@@ -1303,10 +1305,9 @@ void UI::Impl::combineMultipliers() {
 }
 
 void UI::Impl::saveFilterRule(const std::string& pattern) {
-    const char* names[] = {"keep", "salvage", "vault", "apply"};
     Json args;
     args["pattern"] = pattern;
-    args["action"] = names[filterAction];
+    args["action"] = filterActions[filterAction];
     apply(game.itemAction("filter_rule", args));
 }
 
@@ -1320,56 +1321,38 @@ void UI::Impl::filter() {
                settings["enabled"] = !settings.get("enabled", false).asBool();
                apply(game.itemAction("filter", settings));
            });
-    const bool blacklist = settings.get("mode", "whitelist") == "blacklist";
-    button({x + half + 12, y, half, 34}, blacklist ? "Mode: Blacklist" : "Mode: Whitelist",
-           [this, settings, blacklist]() mutable {
-               settings["mode"] = blacklist ? "whitelist" : "blacklist";
-               apply(game.itemAction("filter", settings));
-           });
-    button(
-        {x, y + 44, half, 34}, "Unlisted: " + settings.get("default_action", "salvage").asString(),
-        [this, settings]() mutable {
-            const std::array<std::string, 4> kinds = {"keep", "salvage", "vault", "apply"};
-            const auto found = std::find(kinds.begin(), kinds.end(), settings["default_action"].asString());
-            settings["default_action"] = kinds[(std::distance(kinds.begin(), found) + 1) % kinds.size()];
-            apply(game.itemAction("filter", settings));
-        },
-        blacklist);
     const int vault = settings.get("vault", 1).asInt();
     std::string vaultName = "Vault: " + std::to_string(vault) + " · " + game.vaultName(vault - 1);
     while (draw.textWidth(vaultName, 14) > half - 18 && !vaultName.empty())
         eraseLast(vaultName);
-    button({x + half + 12, y + 44, half, 34}, vaultName, [this, settings, vault]() mutable {
+    button({x + half + 12, y, half, 34}, vaultName, [this, settings, vault]() mutable {
         settings["vault"] = vault % game.vaultPages() + 1;
         apply(game.itemAction("filter", settings));
     });
-    label(x, y + 88,
-          blacklist ? "Listed items stay. Other drops use the unlisted action."
-                    : "Only listed drops are processed. Exact rules override families.",
-          13);
+    label(x, y + 48, "Listed drops use their action. Unlisted drops stay in inventory.", 13);
+    label(x, y + 70, "Void deletes drops without a payout. Exact rules override families.", 13);
     const auto& held = game.state["inventory_slots"][game.state.get("selected_hotbar_index", 0).asInt()];
     const auto heldPattern = game.filterPattern(held, filterFamily);
-    draw.item({x, y + 118, 32, 32}, held);
+    draw.item({x, y + 102, 32, 32}, held);
     std::string heldName = held.isObject() ? game.itemName(held) : "Nothing held";
     while (draw.textWidth(heldName, 14) > width - 335 && !heldName.empty())
         eraseLast(heldName);
-    label(x + 40, y + 126, heldName, 14);
-    button({x + width - 282, y + 116, 154, 34}, filterFamily ? "Item Family" : "Exact Item",
+    label(x + 40, y + 110, heldName, 14);
+    button({x + width - 282, y + 100, 154, 34}, filterFamily ? "Item Family" : "Exact Item",
            [this] { filterFamily = !filterFamily; });
     button(
-        {x + width - 116, y + 116, 116, 34}, "Add Held",
+        {x + width - 116, y + 100, 116, 34}, "Add Held",
         [this, heldPattern] {
             inputs["filter_pattern"] = heldPattern;
             saveFilterRule(heldPattern);
         },
         !heldPattern.empty());
-    input({x, y + 162, width - 260, 35}, "filter_pattern", "Item id or module:*");
-    const char* actions[] = {"keep", "salvage", "vault", "apply"};
-    button({x + width - 248, y + 162, 125, 35}, actions[filterAction],
-           [this] { filterAction = (filterAction + 1) % 4; });
-    button({x + width - 112, y + 162, 112, 35}, "Save Rule",
+    input({x, y + 146, width - 260, 35}, "filter_pattern", "Item id or module:*");
+    button({x + width - 248, y + 146, 125, 35}, filterActions[filterAction],
+           [this] { filterAction = (filterAction + 1) % filterActions.size(); });
+    button({x + width - 112, y + 146, 112, 35}, "Save Rule",
            [this] { saveFilterRule(inputs["filter_pattern"]); });
-    Rect list{x, y + 213, width, box.h - 293};
+    Rect list{x, y + 197, width, box.h - 277};
     beginScroll(list);
     float rowY = list.y - scroll;
     for (unsigned i = 0; i < settings["rules"].size(); ++i) {
@@ -1380,20 +1363,20 @@ void UI::Impl::filter() {
             eraseLast(caption);
         button({x, rowY, width - 198, 32}, caption, [this, pattern, rule] {
             inputs["filter_pattern"] = pattern;
-            const std::array<std::string, 4> kinds = {"keep", "salvage", "vault", "apply"};
-            filterAction = int(std::distance(
-                kinds.begin(), std::find(kinds.begin(), kinds.end(), rule["action"].asString())));
+            const auto found =
+                std::find(filterActions.begin(), filterActions.end(), rule["action"].asString());
+            filterAction = int(std::distance(filterActions.begin(), found));
         });
         button(
             {x + width - 186, rowY, 92, 32}, rule["action"].asString(),
             [this, i, settings]() mutable {
-                const std::array<std::string, 4> kinds = {"keep", "salvage", "vault", "apply"};
                 auto& action = settings["rules"][i]["action"];
-                const auto found = std::find(kinds.begin(), kinds.end(), action.asString());
-                action = kinds[(std::distance(kinds.begin(), found) + 1) % kinds.size()];
+                const auto found =
+                    std::find(filterActions.begin(), filterActions.end(), action.asString());
+                action =
+                    filterActions[(std::distance(filterActions.begin(), found) + 1) % filterActions.size()];
                 apply(game.itemAction("filter", settings));
-            },
-            !blacklist);
+            });
         button({x + width - 82, rowY, 78, 32}, "Remove", [this, i, settings]() mutable {
             Json removed;
             settings["rules"].removeIndex(i, &removed);

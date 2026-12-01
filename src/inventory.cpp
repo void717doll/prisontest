@@ -259,6 +259,8 @@ bool Game::giveItem(Json item, bool automatic) {
     if (id(item) == "pouch" && !item.isMember("uid"))
         item["uid"] = uid(*this, "pouch");
     std::string action = automatic ? filterAction(state["cleaner_settings"], item) : "keep";
+    if (action == "void")
+        return true;
     if (action == "salvage" && salvage(*this, item))
         return true;
     if (action == "apply" && apply(*this, item))
