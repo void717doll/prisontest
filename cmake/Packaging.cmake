@@ -1,9 +1,13 @@
 set(PRISON_DATA_DESTINATION "share/prisoncpp")
 set_target_properties(prisoncpp PROPERTIES OUTPUT_NAME prisontest)
 if(APPLE)
+    set(PRISON_MAC_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/prisontest.icns")
+    set_source_files_properties("${PRISON_MAC_ICON}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    target_sources(prisoncpp PRIVATE "${PRISON_MAC_ICON}")
     set_target_properties(prisoncpp PROPERTIES
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_BUNDLE_NAME prisontest
+        MACOSX_BUNDLE_ICON_FILE prisontest.icns
         MACOSX_BUNDLE_GUI_IDENTIFIER dev.prisontest.client
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
     set(PRISON_DATA_DESTINATION "prisontest.app/Contents/Resources")
