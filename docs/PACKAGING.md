@@ -102,6 +102,12 @@ beside SDL2, where the compatibility library looks for it. both libraries'
 licenses are included under `Contents/Resources/licenses`. builds using the
 original SDL2 do not need SDL3.
 
+the Intel Mac job uses the runner's CMake, Make and pkg-config. it builds
+SDL2, libpng, FreeType and JsonCpp from the same verified archives as win32.
+[the Intel build script](../tools/build_macos_intel_deps.sh) installs them in
+`build/mac-deps/prefix` and uses macOS libcurl and the system CA bundle.
+this avoids compiling Homebrew's CMake upgrade during the job.
+
 on windows x64, use an MSYS2 UCRT64 shell:
 
 ```sh
@@ -161,7 +167,7 @@ overrides it; the workflow supplies the version from a `vMAJOR.MINOR.PATCH` tag.
 release files use fixed platform names, such as
 `prisontest-v0.1.0-linux-x64.tar.gz`, with a shared `SHA256SUMS.txt`.
 
-the macos/windows configure step finds the package manager's certificate bundle.
+the macos and windows builds include a CA bundle for the help service.
 use `-DPRISON_CA_BUNDLE=/path/to/cacert.pem` to supply another bundle location.
 
 Python 3 is needed for the static data audit, not to run the game. CMake 3.21 or

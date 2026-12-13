@@ -96,16 +96,25 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build pkg-config libsdl2-dev libgl-dev libfreetype-dev libpng-dev libjsoncpp-dev libcurl4-openssl-dev dpkg-dev rpm file desktop-file-utils
-      - name: macos dependencies
-        if: runner.os == 'macOS'
+      - name: macos intel dependencies
+        if: matrix.name == 'macos-x64'
+        run: |
+          sh tools/build_macos_intel_deps.sh
+          echo "CMAKE_OSX_ARCHITECTURES=x86_64" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=$PWD/build/mac-deps/prefix/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "CMAKE_PREFIX_PATH=$PWD/build/mac-deps/prefix" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_LIBDIR=$PWD/build/mac-deps/prefix/lib/pkgconfig" >> "$GITHUB_ENV"
+      - name: macos arm64 dependencies
+        if: matrix.name == 'macos-arm64'
         run: |
           brew install ninja pkg-config sdl2-compat freetype libpng jsoncpp curl
           echo "PKG_CONFIG_PATH=$(brew --prefix curl)/lib/pkgconfig" >> "$GITHUB_ENV"
       - name: build
         env:
           PRISON_VERSION: ${{ needs.prepare.outputs.version }}
+          GENERATOR: ${{ matrix.name == 'macos-x64' && 'Unix Makefiles' || 'Ninja' }}
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DPRISON_VERSION="$PRISON_VERSION"
+          cmake -S . -B build -G "$GENERATOR" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DPRISON_VERSION="$PRISON_VERSION"
           cmake --build build --parallel 2
       - name: package
         run: cpack --config build/CPackConfig.cmake -B build/packages
