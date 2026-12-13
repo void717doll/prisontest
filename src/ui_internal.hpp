@@ -57,6 +57,8 @@ struct UI::Impl {
     std::string helpPage;
     std::string helpTab = "commands";
     std::string helpQuery;
+    std::string milestoneTrack;
+    std::string milestoneReturn;
     std::string statisticsCategory = "General";
     std::string statisticsReturn;
     std::string quarryCategory = "theme";
@@ -116,6 +118,7 @@ struct UI::Impl {
     void importWorld();
     void pause();
     void statistics();
+    void milestones();
     void tutorial();
     void tutorialHud(Rect timers);
     std::string tutorialInstruction() const;

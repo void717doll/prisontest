@@ -302,6 +302,18 @@ def check(root):
             require(type(contract[key]) is int and 1 <= contract[key] <= maximum,
                     f"contracts: invalid {key}")
 
+    tracks = systems["achievements"]
+    unique(tracks, "stat", "achievements")
+    unique(tracks, "title", "achievements")
+    require(1 <= len(tracks) <= 8, "achievements: expected up to eight tabs")
+    for track in tracks:
+        require(track["objective"] and track["tiers"], "achievements: empty track")
+        previous_target = 0
+        for target, points in track["tiers"]:
+            require(type(target) is int and previous_target < target <= 2_000_000_000 and
+                    type(points) is int and 1 <= points <= 10000, "achievements: invalid tier")
+            previous_target = target
+
     milestones = systems["daily_rewards"]["milestones"]
     require([row["prestige"] for row in milestones] == [0, 1, 5, 10, 25, 50, 100],
             "daily: invalid prestige milestones")

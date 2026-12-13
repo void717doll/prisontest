@@ -195,7 +195,9 @@ void UI::Impl::event(const SDL_Event& event) {
         return;
     }
     if (key == SDLK_ESCAPE) {
-        if (page == "statistics")
+        if (page == "milestones")
+            setPage(milestoneReturn);
+        else if (page == "statistics")
             setPage(statisticsReturn);
         else if (page == "pet_food")
             setPage("pets");

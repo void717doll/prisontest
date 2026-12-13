@@ -115,7 +115,13 @@ styles unlock through prestige.
 `/daily` shows money, tokens, one crystal and points to claim once per utc day.
 rewards grow with total prestige, rebirths and consecutive claims. missing a day
 resets the streak; its bonus grows through day 30. `/rewards` also lists mining
-milestones. each world keeps its own claims and streak.
+bonuses. each world keeps its own claims and streak.
+
+open **More** from the inventory and choose **Milestones**, or type
+`/milestones`. mine blocks, prestige, finish contracts, hatch pets, identify
+crystals and parts, clear shaft floors or beat bosses. `/milestones claim`
+collects every ready point reward once. spend points in the point shop or on
+mine upgrades. recorded progress from older worlds counts too.
 
 ## development
 

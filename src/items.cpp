@@ -1143,7 +1143,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
         return success("Item renamed.");
     }
     if (action == "rewards")
-        return {true, "Rewards are granted automatically at each mining milestone.", "rewards"};
+        return {true, "Mining bonuses pay automatically. Claim extra points in /milestones.", "rewards"};
     if (action == "roll_pet") {
         if (!state.get("devmode", false).asBool())
             return fail("This requires Devmode.");

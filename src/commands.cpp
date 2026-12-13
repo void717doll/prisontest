@@ -132,6 +132,13 @@ Result Game::command(const std::string& input) {
             return claimBossReward();
         return error("Usage: /boss [claim]");
     }
+    if (name == "milestones") {
+        if (args.empty())
+            return {true, "", "milestones"};
+        if (args.size() == 1 && lower(args[0]) == "claim")
+            return claimMilestones();
+        return error("Usage: /milestones [claim]");
+    }
     if (name == "daily") {
         if (args.empty())
             return {true, "", "rewards"};

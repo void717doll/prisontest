@@ -28,9 +28,12 @@ price. `prestige_cost_multiplier_per_level` adds 1.5 for each lifetime prestige,
 on top of the existing rank cost growth. the first three prestige fees are about
 14.75, 50.29 and 132.09 billion money. fees stay within the currency cap.
 
-Part Finder uses a 1 million base cost and a 25.0 level step with the normal
-enchant progression and step scaling. its first level costs 338,000 tokens;
-the upgrade from level 100 to 101 costs about 15.91 billion tokens.
+Part Finder starts at 5,070 tokens and Crystal Finder at 304. both use the
+normal enchant progression and step scaling and unlock at pickaxe level 10.
+
+`source_systems.json` lists achievement tiers as `[target, points]` pairs.
+each track reads a saved statistic. claims use `stat:target` keys in
+`reward_claims` so the existing numeric mining bonuses still pay automatically.
 
 `source_systems.json` contains native-only `vault` prices: `page_base_cost` is
 the second page's price, and `page_cost_multiplier` scales each later purchase.

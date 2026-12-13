@@ -369,6 +369,36 @@ void binAndDaily(Fixture& f) {
     check(f.game.statistic("daily_rewards_claimed") == 1, "claimed daily button cannot pay twice");
 }
 
+void milestones(Fixture& f) {
+    f.fresh();
+    f.game.state["blocks_mined"] = 61250;
+    f.game.state["total_prestige"] = 1;
+    f.open("more");
+    f.paint("mine-menu");
+    const auto menu = panel(600, 570);
+    f.click({menu.x + 120, menu.y + 72});
+    check(f.ui.menu() == "milestones", "open milestone track from mine menu");
+    f.paint("milestones");
+    const auto box = panel(730, 570);
+    f.click({box.x + 80, box.y + 160});
+    f.paint("prestige-milestones");
+    f.click({box.x + box.w - 140, box.y + 70});
+    check(f.action("save") && f.game.statistic("points_earned") == 14,
+          "claim all tracks and save");
+    f.click({box.x + box.w - 140, box.y + 70});
+    check(f.game.statistic("points_earned") == 14, "claim button cannot pay twice");
+    f.key(SDLK_ESCAPE);
+    check(f.ui.menu() == "more", "escape returns to mine menu");
+    f.click({menu.x + 455, menu.y + 166});
+    check(f.ui.menu() == "statistics", "statistics stays accessible");
+    f.click({box.x + box.w - 160, box.y + 25});
+    check(f.ui.menu() == "milestones", "statistics links to milestones");
+    f.click({box.x + box.w - 50, box.y + 25});
+    check(f.ui.menu() == "statistics", "done returns to statistics");
+    f.key(SDLK_ESCAPE);
+    check(f.ui.menu() == "more", "statistics keeps its original return page");
+}
+
 void combineCrystals(Fixture& f) {
     f.fresh();
     auto crystals = item("crystal");
@@ -1462,6 +1492,7 @@ int main(int argc, char** argv) {
         enchants(fixture);
         inventory(fixture);
         binAndDaily(fixture);
+        milestones(fixture);
         combineCrystals(fixture);
         filtersAndCurrencies(fixture);
         storage(fixture);

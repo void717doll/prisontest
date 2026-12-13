@@ -14,6 +14,41 @@ void Game::loadDailyRewards() {
     state["daily_rewards"] = std::move(daily);
 }
 
+std::vector<Milestone> Game::milestones() const {
+    std::vector<Milestone> rows;
+    for (const auto& track : data.systems["achievements"]) {
+        const auto stat = track["stat"].asString();
+        const double progress = statistic(stat);
+        for (const auto& tier : track["tiers"]) {
+            const auto key = stat + ":" + tier[0].asString();
+            rows.push_back({key, track["title"].asString(), track["objective"].asString(), progress,
+                            tier[0].asInt(), tier[1].asInt(), state["reward_claims"].get(key, false).asBool()});
+        }
+    }
+    return rows;
+}
+
+Result Game::claimMilestones() {
+    const auto rows = milestones();
+    int points = 0;
+    for (const auto& row : rows)
+        if (row.ready())
+            points += row.points;
+    if (!points)
+        return {false, "No milestones ready."};
+    const auto& balance = state["points"];
+    if (!balance.isNumeric() || !std::isfinite(balance.asDouble()) || balance.asDouble() < 0 ||
+        balance.asDouble() > 9e15 - points)
+        return {false, "Spend some points before claiming these rewards."};
+    state["points"] = balance.asDouble() + points;
+    addStatistic("points_earned", points);
+    for (const auto& row : rows)
+        if (row.ready())
+            state["reward_claims"][row.key] = true;
+    return {true, "Milestones claimed · +" + std::to_string(points) + (points == 1 ? " point" : " points"),
+            "milestones:claimed"};
+}
+
 Json Game::dailyReward(std::time_t now) const {
     const auto day = static_cast<::Json::Int64>(std::max<std::time_t>(0, now) / 86400);
     const auto& saved = state["daily_rewards"];

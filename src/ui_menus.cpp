@@ -106,6 +106,7 @@ void UI::Impl::pause() {
 
 void UI::Impl::statistics() {
     Rect box = panel("Statistics", 730, 570);
+    pageButton({box.x + box.w - 230, box.y + 10, 134, 32}, "Milestones", "milestones");
     const float x = box.x + 22, width = box.w - 44;
     label(x, box.y + 60,
           statisticsCategory == "Records" ? "Personal records for this world" : "Totals for this world", 14);
@@ -711,42 +712,110 @@ void UI::Impl::storage() {
 }
 
 void UI::Impl::more() {
-    Rect box = panel("More", 600, 570);
-    const std::pair<const char*, const char*> entries[] = {{"Pets", "pets"},
-                                                           {"Player Vault", "vault"},
-                                                           {"Point Shop", "pointshop"},
-                                                           {"Autominer", "automine"},
-                                                           {"Robots", "robots"},
-                                                           {"Filter", "filter"},
-                                                           {"Bin", "bin"},
-                                                           {"Boosts", "boosts"},
-                                                           {"Statistics", "statistics"},
-                                                           {"Rewards", "rewards"},
-                                                           {"Combine Multipliers", "combinemulti"},
-                                                           {"Settings", "settings"},
-                                                           {"Mines", "mines"},
-                                                           {"Quarry Styles", "quarry"},
-                                                           {"Mine Upgrades", "mine_upgrades"},
-                                                           {"Bosses", "bosses"},
-                                                           {"Contracts", "contracts"},
-                                                           {"Expeditions", "expeditions"},
-                                                           {"Challenge Shaft", "shaft"}};
-    float width = (box.w - 60) * 0.5f;
-    Rect list{box.x + 24, box.y + 66, box.w - 48, box.h - 210};
-    beginScroll(list);
-    const int count = int(sizeof(entries) / sizeof(entries[0]));
-    for (int i = 0; i < count; ++i)
-        pageButton({box.x + 24 + (i % 2) * (width + 12), list.y - scroll + (i / 2) * 46, width, 38},
-                   entries[i].first, entries[i].second);
-    endScroll(list.y - scroll + ((count + 1) / 2) * 46);
+    Rect box = panel("Mine menu", 600, 570);
+    const float x = box.x + 24, width = (box.w - 60) * .5f, column = (box.w - 36) / 3;
+    int ready = 0;
+    for (const auto& row : game.milestones())
+        ready += row.ready();
+    pageButton({x, box.y + 54, width, 42},
+               ready ? "Milestones · " + std::to_string(ready) + " ready" : "Milestones", "milestones");
+    draw.image({x + 9, box.y + 61, 28, 28}, "ui/milestone.png");
+    pageButton({x + width + 12, box.y + 54, width, 42}, "Daily rewards", "rewards");
+
+    const char* headings[] = {"Quarry", "Equipment", "World"};
+    const std::pair<const char*, const char*> entries[][6] = {
+        {{"Mines", "mines"}, {"Mine upgrades", "mine_upgrades"}, {"Quarry styles", "quarry"},
+         {"Contracts", "contracts"}, {"Challenge shaft", "shaft"}, {"Bosses", "bosses"}},
+        {{"Pickaxe", "pick"}, {"Boosts", "boosts"}, {"Combine multipliers", "combinemulti"},
+         {"Autominer", "automine"}, {"Robots", "robots"}, {"Pets", "pets"}},
+        {{"Statistics", "statistics"}, {"Point shop", "pointshop"}, {"Expeditions", "expeditions"},
+         {"Player vault", "vault"}, {"Filter", "filter"}, {"Bin", "bin"}}};
+    const float step = (box.h - 286) / 6;
+    for (int i = 0; i < 3; ++i) {
+        const float left = x + i * column;
+        label(left, box.y + 115, headings[i], 17);
+        draw.rect({left, box.y + 140, column - 12, 1}, outline);
+        float y = box.y + 145;
+        for (const auto& entry : entries[i]) {
+            Rect link{left, y, column - 12, step};
+            if (link.contains(mouseX, mouseY))
+                draw.rect(link, dim(background, 1.55f));
+            label(left + 4, y + (step - 17) / 2, entry.first, 15);
+            region(link, [this, destination = entry.second] { setPage(destination); });
+            y += step;
+        }
+    }
     button({box.x + 24, box.y + box.h - 124, width, 38}, "Rank Up",
            [this] { action("progression", "rankup"); });
     button({box.x + 36 + width, box.y + box.h - 124, width, 38}, "Rank Up Max",
            [this] { action("progression", "rankupmax"); });
     button({box.x + 24, box.y + box.h - 76, width, 38}, "Prestige",
            [this] { action("progression", "prestige"); });
-    if (game.state.get("devmode", false).asBool())
-        pageButton({box.x + 36 + width, box.y + box.h - 76, width, 38}, "Devmode", "test");
+    const bool dev = game.state.get("devmode", false).asBool();
+    const float right = x + width + 12, small = (width - (dev ? 16 : 8)) / (dev ? 3 : 2);
+    pageButton({right, box.y + box.h - 76, small, 38}, "Settings", "settings");
+    pageButton({right + small + 8, box.y + box.h - 76, small, 38}, "Help", "help");
+    if (dev)
+        pageButton({right + 2 * (small + 8), box.y + box.h - 76, small, 38}, "Devmode", "test");
+}
+
+void UI::Impl::milestones() {
+    Rect box = panel("Milestones", 730, 570);
+    const float x = box.x + 22, top = box.y + 108;
+    const auto rows = game.milestones();
+    int claimed = 0, points = 0;
+    for (const auto& row : rows) {
+        claimed += row.claimed;
+        if (row.ready())
+            points += row.points;
+    }
+    draw.image({x, box.y + 53, 36, 36}, "ui/milestone.png");
+    label(x + 48, box.y + 62, std::to_string(claimed) + " of " + std::to_string(rows.size()) +
+          " claimed in this world", 15);
+    button({box.x + box.w - 230, box.y + 52, 208, 38},
+           points ? "Claim all · +" + std::to_string(points) + (points == 1 ? " point" : " points")
+                  : "Nothing to claim",
+           [this] { apply(game.claimMilestones()); }, points > 0);
+
+    float y = top;
+    for (const auto& track : game.data.systems["achievements"]) {
+        const auto name = track["title"].asString();
+        const bool ready = std::any_of(rows.begin(), rows.end(), [&](const Milestone& row) {
+            return row.title == name && row.ready();
+        });
+        Rect tab{x, y, 152, 32};
+        button(tab, name + (ready ? "  +" : ""), [this, name] {
+            milestoneTrack = name;
+            scroll = 0;
+        });
+        if (milestoneTrack == name)
+            draw.border(tab, foreground, 2);
+        y += 38;
+    }
+    Rect list{x + 174, top + 35, box.w - 218, box.h - 169};
+    beginScroll(list);
+    y = list.y - scroll;
+    for (const auto& row : rows) {
+        if (row.title != milestoneTrack)
+            continue;
+        label(list.x, y + 6, blockCount(row.target), 16);
+        label(list.x + 145, y + 6, "+" + std::to_string(row.points) +
+              (row.points == 1 ? " point" : " points"), 15);
+        const std::string status = row.claimed ? "Claimed" : row.ready() ? "Ready" :
+                                   blockCount(row.target - row.progress) + " left";
+        label(list.x + list.w - draw.textWidth(status, 14) - 12, y + 7, status, 14);
+        Rect bar{list.x, y + 32, list.w - 12, 4};
+        draw.rect(bar, dim(outline, .45f));
+        bar.w *= std::min(1., row.progress / row.target);
+        draw.rect(bar, row.ready() ? Color{1, .77f, .26f, 1} : foreground);
+        y += 49;
+    }
+    endScroll(y);
+    for (const auto& row : rows)
+        if (row.title == milestoneTrack) {
+            label(list.x, top + 6, row.objective + " · " + blockCount(row.progress), 17);
+            break;
+        }
 }
 
 void UI::Impl::mines() {
@@ -1723,7 +1792,9 @@ void UI::Impl::information() {
         y = paragraph(list.x, y, list.w,
                       "Claim on consecutive days to grow your reward. Missing a day resets the streak. "
                       "The bonus caps at day 30; your streak keeps counting.", 14) + 20;
-        label(list.x, y, "Mining Milestones", 18);
+        pageButton({list.x, y, 230, 34}, "Milestone rewards", "milestones");
+        y += 52;
+        label(list.x, y, "Automatic mining bonuses", 18);
         y += 30;
         for (const auto& milestone : game.data.systems["reward_milestones"]) {
             bool achieved = game.state.get("blocks_mined", 0).asDouble() >= milestone["blocks"].asDouble();

@@ -10,6 +10,13 @@ struct TimedMultiplier {
     double amount = 1, remaining = 0, duration = 0;
 };
 enum class StatisticFormat { Count, Time, Currency };
+struct Milestone {
+    std::string key, title, objective;
+    double progress;
+    int target, points;
+    bool claimed;
+    bool ready() const { return !claimed && progress >= target; }
+};
 struct StatisticDefinition {
     const char* id;
     const char* label;
@@ -114,6 +121,8 @@ class Game {
     std::string contractText(const Json& contract) const;
     void recordProgress(const std::string& kind, int count, const Json& context);
     Json expeditionQuote(int inventoryIndex) const;
+    std::vector<Milestone> milestones() const;
+    Result claimMilestones();
     Json dailyReward(std::time_t now = std::time(nullptr)) const;
     Result claimDailyReward(std::time_t now = std::time(nullptr));
     int vaultPages() const;

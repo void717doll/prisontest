@@ -809,7 +809,23 @@ int run(const Options& options) {
                     velocity = {};
                 }
             }
+            const double played = game.statistic("playtime_seconds");
             game.tick(elapsed);
+            if (std::floor(played) != std::floor(game.statistic("playtime_seconds"))) {
+                int unlocked = 0, ready = 0;
+                std::string title;
+                for (const auto& row : game.milestones()) {
+                    unlocked += row.ready() || row.claimed;
+                    if (row.ready()) {
+                        ++ready;
+                        title = row.title;
+                    }
+                }
+                if (ready && unlocked > game.state.get("_milestones_announced", 0).asInt())
+                    ctx.say((ready == 1 ? title + " milestone ready" : std::to_string(ready) + " milestones ready") +
+                            " · /milestones claim");
+                game.state["_milestones_announced"] = unlocked;
+            }
             mine.applyVirtualMining(game.tickAutominer(elapsed, mine.rewardSample()), mine.generation());
             if (!mine.resetting()) {
                 bombs.tick(mine, game, dt);

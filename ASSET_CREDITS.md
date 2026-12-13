@@ -1,5 +1,7 @@
 # asset credits
 
+`ui/milestone.png` is a crystal medal generated with OpenAI ImageGen for the milestone menu.
+
 the mining cracks and quarry surroundings are original prisontest
 pixel art drawn from the included source patterns:
 

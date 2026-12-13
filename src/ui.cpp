@@ -48,7 +48,12 @@ void UI::Impl::settingsChanged() {
 }
 
 void UI::Impl::setPage(const std::string& name) {
-    if ((name == "statistics" || name == "stats" || name == "records") && page != "statistics") {
+    if (name == "milestones" && page != name) {
+        milestoneReturn = page == "more" || page == "statistics" || page == "rewards" ? page : "";
+        milestoneTrack = game.data.systems["achievements"][0]["title"].asString();
+    }
+    if ((name == "statistics" || name == "stats" || name == "records") && page != "statistics" &&
+        page != "milestones") {
         statisticsReturn = page == "pause" || page == "more" ? page : "";
         statisticsCategory = "General";
     }
@@ -180,6 +185,8 @@ void UI::Impl::apply(const Result& result) {
     } else if (result.menu == "boss_spawn") {
         action("boss_spawn");
         setPage("");
+    } else if (result.menu == "milestones:claimed") {
+        action("save");
     } else if (result.menu == "daily:claimed") {
         action("save");
         setPage("rewards");
@@ -331,7 +338,9 @@ Rect UI::Impl::panel(const std::string& title, float width, float height) {
     draw.border(box, outline);
     label(box.x + 18, box.y + 17, title, 19);
     button({box.x + box.w - 84, box.y + 10, 70, 32}, "Done", [this] {
-        if (page == "statistics")
+        if (page == "milestones")
+            setPage(milestoneReturn);
+        else if (page == "statistics")
             setPage(statisticsReturn);
         else if (page == "itemviewer" || page == "theme")
             setPage("settings");
@@ -458,6 +467,8 @@ void UI::Impl::paint() {
         robots();
     else if (page == "inventory" || page == "vault" || page.rfind("pouch:", 0) == 0)
         storage();
+    else if (page == "milestones")
+        milestones();
     else if (page == "more")
         more();
     else if (page == "mines")

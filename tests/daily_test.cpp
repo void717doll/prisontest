@@ -40,6 +40,41 @@ void claims(const prison::Data& data) {
           "command claims use the same duplicate protection");
 }
 
+void milestones(const prison::Data& data) {
+    prison::Game game(data);
+    check(game.command("/milestones").menu == "milestones" && !game.command("/milestones bad").ok,
+          "open milestones and reject unknown actions");
+    auto legacy = game.snapshot();
+    legacy["blocks_mined"] = 9999;
+    legacy["reward_claims"]["1000"] = true;
+    game.loadSnapshot(legacy);
+    check(game.claimMilestones().ok && game.state["points"] == 1.0,
+          "automatic mining claims do not consume bonus points");
+    for (int count : {10000, 50000, 100000, 200000}) {
+        game.state["blocks_mined"] = count;
+        check(game.command("/milestones claim").ok && !game.claimMilestones().ok,
+              "each mining threshold pays once");
+    }
+    check(game.statistic("points_earned") == 34, "all mining bonuses through 200k");
+    game.state["total_prestige"] = 1;
+    check(game.claimMilestones().ok && game.state["points"] == 39.0, "first lifetime prestige");
+    game.state["total_prestige"] = 10;
+    game.addStatistic("pets_hatched", 5);
+    check(game.claimMilestones().ok && game.statistic("points_earned") == 71,
+          "claim skipped tiers across prestige and hatchery together");
+    const auto saved = game.snapshot();
+    game.loadSnapshot(saved);
+    check(!game.claimMilestones().ok && game.state["points"] == 71.0 &&
+              game.state["reward_claims"]["1000"].asBool(), "claims survive reload");
+    game.addStatistic("bosses_defeated");
+    game.state["points"] = 9e15;
+    check(!game.claimMilestones().ok, "full wallet keeps a reward pending");
+    game.state["points"] = 0;
+    check(game.claimMilestones().ok && game.state["points"] == 3.0, "retry after spending points");
+    game.newWorld();
+    check(!game.claimMilestones().ok, "no progress in a fresh world");
+}
+
 void scaling(const prison::Data& data) {
     prison::Game game(data);
     for (int i = 0; i < 35; ++i)
@@ -107,6 +142,7 @@ int main(int argc, char** argv) {
         prison::Data data;
         data.load(argc > 1 ? argv[1] : PRISON_SOURCE_DIR);
         claims(data);
+        milestones(data);
         scaling(data);
         storage(data);
         std::cout << "daily rewards, streaks and persistence checks passed\n";

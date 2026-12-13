@@ -57,6 +57,17 @@
           "keywords": ["rampage", "streak", "mining", "money", "tokens", "experience", "bonus", "boss bar"]
         },
         {
+          "id": "milestones",
+          "title": "Milestone rewards",
+          "body": [
+            "Mine stone for money and ore for tokens. Spend money on ranks and tokens on pickaxe enchants. Reach rank Z to prestige and start the climb again.",
+            "Open More from your inventory, then choose Milestones. Each track shows what counts, how far you have to go and how many points you can earn.",
+            "Claim all collects every ready tier across all tracks. Spend points in the Point Shop or on mine upgrades. Your progress stays with this world through prestige and rebirth.",
+            "Automatic mining bonuses and daily rewards are separate. Try a contract, hatch a pet or defeat a boss while you work toward the next mining goal."
+          ],
+          "keywords": ["achievements", "milestones", "points", "claim", "prestige"]
+        },
+        {
           "id": "statistics",
           "title": "World statistics",
           "body": [
@@ -388,7 +399,7 @@
             "Use multiplier items to activate them. /boosts shows your equipment bonuses and active effects; matching multipliers extend their duration.",
             "active sell, token and EXP multipliers have blue countdown bars matching their notes. the scoreboard's Multi timer and amount use the same blue, with white brackets. temporary enchant effects use countdown bars too; /boosts lists the full bonuses.",
             "/endmulti returns your active sell multiplier as an item. /combinemulti combines matching sell multipliers into a stronger one.",
-            "/rewards lists daily rewards and mining milestones. Mining income appears in a one-minute chat summary."
+            "/milestones shows extra points you can claim. /rewards lists daily rewards and automatic mining bonuses. Mining income appears in a one-minute chat summary."
           ],
           "keywords": [
             "boost",
@@ -698,6 +709,12 @@
       "category": "Ranks & Prestige",
       "description": "view or claim the daily reward and streak for this world.",
       "usage": "/daily [claim]"
+    },
+    {
+      "command": "milestones",
+      "category": "Ranks & Prestige",
+      "description": "view achievements or collect all earned points.",
+      "usage": "/milestones [claim]"
     },
     {
       "command": "rewards",

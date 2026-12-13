@@ -223,6 +223,21 @@
       "Toucan"
     ]
   },
+  "achievements": [
+    {"stat": "blocks_mined", "title": "Mining", "objective": "Blocks mined", "tiers": [
+      [1000, 1], [10000, 3], [50000, 5], [100000, 10], [200000, 15],
+      [500000, 25], [1000000, 50], [2000000, 75], [5000000, 125], [10000000, 200]
+    ]},
+    {"stat": "prestiges", "title": "Prestige", "objective": "Total prestiges", "tiers": [
+      [1, 5], [5, 10], [10, 15], [25, 25], [50, 40], [100, 75], [250, 100], [500, 150], [1000, 250]
+    ]},
+    {"stat": "contracts_completed", "title": "Contractor", "objective": "Contracts finished", "tiers": [[1, 2], [10, 8], [50, 25]]},
+    {"stat": "pets_hatched", "title": "Hatchery", "objective": "Pets hatched", "tiers": [[1, 2], [5, 5], [25, 15]]},
+    {"stat": "crystals_identified", "title": "Gem cutter", "objective": "Crystals identified", "tiers": [[1, 1], [10, 5], [50, 15]]},
+    {"stat": "parts_identified", "title": "Mechanic", "objective": "Parts identified", "tiers": [[1, 1], [10, 5], [50, 15]]},
+    {"stat": "shaft_floors_completed", "title": "Descent", "objective": "Shaft floors cleared", "tiers": [[1, 2], [10, 8], [50, 25]]},
+    {"stat": "bosses_defeated", "title": "Titan hunter", "objective": "Bosses defeated", "tiers": [[1, 3], [5, 10], [25, 30]]}
+  ],
   "reward_milestones": [
     {
       "blocks": 50,

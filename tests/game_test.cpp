@@ -322,6 +322,10 @@ void nativeContent(prison::Data data) {
 
 void progressionBalance(const prison::Data& data) {
     prison::Game game(data);
+    check(game.enchantCost("partfinder") == 5070 && game.enchantCost("crystalfinder") == 304,
+          "finder starting prices");
+    check(game.enchantCost("partfinder", 10) < 500000 && game.enchantCost("crystalfinder", 10) < 15000,
+          "early finder bundles fit mining bonuses");
     const auto density = game.mineUpgradeQuote("ore_density");
     check(density["money"] == 5e10 && density["points"] == 10 && density["rebirth"] == 0,
           "midgame density starts at 50b and ten points before rebirth");
