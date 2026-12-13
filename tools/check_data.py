@@ -110,16 +110,17 @@ def check(root):
         enchants["defs"].setdefault(key, {}).update(definition)
     enchants["order"].extend(economy["order"])
     enchants["effects"].update(economy["effects"])
-    require(enchants["defs"]["ruby_greed"]["currency"] == "tokens" and
-            enchants["defs"]["sapphire_greed"]["currency"] == "rubies", "economy: currency unlock cycle")
+    require(enchants["defs"]["sapphire_greed"]["currency"] == "tokens" and
+            enchants["defs"]["ruby_greed"]["currency"] == "sapphires", "economy: currency unlock cycle")
     for key in ("ruby_greed", "sapphire_greed", "fuel_finder", "jackpot"):
         effect = economy["effects"][key]
         require(numeric(effect["chance_per_level"], 0) and 0 < effect["chance_cap"] <= 1,
                 f"{key}: invalid drop chance")
-    for key, ceiling in (("ruby_greed", .025), ("sapphire_greed", .005), ("fuel_finder", .002)):
+    for key, ceiling in (("ruby_greed", .005), ("sapphire_greed", .025), ("fuel_finder", .002)):
         effect = economy["effects"][key]
-        require(effect["chance_cap"] <= ceiling and
-                effect["chance_per_level"] * economy["defs"][key]["max"] <= ceiling,
+        base = effect.get("chance_base", 0)
+        require(numeric(base) and base <= effect["chance_cap"] <= ceiling and
+                base + effect["chance_per_level"] * economy["defs"][key]["max"] <= ceiling + 1e-12,
                 f"{key}: premium drops exceed the intended rarity")
     for key in ("ruby_greed", "sapphire_greed"):
         require(type(economy["effects"][key]["amount"]) is int and
@@ -276,8 +277,7 @@ def check(root):
     shaft = systems["shaft"]
     require(type(shaft["required_prestige"]) is int and shaft["required_prestige"] >= 1,
             "shaft: invalid unlock")
-    require(type(shaft["base_blocks"]) is int and type(shaft["max_blocks"]) is int and
-            1 <= shaft["base_blocks"] <= shaft["max_blocks"] <= 2000 and
+    require(type(shaft["base_blocks"]) is int and 1 <= shaft["base_blocks"] <= 2000 and
             type(shaft["blocks_per_band"]) is int and 1 <= shaft["blocks_per_band"] <= 200,
             "shaft: invalid block target")
     require(type(shaft["clear_points"]) is int and 1 <= shaft["clear_points"] <= 5 and
@@ -313,6 +313,14 @@ def check(root):
             require(type(target) is int and previous_target < target <= 2_000_000_000 and
                     type(points) is int and 1 <= points <= 10000, "achievements: invalid tier")
             previous_target = target
+
+    bonuses = systems["reward_milestones"]
+    require(bool(bonuses), "mining bonuses: missing payouts")
+    previous_target = 0
+    for row in bonuses:
+        require(type(row["blocks"]) is int and row["blocks"] > previous_target and
+                row["tokens"] > 0 and row.get("money", 0) >= 0, "mining bonuses: invalid target or payout")
+        previous_target = row["blocks"]
 
     milestones = systems["daily_rewards"]["milestones"]
     require([row["prestige"] for row in milestones] == [0, 1, 5, 10, 25, 50, 100],

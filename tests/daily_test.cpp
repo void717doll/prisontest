@@ -73,6 +73,13 @@ void milestones(const prison::Data& data) {
     check(game.claimMilestones().ok && game.state["points"] == 3.0, "retry after spending points");
     game.newWorld();
     check(!game.claimMilestones().ok, "no progress in a fresh world");
+    game.state["blocks_mined"] = 40000000;
+    check(game.claimMilestones().ok && game.state["reward_claims"]["blocks_mined:40000000"] == true,
+          "milestones extend through skipped doublings");
+    game.loadSnapshot(game.snapshot());
+    check(!game.claimMilestones().ok, "extended milestones cannot pay twice");
+    game.state["blocks_mined"] = 80000000;
+    check(game.claimMilestones().ok, "the next doubling remains available");
 }
 
 void scaling(const prison::Data& data) {

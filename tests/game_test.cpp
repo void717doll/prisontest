@@ -86,6 +86,9 @@ void rampage(const prison::Data& data) {
     check(game.state["_rampage_blocks"].asDouble() == 2500000, "rampage cannot bank blocks above the bonus cap");
     const auto captured = game.captureRewardContext();
     game.tick(29);
+    game.tick(120, true);
+    check(game.state["_rampage_remaining"].asDouble() == 1 && game.rampageBonus() == 100,
+          "pausing preserves the exact rampage countdown and bonus");
     for (const char* source : {"explosive", "jackhammer", "veinminer", "drill", "manual"})
         game.mineBlock("tier_a_smooth", false, false, source, captured);
     check(game.state["_rampage_blocks"].asDouble() == 2500000 && game.state["_rampage_remaining"].asDouble() == 1,
@@ -364,6 +367,88 @@ void autoProgression(const prison::Data& data) {
           "old and invalid settings cannot enable spending");
 }
 
+void continuingChallenges(const prison::Data& data) {
+    prison::Game game(data);
+    const auto early = game.shaftFloor(256);
+    const auto deep = game.shaftFloor(4096);
+    check(early["goal"].asInt() > 2000 && deep["goal"].asInt() > early["goal"].asInt() &&
+              deep["dig_scale"].asDouble() > early["dig_scale"].asDouble() &&
+              deep["points"].asInt() > early["points"].asInt(), "shaft keeps scaling beyond old caps");
+    game.state["total_prestige"] = 1;
+    game.state["shaft"]["best_depth"] = 3000000000LL;
+    prison::Json args;
+    args["mine"]["seed"] = 1;
+    check(game.shaftAction("start", args).ok, "shaft passes the old depth limit");
+    const auto floor = game.state["shaft"]["floor"];
+    game.recordShaftMining(5000);
+    game.loadSnapshot(game.snapshot());
+    check(game.state["shaft"]["floor"] == floor && game.state["shaft"]["progress"].asInt() == 5000,
+          "a deep floor preserves its difficulty, payout and progress");
+    check(game.recordShaftMining(5000) && !game.recordShaftMining(1) && game.shaftAction("next").ok,
+          "a deep floor pays exactly once and permits descent");
+    check(game.shaftAction("leave").ok, "return to the original mine");
+
+    game.state["rebirth"] = 10;
+    const auto old = game.contractChoices()[0];
+    game.state["rebirth"] = 11;
+    const auto later = game.contractChoices()[0];
+    check(later["goal"].asInt() > old["goal"].asInt() && later["points"].asInt() > old["points"].asInt(),
+          "rebirth ten no longer caps contract terms");
+    game.state["progression"]["contracts_completed"] = 15;
+    game.state["progression"]["contract_serial"] = 3000000000LL;
+    const auto offer = game.contractChoices()[0];
+    check(offer["goal"].asInt() > later["goal"].asInt() && game.progressionAction("contract_accept", offer).ok,
+          "contract completions also raise the next offer");
+    game.recordMining(10, 0, game.captureRewardContext());
+    game.loadSnapshot(game.snapshot());
+    const auto contract = game.state["progression"]["contract"];
+    check(contract["progress"].asInt() == 10 && contract["goal"] == offer["goal"] &&
+              contract["serial"].asInt64() == 3000000001LL, "accepted contract survives reload");
+    auto pet = equipped("pet", "sell", .1);
+    pet["pet_type"] = "Rabbit";
+    pet["level"] = 1;
+    game.state["inventory_slots"][1] = pet;
+    const auto base = game.expeditionQuote(1);
+    game.addStatistic("expeditions_completed", 5);
+    const auto trip = game.expeditionQuote(1);
+    check(trip["goal"].asInt() > base["goal"].asInt() && trip["points"].asInt() == 2 * base["points"].asInt() &&
+              game.progressionAction("expedition_start", trip).ok, "expeditions grow after five returns");
+    game.loadSnapshot(game.snapshot());
+    check(game.state["progression"]["expeditions"][0]["points"] == trip["points"],
+          "scaled expedition points survive reload");
+}
+
+void miningRush(const prison::Data& data) {
+    prison::Game game(data);
+    const auto base = game.mineBlock("tier_a_smooth", false);
+    for (int kind = 1; kind <= 3; ++kind) {
+        game.state["_rush_blocks"] = prison::RushBlocks - 1;
+        game.mineBlock("tier_a_smooth", false, false);
+        check(game.state.get("_rush_remaining", 0).asDouble() == 0, "only direct mining starts a rush");
+        game.mineBlock("tier_a_smooth", false);
+        game.tick(90, true);
+        check(game.state["_rush_kind"].asInt() == kind && game.state["_rush_remaining"].asInt() == 45,
+              "rush rotates and waits while paused");
+        const auto boosted = game.mineBlock("tier_a_smooth", false);
+        near(boosted.money, base.money * (kind == 1 ? 2 : 1), "money rush");
+        near(boosted.xp, base.xp * (kind == 3 ? 2 : 1), "experience rush");
+        const auto random = game.random;
+        const auto ore = game.mineBlock("tier_a_ore", false);
+        game.tick(45);
+        game.random = random;
+        const auto plain = game.mineBlock("tier_a_ore", false);
+        near(ore.tokens, plain.tokens * (kind == 2 ? 3 : 1), "token rush");
+    }
+    game.newWorld();
+    game.state["blocks_mined"] = 1249999;
+    game.mineBlock("tier_a_smooth", false);
+    check(game.state["reward_claims"]["1250000"] == true, "automatic bonuses continue beyond one million");
+    const auto tokens = game.state["tokens"];
+    game.loadSnapshot(game.snapshot());
+    game.mineBlock("tier_a_smooth", false);
+    check(game.state["tokens"] == tokens, "automatic bonuses cannot repeat on load");
+}
+
 void progressionBalance(const prison::Data& data) {
     prison::Game game(data);
     check(game.enchantCost("partfinder") == 6337 && game.enchantCost("crystalfinder") == 380,
@@ -498,21 +583,27 @@ void retiredContent(const prison::Data& data) {
 
 void nativeEconomy(prison::Data data) {
     prison::Game game(data);
+    check(game.enchantCurrency("sapphire_greed") == "tokens" && game.enchantCost("sapphire_greed") == 25000,
+          "first sapphires are accessible with tokens");
+    check(game.enchantCurrency("ruby_greed") == "sapphires" &&
+              game.enchantCost("ruby_greed") == 3 * data.enchants["effects"]["sapphire_greed"]["amount"].asDouble(),
+          "three starting sapphire drops unlock ruby mining");
+    check(data.enchants["effects"]["sapphire_greed"]["chance_base"].asDouble() >
+              data.enchants["effects"]["ruby_greed"]["chance_base"].asDouble(),
+          "sapphires arrive more often than rubies");
+    for (const char* id : {"drill", "fuel_finder", "timefinder", "jackhammer"})
+        check(game.enchantCurrency(id) == "sapphires" && game.enchantCost(id) <= 1000000,
+              "one starting sapphire drop covers an early upgrade");
     for (double progress : {0.0, .1, .5, .99}) {
-        double tokenPrice = 0;
         for (const auto& id : data.enchants["order"]) {
             const auto key = id.asString();
-            const int maximum = data.enchants["defs"][key]["max"].asInt();
-            if (maximum <= 0)
-                continue;
-            game.state["enchants"][key] = int(maximum * progress);
             if (game.enchantCurrency(key) == "tokens")
-                tokenPrice = std::max(tokenPrice, game.enchantCost(key));
+                continue;
+            game.state["enchants"][key] = int(data.enchants["defs"][key]["max"].asInt() * progress);
+            const double cost = game.enchantCost(key);
+            check(cost > 0 && cost <= 3e9 && game.enchantCost(key, 2) >= cost,
+                  "gem prices remain attainable and increase with level");
         }
-        for (const auto& id : data.enchants["order"])
-            if (game.enchantCurrency(id.asString()) != "tokens")
-                check(game.enchantCost(id.asString()) > tokenPrice,
-                      "gem levels cost more than token levels at comparable progress");
     }
     game.newWorld();
     auto oldSettings = game.snapshot();
@@ -527,18 +618,18 @@ void nativeEconomy(prison::Data data) {
     check(game.state["message_settings"]["visual_enchants"] == false, "visual off survives reload");
     game.state["pick_level"] = 5000;
     game.state["tokens"] = 1e20;
-    check(!game.buyEnchant("drill").ok, "tokens cannot buy a ruby enchant");
-    game.state["rubies"] = game.enchantCost("drill", 2);
+    check(!game.buyEnchant("drill").ok, "tokens cannot buy a sapphire enchant");
+    game.state["sapphires"] = game.enchantCost("drill", 2);
     const auto tokens = game.state["tokens"];
     check(game.buyEnchant("drill", 0).ok && game.enchantLevel("drill") == 2,
-          "ruby buy-max uses the ruby wallet");
-    near(game.state["rubies"].asDouble(), 0, "ruby buy-max spends exact balance");
-    check(game.state["tokens"] == tokens, "ruby purchase never spends tokens");
-    game.state["sapphires"] = game.enchantCost("jackpot");
-    check(game.buyEnchant("jackpot").ok && game.state["sapphires"].asDouble() == 0,
-          "sapphire purchase charges sapphire wallet");
+          "sapphire buy-max uses the sapphire wallet");
+    near(game.state["sapphires"].asDouble(), 0, "sapphire buy-max spends exact balance");
+    check(game.state["tokens"] == tokens, "sapphire purchase never spends tokens");
+    game.state["rubies"] = game.enchantCost("jackpot");
+    check(game.buyEnchant("jackpot").ok && game.state["rubies"].asDouble() == 0,
+          "ruby purchase charges ruby wallet");
     game.state["pick_level"] = 39;
-    game.state["rubies"] = 1000;
+    game.state["sapphires"] = game.enchantCost("drill", 1);
     check(!game.buyEnchant("drill").ok, "gem funding cannot bypass pick level");
 
     game.newWorld();
@@ -556,6 +647,10 @@ void nativeEconomy(prison::Data data) {
         game.mineBlock("tier_a_smooth", false, false, source, context);
     check(game.state["rubies"].asDouble() == 1000000 && game.state["sapphires"].asDouble() == 1000000,
           "proc blocks cannot mint gems");
+    game.state["total_prestige"] = 3;
+    game.mineBlock("tier_a_smooth", false);
+    check(game.state["rubies"].asDouble() == 4000000 && game.state["sapphires"].asDouble() == 4000000,
+          "prestige three earns three times the base drop");
 
     game.newWorld();
     auto robot = game.makeRobot("sell");
@@ -578,8 +673,8 @@ void nativeEconomy(prison::Data data) {
     robot["fuel"] = 250;
     game.state["robot_slots"][0] = robot;
     const auto upgrade = game.robotUpgradeQuote(0, 2);
-    near(upgrade["rubies"].asDouble(), 18125000000.0, "robot quote scales both crossed level prices");
-    near(upgrade["sapphires"].asDouble(), 1250000000.0, "robot quote includes the first sapphire level");
+    near(upgrade["rubies"].asDouble(), 2900000.0, "robot quote scales both crossed level prices");
+    near(upgrade["sapphires"].asDouble(), 200000.0, "robot quote includes the first sapphire level");
     game.state["rubies"] = upgrade["rubies"];
     game.state["sapphires"] = upgrade["sapphires"].asDouble() - 1;
     const auto beforeUpgrade = game.snapshot();
@@ -698,6 +793,8 @@ int main(int argc, char** argv) {
         data.load(argc > 1 ? argv[1] : "..");
         nativeContent(data);
         autoProgression(data);
+        continuingChallenges(data);
+        miningRush(data);
         progressionBalance(data);
         retiredContent(data);
         nativeEconomy(data);

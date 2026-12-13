@@ -1,15 +1,6 @@
 #include "prison/game.hpp"
 
 namespace prison {
-namespace {
-constexpr int depthLimit = 1000000000;
-int counter(const Json& value, int maximum = depthLimit) {
-    return value.isNumeric() && std::isfinite(value.asDouble())
-               ? int(std::clamp(value.asDouble(), 0.0, double(maximum)))
-               : 0;
-}
-} // namespace
-
 bool Game::inShaft() const {
     return state["shaft"].isObject() && state["shaft"].get("active", false) == true;
 }
@@ -27,43 +18,37 @@ const Json& Game::shaftCondition() const {
     return empty;
 }
 
-Json Game::shaftFloor(int depth) const {
+Json Game::shaftFloor(::Json::Int64 depth) const {
     const auto& config = data.systems["shaft"];
-    depth = std::clamp(depth, 1, depthLimit);
+    depth = std::clamp<::Json::Int64>(depth, 1, MaxProgress);
     const int band = int(std::floor(std::log2(double(depth))));
     const auto& conditions = config["conditions"];
-    const auto& condition = conditions[(depth - 1) % int(conditions.size())];
+    const auto& condition = conditions[unsigned((depth - 1) % conditions.size())];
     Json places(::Json::arrayValue);
     for (const auto& region : data.systems["regions"])
         if (region["rebirth"].asDouble() <= state["rebirth"].asDouble())
             places.append(region);
-    const auto& place = places[((depth - 1) / int(conditions.size())) % int(places.size())];
-    const auto& low = data.mine["mine_min"];
-    const auto& high = data.mine["mine_max"];
-    const int volume = (high["x"].asInt() - low["x"].asInt() + 1) *
-                       (high["z"].asInt() - low["z"].asInt() + 1) * (high["y"].asInt() - low["y"].asInt());
+    const auto& place = places[unsigned((depth - 1) / conditions.size() % places.size())];
     Json floor;
     floor["depth"] = depth;
     floor["condition"] = condition["id"];
     floor["region"] = place["id"];
     floor["region_label"] = place["label"];
-    floor["goal"] =
-        std::max(1, std::min({config["base_blocks"].asInt() + band * config["blocks_per_band"].asInt(),
-                              config["max_blocks"].asInt(), volume / 2}));
-    floor["dig_scale"] = condition["dig_scale"].asDouble() * std::min(2.0, 1 + band * .10);
+    floor["goal"] = config["base_blocks"].asInt() + band * config["blocks_per_band"].asInt();
+    floor["dig_scale"] = condition["dig_scale"].asDouble() * (1 + band * .10);
     const int rewardScale = depth % config["milestone_interval"].asInt() == 0 ? 2 : 1;
-    floor["points"] = config["clear_points"].asInt() * rewardScale;
+    floor["points"] = (config["clear_points"].asInt() + band) * rewardScale;
     return floor;
 }
 
 void Game::loadShaft() {
     Json old = state["shaft"].isObject() ? state["shaft"] : Json(::Json::objectValue);
     Json value;
-    value["best_depth"] = counter(old["best_depth"]);
-    value["floors_cleared"] = counter(old["floors_cleared"]);
+    value["best_depth"] = progressCount(old["best_depth"]);
+    value["floors_cleared"] = progressCount(old["floors_cleared"]);
     value["active"] = false;
     if (old.get("active", false) == true && old["floor"].isObject() && old["return_mine"].isObject()) {
-        const int depth = std::max(1, counter(old["floor"]["depth"]));
+        const auto depth = std::max<::Json::Int64>(1, progressCount(old["floor"]["depth"]));
         Json floor = shaftFloor(depth);
         // keep an accepted floor's terms when balance tables change.
         for (const auto& region : data.systems["regions"])
@@ -76,12 +61,12 @@ void Game::loadShaft() {
                 floor["condition"] = condition["id"];
         const auto& toughness = old["floor"]["dig_scale"];
         if (toughness.isNumeric() && std::isfinite(toughness.asDouble()))
-            floor["dig_scale"] = std::clamp(toughness.asDouble(), 1.0, 4.0);
-        floor["goal"] = std::max(1, counter(old["floor"]["goal"], 2000));
-        floor["points"] = counter(old["floor"]["points"], 14) + counter(old["floor"]["materials"], 4);
+            floor["dig_scale"] = std::clamp(toughness.asDouble(), 1.0, std::max(4., floor["dig_scale"].asDouble()));
+        floor["goal"] = std::max<::Json::Int64>(1, progressCount(old["floor"]["goal"], std::max(2000, floor["goal"].asInt())));
+        floor["points"] = progressCount(old["floor"]["points"], std::max(18, floor["points"].asInt())) + progressCount(old["floor"]["materials"], 4);
         value["floor"] = std::move(floor);
         value["active"] = true;
-        value["progress"] = counter(old["progress"], value["floor"]["goal"].asInt());
+        value["progress"] = progressCount(old["progress"], value["floor"]["goal"].asInt());
         value["return_mine"] = old["return_mine"];
         value["return_player"] = old["return_player"].isObject() ? old["return_player"] : Json();
         state["autominer_active"] = false;
@@ -101,11 +86,11 @@ Result Game::shaftAction(const std::string& action, const Json& args) {
             return {false, "Stop automining before entering the shaft."};
         if (!args["mine"].isObject())
             return {false, "Your mine could not be preserved."};
-        if (shaft["best_depth"].asInt() >= depthLimit)
+        if (shaft["best_depth"].asInt64() >= MaxProgress)
             return {false, "Shaft depth limit reached."};
         shaft["return_mine"] = args["mine"];
         shaft["return_player"] = args["player"];
-        shaft["floor"] = shaftFloor(shaft["best_depth"].asInt() + 1);
+        shaft["floor"] = shaftFloor(shaft["best_depth"].asInt64() + 1);
         shaft["progress"] = 0;
         shaft["active"] = true;
         state["_stress"]["active"] = false;
@@ -116,8 +101,8 @@ Result Game::shaftAction(const std::string& action, const Json& args) {
     if (action == "next") {
         if (!shaftComplete())
             return {false, "Finish this floor before descending."};
-        const int depth = shaft["floor"]["depth"].asInt();
-        if (depth >= depthLimit)
+        const auto depth = shaft["floor"]["depth"].asInt64();
+        if (depth >= MaxProgress)
             return {false, "Shaft depth limit reached."};
         shaft["floor"] = shaftFloor(depth + 1);
         shaft["progress"] = 0;
@@ -144,8 +129,8 @@ bool Game::recordShaftMining(int blocks) {
     shaft["progress"] = std::min(floor["goal"].asInt(), shaft["progress"].asInt() + std::min(blocks, 5000));
     if (!shaftComplete())
         return false;
-    shaft["best_depth"] = std::max(shaft["best_depth"].asInt(), floor["depth"].asInt());
-    shaft["floors_cleared"] = std::min(depthLimit, shaft["floors_cleared"].asInt() + 1);
+    shaft["best_depth"] = std::max(shaft["best_depth"].asInt64(), floor["depth"].asInt64());
+    shaft["floors_cleared"] = std::min(MaxProgress, shaft["floors_cleared"].asInt64() + 1);
     const double beforePoints = state["points"].asDouble();
     state["points"] = std::min(9e15, beforePoints + floor["points"].asDouble());
     addStatistic("points_earned", state["points"].asDouble() - beforePoints);

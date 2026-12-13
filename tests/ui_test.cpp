@@ -211,7 +211,7 @@ void enchants(Fixture& f) {
     check(f.ui.menu() == "enchant_detail", "enchant card opens its detail");
     Rect detail = panel(565, 515);
     const float x = detail.x + 24, width = detail.w - 48;
-    const float buttonWidth = (width - 6 * 7) / 7;
+    const float buttonWidth = (width - 5 * 7) / 6;
     f.click({x + 4 * (buttonWidth + 7) + buttonWidth / 2, detail.y + 293});
     double before = f.game.state["tokens"].asDouble();
     double expected = f.game.enchantCost("efficiency", 11);
@@ -219,24 +219,35 @@ void enchants(Fixture& f) {
     check(f.game.state["enchants"]["efficiency"].asInt() == 11, "plus-ten then buy purchases eleven levels");
     check(f.game.state["tokens"].asDouble() == before - expected, "purchase charges the displayed amount");
 
+    f.click({640, detail.y + 398});
+    check(f.game.enchantLevel("efficiency") == 12, "purchase resets the amount to one");
+    f.click({x + width - 65, detail.y + 235});
     f.click({detail.x + detail.w - 50, detail.y + 26});
     check(f.ui.menu() == "enchants", "back returns to the enchant list");
-    f.click({grid.x + 60, grid.y + 168});
-    before = f.game.state["tokens"].asDouble();
-    expected = f.game.enchantCost("efficiency", 11);
+    f.click({grid.x + 280, grid.y + 168});
     f.click({640, detail.y + 398});
-    check(f.game.state["enchants"]["efficiency"].asInt() == 22,
-          "reopening an enchant preserves the selected purchase amount");
-    check(f.game.state["tokens"].asDouble() == before - expected,
-          "repeated purchase uses the current cost for the remembered amount");
-
+    check(f.game.enchantLevel("speed") == 1, "switching enchants drops the previous maximum");
+    f.key(SDLK_ESCAPE);
+    f.click({grid.x + 60, grid.y + 168});
+    f.click({640, detail.y + 235});
+    f.key(SDLK_a, KMOD_CTRL);
+    f.text("0");
+    f.paint();
+    f.click({640, detail.y + 398});
+    check(f.game.enchantLevel("efficiency") == 12, "zero cannot trigger a max purchase");
+    f.click({640, detail.y + 235});
+    f.key(SDLK_a, KMOD_CTRL);
+    f.text("3");
+    f.paint();
+    f.click({640, detail.y + 398});
+    check(f.game.enchantLevel("efficiency") == 15, "typed amount buys exactly the displayed count");
     f.game.state["tokens"] = f.game.enchantCost("efficiency", 7);
     f.paint();
-    f.click({x + 6 * (buttonWidth + 7) + buttonWidth / 2, detail.y + 293});
-    f.click({640, detail.y + 398});
-    check(f.game.state["enchants"]["efficiency"].asInt() == 29, "max selects only affordable levels");
-    check(f.game.state["tokens"].asDouble() == 0, "max purchase cannot overdraw tokens");
+    f.click({x + width - 65, detail.y + 235});
     f.paint("enchant-detail");
+    f.click({640, detail.y + 398});
+    check(f.game.enchantLevel("efficiency") == 22, "max selects only affordable levels");
+    check(f.game.state["tokens"].asDouble() == 0, "max purchase cannot overdraw tokens");
 
     f.open("enchants");
     f.click({grid.x + 60, grid.y + 168});
@@ -259,7 +270,7 @@ void enchants(Fixture& f) {
     check(f.ui.menu() == "enchant_detail", "enchant cards stay available until the last level");
     f.click({640, detail.y + 398});
     check(f.game.state["enchants"]["efficiency"].asInt() == cap && f.game.state["tokens"].asDouble() == 0,
-          "remembered purchase amount is capped to the remaining levels");
+          "last remaining level can be purchased");
     f.open("enchants");
     f.game.state["tokens"] = 1000000000.0;
     f.paint();
@@ -397,9 +408,8 @@ void navigation(Fixture& f) {
     back(panel(690, 560), "more");
     f.click({more.x + 345, more.y + more.h - 57});
     check(f.ui.menu() == "settings", "more opens settings");
-    f.click({640 + 140, panel(690, 555).y + 369});
-    check(f.ui.menu() == "bindings", "more options opens bindings");
-    f.key(SDLK_ESCAPE);
+    f.click({880, panel(690, 555).y + 80});
+    check(f.ui.menu() == "settings", "switching tabs stays inside settings");
     back(panel(690, 555), "more");
     back(more, "pick");
     back(pick, "");
@@ -604,45 +614,65 @@ void storage(Fixture& f) {
 
 void settings(Fixture& f) {
     f.fresh();
+    f.key(SDLK_ESCAPE);
+    check(f.ui.paused(), "escape pauses the rampage timer");
+    const auto pause = panel(370, 400);
+    f.click({640, pause.y + 132});
+    check(f.ui.paused() && f.ui.menu() == "settings", "settings from pause keeps the timer frozen");
+    f.key(SDLK_ESCAPE);
+    f.key(SDLK_ESCAPE);
+    check(!f.ui.paused(), "returning to play resumes rampage");
     f.open("settings");
     Rect box = panel(690, 555);
     const float x = box.x + 22, y = box.y + 62, half = (box.w - 56) / 2;
-    f.click({x + half + 12 + half / 2, y + 355});
-    check(f.game.state["message_settings"]["visual_enchants"] == true && f.ui.menu() == "settings",
-          "one settings toggle enables all mine enchant visuals without a submenu");
-    f.paint("enchant-visuals");
-    f.click({x + half + 12 + half / 2, y + 355});
-    check(f.game.state["message_settings"]["visual_enchants"] == false, "enchant visuals can be disabled");
-    check(f.context.settings["vsync"].asBool(), "vsync is enabled by default");
-    f.click({x + half + 12 + half / 2, y + 67});
-    check(!f.context.settings["vsync"].asBool(), "first settings page exposes vsync toggle");
-    check(f.action("settings"), "vsync toggle requests persistence");
-    check(!f.context.settings["show_crystal_tiers"].asBool(), "crystal tier labels default to off");
-    f.click({x + half + 12 + half / 2, y + 403});
-    check(f.context.settings["show_crystal_tiers"].asBool() && f.action("settings"),
-          "crystal tier toggle requests persistence");
-    f.paint("crystal-tier-setting");
-    f.click({x + half / 2, y + 451});
+    const float toggle = box.x + box.w - 70;
+    f.paint("settings-gameplay");
+    f.click({toggle, y + 330});
+    check(f.game.state["message_settings"]["visual_enchants"] == true && f.action("save"),
+          "block removal saves with this world");
+    f.click({toggle, y + 330});
+    check(f.game.state["message_settings"]["visual_enchants"] == false, "block removal turns off");
+    f.click({toggle, y + 124});
     check(f.game.state["settings"]["auto_rankup"] == true &&
               f.game.state["settings"]["auto_prestige"] == false && f.action("save"),
           "auto rank up saves independently");
-    f.click({x + half + 12 + half / 2, y + 451});
+    f.click({toggle, y + 228});
     check(f.game.state["settings"]["auto_prestige"] == true && f.action("save"),
           "auto prestige saves per world");
     f.paint("auto-progression");
-    f.click({x + half / 2, y + 451});
-    f.click({x + half + 12 + half / 2, y + 451});
+    f.click({toggle, y + 124});
+    f.click({toggle, y + 228});
     check(f.game.state["settings"]["auto_rankup"] == false &&
               f.game.state["settings"]["auto_prestige"] == false, "both switches turn off");
+    f.click({x + 570, y + 16});
+    f.paint("settings-controls");
+    f.click({x + 80, y + 175});
+    f.key(SDLK_ESCAPE);
+    check(f.ui.menu() == "settings", "cancel key binding without leaving controls");
+    f.click({x + 400, y + 16});
+    f.click({x + 80, y + 140});
+    check(f.context.settings["master_volume"].asDouble() == 0 && f.action("settings"), "mute saves");
+    f.click({x + 500, y + 140});
+    check(f.context.settings["master_volume"] == defaultSettings()["master_volume"], "restore volume");
+    f.paint("settings-sound");
+    f.click({x + 240, y + 16});
+    f.paint("settings-display");
+    check(f.context.settings["vsync"].asBool(), "vsync is enabled by default");
+    f.click({x + 500, y + 154});
+    check(!f.context.settings["vsync"].asBool() && f.action("settings"), "display exposes vsync");
+    check(!f.context.settings["show_crystal_tiers"].asBool(), "crystal tier labels default to off");
+    f.click({x + 500, y + 328});
+    check(f.context.settings["show_crystal_tiers"].asBool() && f.action("settings"),
+          "crystal tier toggle requests persistence");
     const auto settingsFile = std::filesystem::temp_directory_path() /
                               ("prisontest-ui-settings-" + std::to_string(SDL_GetPerformanceCounter()) + ".json");
     saveSettings(settingsFile, f.context.settings);
     f.context.settings = loadSettings(settingsFile);
     std::filesystem::remove(settingsFile);
     check(f.context.settings["show_crystal_tiers"].asBool(), "crystal tier setting survives a reload");
-    f.click({x + half + 12 + half / 2, y + 403});
+    f.click({x + 500, y + 328});
     check(!f.context.settings["show_crystal_tiers"].asBool(), "crystal tier toggle can be turned off");
-    f.click({x + half / 2, y + 259});
+    f.click({x + half / 2, y + 430});
     check(f.ui.menu() == "itemviewer", "settings item viewer button opens dedicated page");
     Rect viewer = panel(690, 270);
     viewer.y = 16;

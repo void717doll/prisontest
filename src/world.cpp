@@ -187,7 +187,7 @@ void Mine::configure(const Json& input) {
         const Json value = input.isObject() && input["upgrades"].isObject() ? input["upgrades"][id] : Json();
         nextOptions_["upgrades"][id] = integer(value, 0, row["levels"].size()) ? value.asInt() : 0;
     }
-    if (input.isObject() && input["shaft"].isObject() && integer(input["shaft"]["depth"], 1, 1000000000))
+    if (input.isObject() && input["shaft"].isObject() && integer(input["shaft"]["depth"], 1, MaxProgress))
         for (const auto& condition : data_.systems["shaft"]["conditions"])
             if (condition["id"] == input["shaft"]["condition"]) {
                 nextOptions_["shaft"]["depth"] = input["shaft"]["depth"];
@@ -500,7 +500,7 @@ void Mine::scheduleReset() {
         resetRemaining_ = resetDelay_;
 }
 void Mine::tick(double seconds) {
-    if (options_["shaft"].isObject())
+    if (options_["shaft"].isObject() && minedRatio() < .7)
         return;
     if (!building_ && resetRemaining_ >= 0 && std::isfinite(seconds) && seconds >= 0) {
         resetRemaining_ = std::max(0.0, resetRemaining_ - seconds);

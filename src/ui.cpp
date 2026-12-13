@@ -105,8 +105,11 @@ void UI::Impl::setPage(std::string name, bool child) {
         page = "automine";
     if (page == "petmerge")
         page = "pets";
-    if (page == "controls")
+    if (page == "controls" || page == "bindings") {
         page = "settings";
+        settingsTab = "Controls";
+    } else if (page == "settings" && origin != "theme" && origin != "itemviewer" && origin != "hud")
+        settingsTab = ctx.playing ? "Gameplay" : "Display";
     if (page == "prestige_confirm")
         page = "confirm_prestige";
     if (page == "rebirth_confirm")
@@ -448,8 +451,6 @@ void UI::Impl::paint() {
         tutorial();
     else if (page == "settings" || page == "itemviewer" || page == "theme")
         settings();
-    else if (page == "bindings")
-        bindings();
     else if (page == "pick")
         tool();
     else if (page == "enchants")
@@ -525,6 +526,9 @@ void UI::draw() {
 }
 bool UI::capturesInput() const {
     return !p->page.empty();
+}
+bool UI::paused() const {
+    return p->page == "pause" || (!p->parents.empty() && p->parents.front() == "pause");
 }
 std::string UI::menu() const {
     return p->page;

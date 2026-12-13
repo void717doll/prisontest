@@ -194,7 +194,7 @@ Result Game::command(const std::string& input) {
             return error("Usage: /balance");
         return ok("Money: " + compact(state.get("money", 0).asDouble()) +
                   " | Tokens: " + compact(state.get("tokens", 0).asDouble()) +
-                  " | Rubys: " + compact(state.get("rubies", 0).asDouble()) +
+                  " | Rubies: " + compact(state.get("rubies", 0).asDouble()) +
                   " | Sapphires: " + compact(state.get("sapphires", 0).asDouble()) +
                   " | Points: " + compact(state.get("points", 0).asDouble()));
     }

@@ -52,9 +52,9 @@
             "mine directly with your pickaxe to build rampage. every 2,500 raw blocks adds +0.1x mining money, tokens and EXP, up to +100x for each. the streak caps at 2,500,000 blocks.",
             "after 30 seconds without directly mining a block, the streak loses 5%. another 5% is lost for each further 30 seconds idle. mining restarts the idle countdown and earns the lost boost back. leaving the world clears the streak.",
             "the red boss bar appears only above +0.1x. it shows the streak, bonus and time until the next idle decay. enchant clears, bombs and automining never increase the streak or refresh its timer. automining receives no rampage bonus; gems and daily rewards are unchanged.",
-            "rampage stacks with your mining money, token and EXP boosts. it multiplies existing rewards, so sources that give no EXP still give none. /boosts shows the bonus and countdown under all three types. mine refills, rank-ups and prestige keep an active streak."
+            "Pause freezes Rampage and Rush timers. Mine 250 blocks with your pickaxe to start a 45-second Rush. Rushes rotate between double money, triple tokens and double EXP. When one ends, mine another 250 blocks. Check /boosts for the next one."
           ],
-          "keywords": ["rampage", "streak", "mining", "money", "tokens", "experience", "bonus", "boss bar"]
+          "keywords": ["rampage", "streak", "mining", "money", "tokens", "experience", "bonus", "boss bar", "rush", "boosts"]
         },
         {
           "id": "milestones",
@@ -63,7 +63,7 @@
             "Mine stone for money and ore for tokens. Spend money on ranks and tokens on pickaxe enchants. Reach rank Z to prestige and start the climb again.",
             "Open More from your inventory, then choose Milestones. Each track shows what counts, how far you have to go and how many points you can earn.",
             "Claim all collects every ready tier across all tracks. Spend points in the Point Shop or on mine upgrades. Your progress stays with this world through prestige and rebirth.",
-            "Automatic mining bonuses and daily rewards are separate. Try a contract, hatch a pet or defeat a boss while you work toward the next mining goal."
+            "After the last listed tier, the next target doubles and pays more points. Check /rewards for automatic mining bonuses."
           ],
           "keywords": ["achievements", "milestones", "points", "claim", "prestige"]
         },
@@ -93,7 +93,7 @@
           "title": "Ranks and prestige",
           "body": [
             "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. At rank Z, open /prestige to review the cost.",
-            "In Settings, Auto Rank Up buys every rank you can afford. Auto Prestige spends your money at rank Z as soon as you can pay the fee. It clears your cash and includes rebirths. Both switches start off in each world.",
+            "In Settings under Gameplay, Auto Rank Up buys every rank you can afford. Auto Prestige spends your money at rank Z as soon as you can pay the fee. It clears your cash and includes rebirths. Both switches start off in each world.",
             "Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
           ],
           "keywords": [
@@ -160,7 +160,7 @@
           "title": "Mining contracts",
           "body": [
             "Accept a goal in /contracts, make progress by playing, then return to claim Point Shop points.",
-            "Contracts do not expire. Saving, prestige and rebirth keep your accepted goal; cancelling loses its progress."
+            "Targets and points grow with rebirths and completed contracts. Accepted goals survive prestige and rebirth. Cancelling loses your progress."
           ],
           "keywords": ["contract", "goals", "points", "mining"]
         },
@@ -170,7 +170,7 @@
           "body": [
             "After your first prestige, /shaft opens challenge floors with changing mining conditions. Clear the displayed block target to earn rewards and descend.",
             "Your normal mine is saved while exploring. Use /shaft to return; an unfinished floor loses its progress. Saving keeps your active run and depth record.",
-            "Automining and manual refills are disabled in shafts. Each floor lists any other restrictions before you enter."
+            "Deeper floors take more blocks and pay more points. The shaft refills as you mine. Automining and manual refills are disabled."
           ],
           "keywords": ["shaft", "challenge", "depth", "floors", "endless", "records"]
         }
@@ -184,9 +184,9 @@
           "id": "enchants",
           "title": "Enchants and EXP",
           "body": [
-            "Open /enchant to buy upgrades, grouped by Tokens, Rubys and Sapphires. Pickaxe EXP unlocks more enchants and crystal slots. maxed enchant cards are disabled.",
-            "the selected purchase amount stays when reopening or switching enchants during play. it is capped to the levels still available.",
-            "experienced increases pickaxe EXP from mining. its token price is now 25% lower at every level, with the same level 25 unlock and 2,000-level cap.",
+            "Open /enchant and choose Tokens, Sapphires or Rubies. Pickaxe EXP unlocks more enchants and crystal slots.",
+            "Enter a level count or choose Max affordable to preview the purchase. Only Buy spends currency. The amount resets to one after a purchase or when you open another enchant.",
+            "Experienced increases pickaxe EXP from mining. It unlocks at level 25.",
             "Drag token enchant books or Liquid EXP onto your pickaxe. Gem enchants must be bought with their own currency.",
             "Use /enchantcolor to change lore colours, or /enchantcolor off to restore the defaults."
           ],
@@ -200,10 +200,10 @@
         },
         {
           "id": "gems",
-          "title": "Rubys and Sapphires",
+          "title": "Sapphires and Rubies",
           "body": [
-            "Buy RubyGreed with tokens to find Rubys while manually mining. Spend Rubys on SapphireGreed to start finding Sapphires.",
-            "Gem upgrades are long-term purchases. /enchant shows each unlock, currency and price before purchase. Area enchants, bombs and automining do not roll gems or robot fuel.",
+            "At pickaxe level 10, buy SapphireGreed for 25,000 tokens. At level 40, spend 3 million sapphires on RubyGreed.",
+            "Mine directly with your pickaxe to find gems. Drops start at 1 million and grow by 1 million at total prestige 1, 3, 7, 15 and so on. Area enchants, bombs and automining do not roll gems or robot fuel.",
             "Drill digs toward the mine floor. FuelFinder supplies robots, and Jackpot can uncover items. Bought upgrades and gem balances survive prestige and rebirth."
           ],
           "keywords": [
@@ -245,7 +245,7 @@
           "title": "Crystals and dust",
           "body": [
             "Identify a crystal by using it or right-clicking it in inventory, then drag it into an unlocked slot in /crystals.",
-            "enable Show Crystal Tiers in title or pause Settings to show each crystal's coloured tier followed by a dark gray > on the pickaxe tooltip, such as T12 > 4543% Token Boost. the setting is off by default and saves between launches.",
+            "enable Crystal tiers under Display to show each crystal's coloured tier followed by a dark gray > on the pickaxe tooltip, such as T12 > 4543% Token Boost. the setting is off by default and saves between launches.",
             "crystal boosts roll at t1 1-10%, t2 10-25%, t3 25-50%, t4 70-100% and t5 85-125%.",
             "higher tiers gain more per upgrade: t6 120-180%, t7 175-265%, t8 250-380%, t9 345-525% and t10 460-700%. crafted tiers above t10 keep increasing with larger jumps. equipped crystals can add up to +10,000% per boost type. already identified crystals keep their saved rolls.",
             "slots unlock at pickaxe levels 25, 50, 100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000 and 5000.",
@@ -364,7 +364,7 @@
           "body": [
             "Send spare pets through /expeditions for points, food and eggs. Species and unlocked regions determine their routes.",
             "Mining advances trips. Return to collect a finished trip, or recall the pet early without rewards. Full inventory keeps the pet and rewards safely stored.",
-            "quarry, frost and deep mine trips award 1 point; ember trips award 2. rarity adds no points. pet levels reduce the mining target, and food or egg rewards stay the same."
+            "Trips start at 1 point, or 2 for Ember. Targets and points grow with completed trips. Higher pet levels shorten the trip."
           ],
           "keywords": [
             "expedition",
@@ -481,10 +481,10 @@
           "id": "settings",
           "title": "Settings and HUD",
           "body": [
-            "/settings opens the world settings. Title and pause Settings include volume, GUI scale, FOV, Hand view, Tool angle, Left hand and key bindings.",
+            "Open /settings. Gameplay controls automatic purchases and enchant block removal. Display includes the HUD and item viewer. Sound controls volume. Controls includes sensitivity and key bindings.",
             "item viewer leaves your held tool visible while adjusting its size, angle, field of view and handedness.",
             "Pet Companion shows or hides your equipped pet beside you. its mining boost stays active when hidden.",
-            "Show Crystal Tiers adds coloured tier labels before dark gray arrows on the pickaxe tooltip. percentages and boost types stay visible. turn it off to show only the original coloured arrows.",
+            "Crystal tiers adds coloured tier labels before dark gray arrows on the pickaxe tooltip. percentages and boost types stay visible. turn it off to show only the original coloured arrows.",
             "Right Shift opens the HUD editor; F8 also works. Crosshair, held-item name and tool progress stay fixed. Back or Escape returns to the previous menu. Done closes the last menu.",
             "/scoreboard [on|off|toggle], or /sc, controls scoreboard visibility. This is saved with the world."
           ],
@@ -737,7 +737,7 @@
     {
       "command": "settings",
       "category": "Settings & Chat",
-      "description": "Open message and proc settings.",
+      "description": "Change gameplay, display, sound and controls.",
       "usage": "/settings"
     },
     {
@@ -903,7 +903,7 @@
     {
       "command": "giverubies",
       "category": "Devmode",
-      "description": "Add Rubys in the native client.",
+      "description": "Add Rubies in the native client.",
       "usage": "/giverubies <amount>",
       "devmode": true
     },

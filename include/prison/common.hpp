@@ -8,6 +8,12 @@
 #include <vector>
 namespace prison {
 using Json = ::Json::Value;
+constexpr ::Json::Int64 MaxProgress = 9000000000000000LL;
+inline ::Json::Int64 progressCount(const Json& value, ::Json::Int64 maximum = MaxProgress) {
+    if (!value.isNumeric() || !std::isfinite(value.asDouble()))
+        return 0;
+    return ::Json::Int64(std::clamp(value.asDouble(), 0.0, double(maximum)));
+}
 struct Vec3 {
     float x = 0, y = 0, z = 0;
     Vec3 operator+(Vec3 b) const {

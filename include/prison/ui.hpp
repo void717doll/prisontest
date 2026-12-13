@@ -52,6 +52,7 @@ class UI {
     void event(const SDL_Event& event);
     void draw();
     bool capturesInput() const;
+    bool paused() const;
     std::string menu() const;
     void open(const std::string& page);
     void apply(const Result& result);

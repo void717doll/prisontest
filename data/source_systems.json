@@ -239,91 +239,54 @@
     {"stat": "bosses_defeated", "title": "Titan hunter", "objective": "Bosses defeated", "tiers": [[1, 3], [5, 10], [25, 30]]}
   ],
   "reward_milestones": [
-    {
-      "blocks": 50,
-      "tokens": 2500,
-      "money": 5000
-    },
-    {
-      "blocks": 100,
-      "tokens": 5000,
-      "money": 10000
-    },
-    {
-      "blocks": 250,
-      "tokens": 15000,
-      "money": 25000
-    },
-    {
-      "blocks": 500,
-      "tokens": 30000,
-      "money": 50000
-    },
-    {
-      "blocks": 1000,
-      "tokens": 75000,
-      "money": 0
-    },
-    {
-      "blocks": 5000,
-      "tokens": 200000,
-      "money": 0
-    },
-    {
-      "blocks": 10000,
-      "tokens": 500000,
-      "money": 0
-    },
-    {
-      "blocks": 20000,
-      "tokens": 1000000,
-      "money": 0
-    },
-    {
-      "blocks": 30000,
-      "tokens": 5000000,
-      "money": 0
-    },
-    {
-      "blocks": 40000,
-      "tokens": 10000000,
-      "money": 0
-    },
-    {
-      "blocks": 50000,
-      "tokens": 20000000,
-      "money": 0
-    },
-    {
-      "blocks": 75000,
-      "tokens": 50500000,
-      "money": 0
-    },
-    {
-      "blocks": 100000,
-      "tokens": 75000000,
-      "money": 0
-    },
-    {
-      "blocks": 150000,
-      "tokens": 125000000,
-      "money": 0
-    },
-    {
-      "blocks": 250000,
-      "tokens": 10000000000,
-      "money": 0
-    },
-    {
-      "blocks": 500000,
-      "tokens": 25000000000,
-      "money": 0
-    },
-    {
-      "blocks": 1000000,
-      "tokens": 100000000000,
-      "money": 0
-    }
+    {"blocks": 50, "tokens": 2500, "money": 5000},
+    {"blocks": 100, "tokens": 5000, "money": 10000},
+    {"blocks": 150, "tokens": 8000, "money": 1500},
+    {"blocks": 250, "tokens": 15000, "money": 25000},
+    {"blocks": 375, "tokens": 22000, "money": 3750},
+    {"blocks": 500, "tokens": 30000, "money": 50000},
+    {"blocks": 750, "tokens": 50000, "money": 7500},
+    {"blocks": 1000, "tokens": 75000, "money": 0},
+    {"blocks": 1500, "tokens": 90000, "money": 0},
+    {"blocks": 2000, "tokens": 110000, "money": 0},
+    {"blocks": 2500, "tokens": 130000, "money": 0},
+    {"blocks": 3000, "tokens": 150000, "money": 0},
+    {"blocks": 4000, "tokens": 180000, "money": 0},
+    {"blocks": 5000, "tokens": 200000, "money": 0},
+    {"blocks": 6000, "tokens": 250000, "money": 0},
+    {"blocks": 7500, "tokens": 350000, "money": 0},
+    {"blocks": 9000, "tokens": 425000, "money": 0},
+    {"blocks": 10000, "tokens": 500000, "money": 0},
+    {"blocks": 12500, "tokens": 600000, "money": 0},
+    {"blocks": 15000, "tokens": 750000, "money": 0},
+    {"blocks": 17500, "tokens": 900000, "money": 0},
+    {"blocks": 20000, "tokens": 1000000, "money": 0},
+    {"blocks": 25000, "tokens": 2500000, "money": 0},
+    {"blocks": 30000, "tokens": 5000000, "money": 0},
+    {"blocks": 35000, "tokens": 7500000, "money": 0},
+    {"blocks": 40000, "tokens": 10000000, "money": 0},
+    {"blocks": 45000, "tokens": 15000000, "money": 0},
+    {"blocks": 50000, "tokens": 20000000, "money": 0},
+    {"blocks": 60000, "tokens": 30000000, "money": 0},
+    {"blocks": 75000, "tokens": 50500000, "money": 0},
+    {"blocks": 90000, "tokens": 65000000, "money": 0},
+    {"blocks": 100000, "tokens": 75000000, "money": 0},
+    {"blocks": 125000, "tokens": 100000000, "money": 0},
+    {"blocks": 150000, "tokens": 125000000, "money": 0},
+    {"blocks": 175000, "tokens": 300000000, "money": 0},
+    {"blocks": 200000, "tokens": 1000000000, "money": 0},
+    {"blocks": 225000, "tokens": 5000000000, "money": 0},
+    {"blocks": 250000, "tokens": 10000000000, "money": 0},
+    {"blocks": 300000, "tokens": 12500000000, "money": 0},
+    {"blocks": 350000, "tokens": 15000000000, "money": 0},
+    {"blocks": 400000, "tokens": 18000000000, "money": 0},
+    {"blocks": 450000, "tokens": 21000000000, "money": 0},
+    {"blocks": 500000, "tokens": 25000000000, "money": 0},
+    {"blocks": 600000, "tokens": 35000000000, "money": 0},
+    {"blocks": 700000, "tokens": 50000000000, "money": 0},
+    {"blocks": 800000, "tokens": 65000000000, "money": 0},
+    {"blocks": 900000, "tokens": 80000000000, "money": 0},
+    {"blocks": 1000000, "tokens": 100000000000, "money": 0}
   ],
   "salvage": {
     "base_min": 500,
@@ -437,7 +400,6 @@
     "required_prestige": 1,
     "base_blocks": 900,
     "blocks_per_band": 150,
-    "max_blocks": 2000,
     "clear_points": 2,
     "milestone_interval": 10,
     "conditions": [

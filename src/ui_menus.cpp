@@ -250,71 +250,85 @@ void UI::Impl::settings() {
         });
         return;
     }
-    slider({x, y, half, 38}, "FOV", "fov", 50, 120);
-    slider({x + half + 12, y, half, 38}, "GUI Scale", "gui_scale", 0.75, 1.5, "%", 100);
-    slider({x, y + 48, half, 38}, "Sound", "master_volume", 0, 1, "%", 100);
-    toggle({x + half + 12, y + 48, half, 38}, "VSync", "vsync");
-    toggle({x, y + 96, half, 38}, "FPS", "show_fps");
-    toggle({x + half + 12, y + 96, half, 38}, "Inventory Icon", "show_inventory_icon");
-    toggle({x, y + 144, width, 38}, "MAX Label on Maxed Enchants", "show_max_labels");
-    slider({x, y + 192, half, 38}, "Scoreboard", "scoreboard_opacity", 0, 1, "%", 100);
-    slider({x + half + 12, y + 192, half, 38}, "Chat", "chat_opacity", 0, 1, "%", 100);
-    pageButton({x, y + 240, half, 38}, "Item Viewer", "itemviewer");
-    pageButton({x + half + 12, y + 240, half, 38}, "Theme", "theme");
-    button(
-        {x, y + 288, half, 38}, "Edit HUD",
-        [this] {
-            if (ctx.playing)
-                setPage("hud", true);
-        },
-        ctx.playing);
-    pageButton({x + half + 12, y + 288, half, 38}, "More Options", "bindings");
-    slider({x, y + 336, half, 38}, "Sensitivity", "mouse_sensitivity", 0.1, 3.0, "%", 100);
-    const bool visual = game.state["message_settings"].get("visual_enchants", false) == true;
-    const Rect effects{x + half + 12, y + 336, half, 38};
-    button(effects, std::string("Enchant Visuals: ") + (visual ? "On" : "Off"),
-           [this, visual] { game.state["message_settings"]["visual_enchants"] = !visual; }, ctx.playing);
-    hints.push_back({effects, "All mine enchants. On removes blocks; off keeps the rewards without changing terrain."});
-    toggle({x, y + 384, half, 38}, "Pet Companion", "show_pet_companion");
-    hints.push_back({{x, y + 384, half, 38}, "Show your active pet beside you. Its boost applies either way."});
-    toggle({x + half + 12, y + 384, half, 38}, "Show Crystal Tiers", "show_crystal_tiers");
-    const auto automatic = [&](float left, const std::string& key, const std::string& title,
-                               const std::string& hint) {
-        const Rect area{left, y + 432, half, 38};
-        const bool enabled = ctx.playing && game.state["settings"][key] == true;
-        button(area, title + (enabled ? ": On" : ": Off"), [this, key, enabled] {
-            game.state["settings"][key] = !enabled;
-            action("save");
-        }, ctx.playing);
-        hints.push_back({area, ctx.playing ? hint : "Open a world to change this setting."});
-    };
-    automatic(x, "auto_rankup", "Auto Rank Up", "Buy all affordable ranks in this world.");
-    automatic(x + half + 12, "auto_prestige", "Auto Prestige",
-              "At Z, prestige when affordable. Clears money and includes rebirths.");
-}
-
-void UI::Impl::bindings() {
-    Rect box = panel("More Options", 550, 510);
-    float x = box.x + 26, y = box.y + 65, width = box.w - 52;
-    button({x, y, width, 36},
-           std::string("Fullscreen: ") + (ctx.settings["fullscreen"].asBool() ? "On" : "Off"), [this] {
-               ctx.settings["fullscreen"] = !ctx.settings["fullscreen"].asBool();
-               action("fullscreen", ctx.settings["fullscreen"].asBool() ? "on" : "off");
-               settingsChanged();
-           });
-    const char* keys[] = {"inventory_key", "pickaxe_key"};
-    const char* names[] = {"Inventory", "Pickaxe"};
-    for (int i = 0; i < 2; ++i) {
-        std::string key = keys[i];
-        std::string caption = std::string(names[i]) + ": " +
-                              (listening == key ? "Press a key…" : SDL_GetKeyName(ctx.settings[key].asInt()));
-        button({x, y + 104 + i * 46, width, 36}, caption, [this, key] { listening = key; });
+    const float tabWidth = (width - 24) / 4;
+    float left = x;
+    for (const std::string tab : {"Gameplay", "Display", "Sound", "Controls"}) {
+        Rect area{left, y, tabWidth, 36};
+        button(area, tab, [this, tab] { settingsTab = tab; });
+        if (settingsTab == tab)
+            draw.rect({left, y + 33, tabWidth, 3}, foreground);
+        left += tabWidth + 8;
     }
-    const char* rows[] = {"W A S D     Move   /   Space     Jump",
-                          "Left Ctrl     Sprint   /   T or /     Chat", "1–9 / Mouse Wheel     Hotbar",
-                          "Right Shift     Edit HUD", "Esc     Close Menu / Pause"};
-    for (int i = 0; i < 5; ++i)
-        label(x, y + 215 + i * 30, rows[i], 14);
+    y += 62;
+    const float right = x + half + 12;
+    if (settingsTab == "Gameplay") {
+        label(x, y, ctx.playing ? "Saved with this world" : "Open a world to change these settings", 17);
+        auto worldToggle = [&](float top, const std::string& group, const std::string& key,
+                               const std::string& title, const std::string& description) {
+            label(x, top + 5, title, 17);
+            paragraph(x, top + 32, width - 130, description, 14);
+            const bool on = ctx.playing && game.state[group][key] == true;
+            button({x + width - 100, top, 100, 36}, on ? "On" : "Off", [this, group, key, on] {
+                game.state[group][key] = !on;
+                action("save");
+            }, ctx.playing);
+        };
+        worldToggle(y + 46, "settings", "auto_rankup", "Auto Rank Up",
+                    "Buy every rank you can afford, up to Z.");
+        worldToggle(y + 150, "settings", "auto_prestige", "Auto Prestige",
+                    "Prestige at Z when you can pay the fee. This clears your cash and includes rebirths.");
+        worldToggle(y + 254, "message_settings", "visual_enchants", "Enchant block removal",
+                    "Let area enchants break blocks in the mine. You earn the rewards either way.");
+    } else if (settingsTab == "Display") {
+        label(x, y, "Screen", 17);
+        slider({x, y + 30, half, 36}, "Field of view", "fov", 50, 120);
+        slider({right, y + 30, half, 36}, "UI scale", "gui_scale", .75, 1.5, "%", 100);
+        button({x, y + 74, half, 36},
+               std::string("Fullscreen: ") + (ctx.settings["fullscreen"].asBool() ? "On" : "Off"), [this] {
+                   ctx.settings["fullscreen"] = !ctx.settings["fullscreen"].asBool();
+                   action("fullscreen", ctx.settings["fullscreen"].asBool() ? "on" : "off");
+                   settingsChanged();
+               });
+        toggle({right, y + 74, half, 36}, "VSync", "vsync");
+        label(x, y + 130, "Interface", 17);
+        slider({x, y + 160, half, 36}, "Scoreboard opacity", "scoreboard_opacity", 0, 1, "%", 100);
+        slider({right, y + 160, half, 36}, "Chat opacity", "chat_opacity", 0, 1, "%", 100);
+        toggle({x, y + 204, half, 36}, "Show FPS", "show_fps");
+        toggle({right, y + 204, half, 36}, "Inventory icon", "show_inventory_icon");
+        toggle({x, y + 248, half, 36}, "Max enchant labels", "show_max_labels");
+        toggle({right, y + 248, half, 36}, "Crystal tiers", "show_crystal_tiers");
+        toggle({x, y + 292, half, 36}, "Pet companion", "show_pet_companion");
+        hints.push_back({{x, y + 292, half, 36}, "Your pet keeps its boost when hidden."});
+        button({right, y + 292, half, 36}, "Edit HUD", [this] { setPage("hud", true); }, ctx.playing);
+        pageButton({x, y + 350, half, 36}, "Item Viewer", "itemviewer");
+        pageButton({right, y + 350, half, 36}, "Theme", "theme");
+    } else if (settingsTab == "Sound") {
+        slider({x, y, width, 42}, "Master volume", "master_volume", 0, 1, "%", 100);
+        button({x, y + 58, half, 36}, "Mute", [this] {
+            ctx.settings["master_volume"] = 0.0;
+            settingsChanged();
+        });
+        button({right, y + 58, half, 36}, "Reset volume", [this] {
+            ctx.settings["master_volume"] = defaultSettings()["master_volume"];
+            settingsChanged();
+        });
+    } else {
+        slider({x, y, width, 38}, "Mouse sensitivity", "mouse_sensitivity", .1, 3, "%", 100);
+        label(x, y + 64, listening.empty() ? "Select a binding to change it" : "Press a key or Esc to cancel");
+        const char* keys[] = {"inventory_key", "pickaxe_key"};
+        const char* names[] = {"Inventory", "Pickaxe"};
+        for (int i = 0; i < 2; ++i) {
+            std::string key = keys[i];
+            std::string caption = std::string(names[i]) + ": " +
+                                  (listening == key ? "Press a key…" : SDL_GetKeyName(ctx.settings[key].asInt()));
+            button({x + i * (half + 12), y + 96, half, 36}, caption, [this, key] { listening = key; });
+        }
+        const char* rows[] = {"W A S D     Move   /   Space     Jump", "Left Ctrl     Sprint   /   T or /     Chat",
+                              "1–9 or mouse wheel     Hotbar", "Right Shift or F8     Edit HUD",
+                              "Esc     Back or pause"};
+        for (int i = 0; i < 5; ++i)
+            label(x, y + 168 + i * 36, rows[i], 15);
+    }
 }
 
 void UI::Impl::tool() {
@@ -377,7 +391,7 @@ void UI::Impl::enchants() {
             card, "",
             [this, key] {
                 selectedEnchant = key;
-                setAmount(buyAmount);
+                setAmount(1);
                 setPage("enchant_detail", true);
             },
             !maxed);
@@ -410,6 +424,10 @@ int UI::Impl::remainingEnchant() const {
 }
 
 void UI::Impl::setAmount(int value) {
+    if (field == "enchant_amount") {
+        field.clear();
+        SDL_StopTextInput();
+    }
     buyAmount = std::clamp(value, 1, std::max(1, remainingEnchant()));
     inputs["enchant_amount"] = std::to_string(buyAmount);
 }
@@ -435,8 +453,12 @@ void UI::Impl::enchantDetail() {
     int cap = def.get("max", -1).asInt();
     int required = def.get("required_pickaxe_level", 1).asInt();
     bool locked = game.state["pick_level"].asInt() < required;
-    if (buyAmount > std::max(1, remainingEnchant()))
-        setAmount(buyAmount);
+    const auto& text = inputs["enchant_amount"];
+    const bool digits = !text.empty() && text.size() <= 6 &&
+                        std::all_of(text.begin(), text.end(), [](unsigned char c) { return std::isdigit(c); });
+    const int requested = digits ? std::stoi(text) : 0;
+    const bool valid = requested > 0 && requested <= remainingEnchant();
+    buyAmount = valid ? requested : 1;
     auto& price = prices[selectedEnchant];
     if (price.level != level || price.count != buyAmount)
         price = {level, buyAmount, game.enchantCost(selectedEnchant, buyAmount)};
@@ -449,6 +471,13 @@ void UI::Impl::enchantDetail() {
                   game.currencyName(wallet) + ": " + compact(game.state.get(wallet, 0).asDouble()));
     if (locked)
         label(x, box.y + 125, "Requires pickaxe level " + std::to_string(required), 14);
+    else if (valid) {
+        const double balance = game.state[wallet].asDouble() - price.cost;
+        currencyLabel(x, box.y + 125, balance < 0
+            ? "Need " + compact(-balance) + " more " + game.currencyName(wallet)
+            : "After purchase · Level " + std::to_string(level + buyAmount) + " · " +
+              compact(balance) + " " + game.currencyName(wallet) + " left", 14);
+    }
     paragraph(x, box.y + 149, width, def.get("description", "").asString(), 14);
     const auto& effect = game.data.enchants["effects"][selectedEnchant];
     if (effect.isMember("cooldown")) {
@@ -458,38 +487,34 @@ void UI::Impl::enchantDetail() {
                                  blockCount(std::ceil(1 / std::max(chance, 1e-15)));
         label(x, box.y + 189, odds + " blocks · Cooldown " + clockText(effect["cooldown"].asDouble()), 13);
     }
-    label(x, box.y + 228, "Levels to buy:", 16);
-    input({x + 132, box.y + 217, width - 230, 35}, "enchant_amount");
-    button({x + width - 85, box.y + 217, 85, 35}, "Set", [this] {
-        const std::string& text = inputs["enchant_amount"];
-        if (text.empty() || text.size() > 6 ||
-            !std::all_of(text.begin(), text.end(), [](unsigned char c) { return std::isdigit(c); })) {
-            apply({false, "Enter a whole number of levels.", ""});
-            return;
-        }
-        setAmount(std::stoi(text));
-        field.clear();
-        SDL_StopTextInput();
-    });
+    label(x, box.y + 228, "Levels to buy", 16);
+    input({x + 132, box.y + 217, width - 304, 35}, "enchant_amount");
+    const bool canBuy = !locked && remainingEnchant() > 0 &&
+                        game.state[wallet].asDouble() >= game.enchantCost(selectedEnchant, 1);
+    button({x + width - 160, box.y + 217, 160, 35}, "Max affordable", [this] { maximumAmount(); }, canBuy);
     const int changes[] = {-100, -10, -1, 1, 10, 100};
-    float buttonWidth = (width - 6 * 7) / 7;
+    float buttonWidth = (width - 5 * 7) / 6;
     for (int i = 0; i < 6; ++i) {
         int amount = changes[i];
         button({x + i * (buttonWidth + 7), box.y + 275, buttonWidth, 36},
                (amount > 0 ? "+" : "") + std::to_string(amount),
                [this, amount] { setAmount(buyAmount + amount); });
     }
-    button({x + 6 * (buttonWidth + 7), box.y + 275, buttonWidth, 36}, "MAX", [this] { maximumAmount(); });
-    std::string cost = "Cost: " + compact(price.cost) + " " + game.currencyName(wallet);
+    const std::string cost = valid ? "Cost: " + compact(price.cost) + " " + game.currencyName(wallet)
+                             : remainingEnchant() == 0 ? "Maximum level reached"
+                             : "Enter 1 to " + blockCount(remainingEnchant()) + " levels";
     currencyLabel(box.x + (box.w - draw.textWidth(cost, 16)) / 2, box.y + 338, cost);
-    bool affordable = game.state.get(wallet, 0).asDouble() >= price.cost;
-    button(
-        {x + width / 2 - 100, box.y + 378, 200, 40}, locked ? "Locked by pick level" : "Buy",
-        [this] {
-            apply(game.buyEnchant(selectedEnchant, buyAmount));
-            setAmount(buyAmount);
-        },
-        !locked && remainingEnchant() > 0 && affordable);
+    const auto caption = locked ? "Locked by pick level" : !valid ? "Buy" :
+                         "Buy " + std::to_string(buyAmount) + (buyAmount == 1 ? " level" : " levels");
+    button({x + width / 2 - 110, box.y + 378, 220, 40}, caption,
+           [this, quoted = text, count = buyAmount] {
+               if (inputs["enchant_amount"] != quoted)
+                   return;
+               const auto result = game.buyEnchant(selectedEnchant, count);
+               apply(result);
+               if (result.ok)
+                   setAmount(1);
+           }, valid && canBuy && game.state[wallet].asDouble() >= price.cost);
 }
 
 void UI::Impl::equipment() {
@@ -542,7 +567,7 @@ void UI::Impl::equipment() {
 void UI::Impl::robots() {
     Rect box = panel("Robots", 690, 610);
     currencyLabel(box.x + 22, box.y + 60,
-                  "Rubys: " + compact(game.state["rubies"].asDouble()) +
+                  "Rubies: " + compact(game.state["rubies"].asDouble()) +
                       "   Sapphires: " + compact(game.state["sapphires"].asDouble()),
                   14);
     Rect list{box.x + 22, box.y + 95, box.w - 44, box.h - 333};
@@ -782,8 +807,7 @@ void UI::Impl::milestones() {
             points += row.points;
     }
     draw.image({x, box.y + 53, 36, 36}, "ui/milestone.png");
-    label(x + 48, box.y + 62, std::to_string(claimed) + " of " + std::to_string(rows.size()) +
-          " claimed in this world", 15);
+    label(x + 48, box.y + 62, std::to_string(claimed) + " claimed in this world", 15);
     button({box.x + box.w - 230, box.y + 52, 208, 38},
            points ? "Claim all · +" + std::to_string(points) + (points == 1 ? " point" : " points")
                   : "Nothing to claim",
@@ -810,11 +834,11 @@ void UI::Impl::milestones() {
     for (const auto& row : rows) {
         if (row.title != milestoneTrack)
             continue;
-        label(list.x, y + 6, blockCount(row.target), 16);
+        label(list.x, y + 6, row.target < 1000000000 ? blockCount(row.target) : compact(row.target), 16);
         label(list.x + 145, y + 6, "+" + std::to_string(row.points) +
               (row.points == 1 ? " point" : " points"), 15);
         const std::string status = row.claimed ? "Claimed" : row.ready() ? "Ready" :
-                                   blockCount(row.target - row.progress) + " left";
+                                   (row.target < 1000000000 ? blockCount(row.target - row.progress) : compact(row.target - row.progress)) + " left";
         label(list.x + list.w - draw.textWidth(status, 14) - 12, y + 7, status, 14);
         Rect bar{list.x, y + 32, list.w - 12, 4};
         draw.rect(bar, dim(outline, .45f));
@@ -1007,7 +1031,7 @@ void UI::Impl::shaft() {
     const auto& saved = game.state["shaft"];
     const bool active = game.inShaft();
     const Json floor =
-        active ? saved["floor"] : game.shaftFloor(std::min(1000000000, saved["best_depth"].asInt() + 1));
+        active ? saved["floor"] : game.shaftFloor(saved["best_depth"].asInt64() + 1);
     Json condition;
     for (const auto& row : game.data.systems["shaft"]["conditions"])
         if (row["id"] == floor["condition"])
@@ -1129,7 +1153,7 @@ void UI::Impl::expeditions() {
                   compact(trip["goal"].asDouble()) + " blocks",
               13);
         label(x + 58, y + 49, rewardText(trip), 13);
-        const bool ready = trip["progress"].asInt() >= trip["goal"].asInt();
+        const bool ready = trip["progress"].asInt64() >= trip["goal"].asInt64();
         Json args;
         args["serial"] = trip["serial"];
         button({x + width - 100, y + 4, 92, 34}, ready ? "Collect" : "Recall", [this, args, ready] {
@@ -1192,7 +1216,7 @@ void UI::Impl::confirm() {
                compact(confirmArgs["cost"].asDouble()) + " money?";
     else if (confirmAction == "robot_upgrade")
         text = "Upgrade this robot by " + confirmArgs["levels"].asString() + " levels for " +
-               compact(confirmArgs["rubies"].asDouble()) + " Rubys and " +
+               compact(confirmArgs["rubies"].asDouble()) + " Rubies and " +
                compact(confirmArgs["sapphires"].asDouble()) + " Sapphires?";
     else if (confirmAction == "mine_select")
         text = "Enter this mine? Your current mine will be refilled.";
@@ -1737,6 +1761,14 @@ void UI::Impl::information() {
     beginScroll(list);
     float y = list.y - scroll;
     if (page == "boosts") {
+        const int rush = game.state.get("_rush_kind", 0).asInt();
+        const double remaining = game.state.get("_rush_remaining", 0).asDouble();
+        if (remaining > 0)
+            label(list.x, y, std::string(RushLabels[rush]) + " · " + clockText(std::ceil(remaining)));
+        else
+            label(list.x, y, "Next: " + std::string(RushLabels[rush % 3 + 1]) + " in " +
+                  std::to_string(RushBlocks - game.state.get("_rush_blocks", 0).asInt()) + " pickaxe blocks");
+        y += 38;
         const char* keys[] = {"money", "token", "xp"};
         const char* names[] = {"Money", "Tokens", "EXP"};
         for (int i = 0; i < 3; ++i) {
@@ -1809,15 +1841,23 @@ void UI::Impl::information() {
         y += 52;
         label(list.x, y, "Automatic mining bonuses", 18);
         y += 30;
-        for (const auto& milestone : game.data.systems["reward_milestones"]) {
-            bool achieved = game.state.get("blocks_mined", 0).asDouble() >= milestone["blocks"].asDouble();
-            currencyLabel(list.x, y,
-                          (achieved ? "✓ " : "  ") + compact(milestone["blocks"].asDouble()) +
-                              " blocks:  " + compact(milestone.get("tokens", 0).asDouble()) + " tokens / " +
-                              compact(milestone.get("money", 0).asDouble()) + " money",
-                          15);
+        const auto& bonuses = game.data.systems["reward_milestones"];
+        const double blocks = game.state.get("blocks_mined", 0).asDouble();
+        unsigned next = 0;
+        while (next < bonuses.size() && bonuses[next]["blocks"].asDouble() <= blocks)
+            ++next;
+        auto showBonus = [&](unsigned index) {
+            const auto& bonus = bonuses[index];
+            const double money = bonus.get("money", 0).asDouble();
+            currencyLabel(list.x, y, (index < next ? "✓ " : "  ") + compact(bonus["blocks"].asDouble()) +
+                          " blocks:  " + compact(bonus["tokens"].asDouble()) + " tokens" +
+                          (money > 0 ? " / " + compact(money) + " money" : ""), 15);
             y += 34;
-        }
+        };
+        for (unsigned i = next; i < bonuses.size() && i < next + 5; ++i)
+            showBonus(i);
+        for (unsigned i = next; i > 0; --i)
+            showBonus(i - 1);
     }
     endScroll(y);
 }

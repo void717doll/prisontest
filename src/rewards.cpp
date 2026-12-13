@@ -32,6 +32,9 @@ bool validSample(const Json& sample) {
 }
 
 bool validContext(const Json& context) {
+    if (context.isObject() && context.isMember("mining_rush") &&
+        !validNumber(context["mining_rush"], 1, 3, true))
+        return false;
     if (context.isObject() && context.isMember("rampage_mult") &&
         !validNumber(context["rampage_mult"], 1, 101))
         return false;
@@ -54,7 +57,7 @@ bool validContext(const Json& context) {
                 return false;
     }
     for (const char* key : {"contract_serial", "expedition_serial"})
-        if (context.isObject() && context.isMember(key) && !validNumber(context[key], 0, 1000000000, true))
+        if (context.isObject() && context.isMember(key) && !validNumber(context[key], 0, MaxProgress, true))
             return false;
     if (context.isObject() && context.isMember("region") &&
         (!context["region"].isString() || context["region"].asString().size() > 32))

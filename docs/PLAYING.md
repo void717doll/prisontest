@@ -11,11 +11,13 @@ pause in menus, challenge shafts and boss fights.
 
 - `/milestones` tracks blocks, prestiges, contracts, pets hatched, crystals
   and parts identified, shaft floors cleared and bosses defeated. claim each
-  tier once. spend points in the point shop or on mine upgrades.
+  tier once. after the listed tiers, each new target doubles and awards more
+  points. spend points in the point shop or on mine upgrades.
 - `/daily` gives money, tokens, a crystal and points once per UTC day.
   prestige and rebirth increase the payout. consecutive claims add a bonus
   through day 30. miss a day and the streak resets.
-- `/rewards` lists the automatic bonuses for mining blocks.
+- `/rewards` shows the next five automatic mining bonuses first. after a
+  million blocks, each doubling pays four more bonuses.
 - `/stats` shows lifetime totals, including progress recorded in older saves.
   `/records` shows your fastest prestige, biggest enchant payouts and best
   mining minute. development worlds skip records.
@@ -26,7 +28,17 @@ every 2,500 blocks you break with the pickaxe adds 0.1x to mining money,
 tokens and EXP. rampage caps at +100x after 2.5 million blocks. enchants,
 bombs and the autominer don't build the streak. the red bar appears above
 +0.1x. after 30 seconds idle, the streak drops 5% every 30 seconds until you
-resume mining. closing the world clears it.
+resume mining.
+
+mine 250 blocks with your pickaxe to start a 45-second rush. the first
+doubles mining money, the second triples tokens and the third doubles EXP.
+the cycle repeats. each rush ends before the next 250 blocks start counting.
+check `/boosts` for progress. pausing freezes both rampage and rush timers.
+closing the world clears both.
+
+`/shaft` opens after your first prestige. deeper floors pay more points
+and refill as needed. every tenth floor pays double. `/contracts` and
+`/expeditions` offer larger goals and more points as you finish more jobs.
 
 the autominer countdown shows how long your stored time will last at the
 current speed. the scoreboard shows the stored time and blocks per second.
@@ -46,12 +58,21 @@ opens more choices for paths, lamps, flowers and banners.
 
 ## equipment and pets
 
+open `/enchant` and choose **Max affordable** to preview a purchase.
+check the level and remaining balance before pressing **Buy**. the quantity
+resets to one after buying or switching enchants.
+
+at pickaxe level 10, spend 25,000 tokens on SapphireGreed. at level 40,
+spend 3 million sapphires on RubyGreed. mine directly to find gems.
+each drop starts at 1 million and gains another million at total prestige
+1, 3, 7, 15 and so on.
+
 equip a matching set of parts and use `/parts` to prestige your pickaxe.
 prestige consumes the parts and adds a permanent 1% to money, tokens and EXP.
 
 crystal boosts range from 1–10% at tier 1 to 460–700% at tier 10.
 crafting can raise them further. equipped boosts cap at +10,000% per type.
-enable **Show Crystal Tiers** in Settings to see tiers on your pickaxe.
+enable **Crystal tiers** under **Display** to see tiers on your pickaxe.
 
 `/combinecrystals` combines selected crystals and dust four at a time
 through as many tiers as possible. preview the result before confirming.

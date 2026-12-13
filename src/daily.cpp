@@ -17,13 +17,20 @@ void Game::loadDailyRewards() {
 std::vector<Milestone> Game::milestones() const {
     std::vector<Milestone> rows;
     for (const auto& track : data.systems["achievements"]) {
+        if (track["tiers"].empty())
+            continue;
         const auto stat = track["stat"].asString();
         const double progress = statistic(stat);
-        for (const auto& tier : track["tiers"]) {
-            const auto key = stat + ":" + tier[0].asString();
+        auto add = [&](::Json::Int64 target, int points) {
+            const auto key = stat + ":" + std::to_string(target);
             rows.push_back({key, track["title"].asString(), track["objective"].asString(), progress,
-                            tier[0].asInt(), tier[1].asInt(), state["reward_claims"].get(key, false).asBool()});
-        }
+                            target, points, state["reward_claims"].get(key, false).asBool()});
+        };
+        for (const auto& tier : track["tiers"])
+            add(tier[0].asInt64(), tier[1].asInt());
+        const int step = rows.back().points;
+        while (rows.back().target > 0 && progress >= rows.back().target && rows.back().target <= MaxProgress / 2)
+            add(rows.back().target * 2, rows.back().points + step);
     }
     return rows;
 }

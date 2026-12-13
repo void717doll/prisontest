@@ -7,7 +7,7 @@
       "color": "#ffcc44"
     },
     "rubies": {
-      "label": "Rubys",
+      "label": "Rubies",
       "category": "Ruby Enchants",
       "color": "#f06478"
     },
@@ -18,8 +18,8 @@
     }
   },
   "order": [
-    "ruby_greed",
     "sapphire_greed",
+    "ruby_greed",
     "fuel_finder",
     "drill",
     "jackpot",
@@ -35,125 +35,120 @@
     "ruby_greed": {
       "label": "RubyGreed",
       "color": "#f06478",
-      "currency": "tokens",
+      "currency": "sapphires",
       "cost_curve": "linear",
-      "base_cost": 250000000,
-      "step": 12500000,
+      "base_cost": 3000000,
+      "step": 100000,
       "max": 1000,
       "required_pickaxe_level": 40,
-      "description": "Finds Rubys while manually mining. Higher levels improve the chance."
+      "description": "Find rubies by mining with your pickaxe. Prestige increases the payout."
     },
     "sapphire_greed": {
       "label": "SapphireGreed",
       "color": "#669dff",
-      "currency": "rubies",
+      "currency": "tokens",
       "cost_curve": "linear",
-      "base_cost": 250000000000000,
-      "step": 10000000000000,
+      "base_cost": 25000,
+      "step": 5000,
       "max": 1000,
-      "required_pickaxe_level": 150,
-      "description": "Finds Sapphires while manually mining. Higher levels improve the chance.",
-      "late_cost_scaling": {
-        "start": 100,
-        "multiplier": 1.0,
-        "power": 2.0
-      }
+      "required_pickaxe_level": 10,
+      "description": "Find sapphires by mining with your pickaxe. Spend them on RubyGreed at pickaxe level 40."
     },
     "fuel_finder": {
       "label": "FuelFinder",
       "color": "#afb6c5",
-      "currency": "rubies",
+      "currency": "sapphires",
       "cost_curve": "linear",
-      "base_cost": 50000000000000,
-      "step": 1000000000000,
+      "base_cost": 500000,
+      "step": 25000,
       "max": 1000,
       "required_pickaxe_level": 100,
       "description": "Finds coal-like Robot Fuel while manually mining. Each piece supplies 250 fuel.",
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "drill": {
       "label": "Drill",
       "color": "#ffb02e",
-      "currency": "rubies",
+      "currency": "sapphires",
       "cost_curve": "linear",
-      "base_cost": 50000000000000,
-      "step": 1000000000000,
+      "base_cost": 250000,
+      "step": 25000,
       "max": 2000,
       "required_pickaxe_level": 40,
       "description": "Drills down to the bottom of the mine. The shaft widens at levels 500 and 1500.",
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "jackpot": {
       "label": "Jackpot",
       "color": "#ee61d7",
-      "currency": "sapphires",
+      "currency": "rubies",
       "cost_curve": "linear",
-      "base_cost": 24000000000000000,
-      "step": 120000000000000,
+      "base_cost": 4000000,
+      "step": 200000,
       "max": 1000,
       "required_pickaxe_level": 2250,
       "description": "Manual mining can uncover fuel, crystals, parts, eggs, automine time or a rare robot.",
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "timefinder": {
-      "currency": "rubies",
+      "currency": "sapphires",
       "cost_curve": "linear",
-      "base_cost": 100000000000000,
-      "step": 25000000000000,
+      "base_cost": 750000,
+      "step": 75000,
       "late_cost_scaling": {
         "start": 10,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "jackhammer": {
-      "currency": "rubies",
+      "currency": "sapphires",
       "cost_curve": "linear",
-      "base_cost": 250000000000000,
-      "step": 5000000000000,
+      "base_cost": 1000000,
+      "step": 50000,
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "veinminer": {
-      "currency": "sapphires",
+      "currency": "rubies",
       "cost_curve": "linear",
-      "base_cost": 1500000000000000,
-      "step": 30000000000000,
+      "base_cost": 2000000,
+      "step": 125000,
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "hyper_surge": {
       "label": "Hyper Surge",
       "color": "#ffaa00",
-      "currency": "rubies",
+      "currency": "sapphires",
       "cost_curve": "linear",
-      "base_cost": 2000000000000000,
-      "step": 10000000000000,
+      "base_cost": 2500000,
+      "step": 100000,
       "max": 1000,
       "required_pickaxe_level": 1000,
       "description": "For 20s: 1.5x mining income, double feeding EXP and 1 pet EXP per 20 manual blocks.",
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "adrenaline": {
@@ -161,15 +156,15 @@
       "color": "#ff5555",
       "currency": "sapphires",
       "cost_curve": "linear",
-      "base_cost": 12000000000000000,
-      "step": 90000000000000,
+      "base_cost": 3000000,
+      "step": 150000,
       "max": 1000,
       "required_pickaxe_level": 1750,
       "description": "Doubles the boost from your active pet for 20 seconds.",
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "rage": {
@@ -177,63 +172,63 @@
       "color": "#ff3333",
       "currency": "rubies",
       "cost_curve": "linear",
-      "base_cost": 5000000000000000,
-      "step": 20000000000000,
+      "base_cost": 6000000,
+      "step": 300000,
       "max": 1000,
       "required_pickaxe_level": 2500,
       "description": "Triples ordinary area-enchant trigger chances for 15 seconds. Rare endgame rolls stay rare.",
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "credit_finder": {
       "label": "Credit Finder",
       "color": "#55cc55",
-      "currency": "sapphires",
+      "currency": "rubies",
       "cost_curve": "linear",
-      "base_cost": 30000000000000000,
-      "step": 150000000000000,
+      "base_cost": 8000000,
+      "step": 400000,
       "max": 1000,
       "required_pickaxe_level": 3000,
       "description": "Very rarely finds one point for the Point Shop while manually mining.",
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "rewind": {
       "label": "Rewind",
       "color": "#55ffff",
-      "currency": "sapphires",
+      "currency": "rubies",
       "cost_curve": "linear",
-      "base_cost": 48000000000000000,
-      "step": 240000000000000,
+      "base_cost": 10000000,
+      "step": 500000,
       "max": 1000,
       "required_pickaxe_level": 3500,
       "description": "Pays the last 8 seconds of mined money and tokens again, once. No repeated or item rewards.",
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "energizer": {
       "label": "Energizer",
       "color": "#ffff55",
-      "currency": "sapphires",
+      "currency": "rubies",
       "cost_curve": "linear",
-      "base_cost": 60000000000000000,
-      "step": 300000000000000,
+      "base_cost": 12000000,
+      "step": 600000,
       "max": 1000,
       "required_pickaxe_level": 4250,
       "description": "Activates one random owned area or timed-boost enchant. Unlocks and cooldowns still apply.",
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     },
     "overdrive": {
@@ -241,28 +236,30 @@
       "color": "#ff5555",
       "currency": "rubies",
       "cost_curve": "linear",
-      "base_cost": 15000000000000000,
-      "step": 50000000000000,
+      "base_cost": 15000000,
+      "step": 750000,
       "max": 1000,
       "required_pickaxe_level": 5000,
       "description": "Doubles pickaxe EXP from mining for 30 seconds.",
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,
-        "power": 2.0
+        "power": 0.5
       }
     }
   },
   "effects": {
     "ruby_greed": {
-      "chance_per_level": 2.5e-05,
-      "chance_cap": 0.025,
-      "amount": 1000000
+      "chance_per_level": 4.5e-06,
+      "chance_cap": 0.005,
+      "amount": 1000000,
+      "chance_base": 0.0005
     },
     "sapphire_greed": {
-      "chance_per_level": 5e-06,
-      "chance_cap": 0.005,
-      "amount": 1000000
+      "chance_per_level": 2.25e-05,
+      "chance_cap": 0.025,
+      "amount": 1000000,
+      "chance_base": 0.0025
     },
     "fuel_finder": {
       "chance_per_level": 2e-06,
@@ -385,7 +382,7 @@
         "count": 1
       }
     ],
-    "upgrade_cost_multiplier": 625000000
+    "upgrade_cost_multiplier": 100000
   },
   "endgame": [
     "hyper_surge",

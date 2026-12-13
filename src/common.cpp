@@ -48,6 +48,23 @@ void Data::load(const std::filesystem::path& sourceRoot) {
     enchants = readJson(root / "data/enchants.json");
     crystals = readJson(root / "data/crystals.json");
     systems = readJson(root / "data/source_systems.json");
+    // Four evenly spaced payouts per doubling after the last fixed bonus.
+    auto& bonuses = systems["reward_milestones"];
+    if (!bonuses.empty()) {
+        const Json last = bonuses[bonuses.size() - 1];
+        for (auto base = last["blocks"].asInt64(); base >= 4 && base < MaxProgress; base *= 2) {
+            for (int i = 1; i <= 4; ++i) {
+                const auto blocks = base + base * i / 4;
+                if (blocks > MaxProgress)
+                    break;
+                Json bonus;
+                bonus["blocks"] = blocks;
+                bonus["tokens"] = std::floor(last["tokens"].asDouble() *
+                                              std::pow(double(blocks) / last["blocks"].asDouble(), 1.5));
+                bonuses.append(std::move(bonus));
+            }
+        }
+    }
     const auto economy = readJson(root / "data/native_economy.json");
     const auto content = readJson(root / "data/native_content.json");
     if (systems["data_revision"] != 2 || economy["data_revision"] != 2 || content["data_revision"] != 2)

@@ -63,7 +63,7 @@ const std::vector<std::string>& procEnchantIds() {
 }
 
 namespace {
-constexpr double progressLimit = 9000000000000000.0;
+constexpr double progressLimit = MaxProgress;
 constexpr double defaultCurrencyCap = 9e33;
 constexpr double earnedCurrencyLimit = 1e300;
 
@@ -573,6 +573,7 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
     const double ratio = std::min(100.0, 3.0 + std::max(0.0, moneyBoost - 1) * 1.75 +
                                              std::log10(fortuneLevel + 1.0) * 12.5);
     const double rampage = source == "autominer" ? 1 : field(context, "rampage_mult", 1, 101);
+    const int rush = source == "autominer" ? 0 : integer(context, "mining_rush");
     const auto finalMoney = [&](double money, double tokens) {
         if (ore)
             return 0.0;
@@ -580,12 +581,12 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
             money = std::max(money, std::floor(tokens * ratio));
         return currency(game, money * field(context["specialization"], "money", 1) *
                                   field(context["robots"], "money", 1, 5) *
-                                  field(context, "surge_mult", 1, 1.5) * rampage);
+                                  field(context, "surge_mult", 1, 1.5) * rampage * (rush == 1 ? 2 : 1));
     };
     const auto finalTokens = [&](double tokens) {
         return currency(game, tokens * field(context["specialization"], "token", 1) *
                                    field(context["robots"], "token", 1, 5) *
-                                   field(context, "surge_mult", 1, 1.5) * rampage);
+                                   field(context, "surge_mult", 1, 1.5) * rampage * (rush == 2 ? 3 : 1));
     };
     reward.money = finalMoney(rawMoney, rawTokens);
     reward.tokens = finalTokens(rawTokens);
@@ -608,7 +609,7 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
     reward.xp =
         currency(game, reward.xp * field(context["specialization"], "xp", 1) *
                            field(context["robots"], "xp", 1, 5) * field(context, "overdrive_mult", 1, 2) *
-                           rampage);
+                           rampage * (rush == 3 ? 2 : 1));
     return reward;
 }
 void applyMiningReward(Game& game, MiningReward& reward) {
@@ -636,10 +637,16 @@ void awardBlocks(Game& game, int removed) {
         std::min(progressLimit, points + std::floor(blocks / perPoint) -
                                     std::floor(previous / perPoint));
     game.addStatistic("points_earned", game.state["points"].asDouble() - points);
+    if (blocks < field(game.state, "_next_bonus"))
+        return;
     for (const auto& row : game.data.systems["reward_milestones"]) {
         const double target = field(row, "blocks");
+        if (blocks < target) {
+            game.state["_next_bonus"] = target;
+            break;
+        }
         const std::string key = std::to_string(static_cast<::Json::Int64>(target));
-        if (blocks < target || boolean(game.state["reward_claims"], key.c_str()))
+        if (boolean(game.state["reward_claims"], key.c_str()))
             continue;
         game.state["reward_claims"][key] = true;
         for (const char* kind : {"money", "tokens"}) {
@@ -1334,7 +1341,8 @@ void Game::premiumDrops() {
         const auto& cfg = data.enchants["effects"][id];
         const int level = std::min(enchantLevel(id), integer(def, "max"));
         return level > 0 && integer(state, "pick_level", 1) >= integer(def, "required_pickaxe_level", 1) &&
-               unit(*this) < std::min(field(cfg, "chance_cap"), level * field(cfg, "chance_per_level"));
+               unit(*this) < std::min(field(cfg, "chance_cap"), field(cfg, "chance_base") +
+                                                         level * field(cfg, "chance_per_level"));
     };
     for (const char* wallet : {"rubies", "sapphires"}) {
         const char* enchant = std::string(wallet) == "rubies" ? "ruby_greed" : "sapphire_greed";
@@ -1342,7 +1350,8 @@ void Game::premiumDrops() {
             continue;
         recordEnchantProc(enchant);
         const double before = field(state, wallet);
-        const double reward = std::floor(field(data.enchants["effects"][enchant], "amount", 1));
+        const double scale = 1 + std::floor(std::log2(1 + statistic("prestiges")));
+        const double reward = std::floor(field(data.enchants["effects"][enchant], "amount", 1) * scale);
         state[wallet] = currency(*this, before + reward);
         addStatistic(std::string(wallet) + "_earned", state[wallet].asDouble() - before);
         recordEnchantPayout(enchant, wallet, state[wallet].asDouble() - before);
@@ -1470,6 +1479,8 @@ Json Game::captureRewardContext() const {
     context["surge_mult"] = endgameMultiplier("hyper_surge");
     context["overdrive_mult"] = endgameMultiplier("overdrive");
     context["rampage_mult"] = 1 + rampageBonus();
+    if (field(state, "_rush_remaining") > 0)
+        context["mining_rush"] = state["_rush_kind"];
     return context;
 }
 
@@ -1510,6 +1521,14 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
     }
     if (manual && source == "manual") {
         advanceRampage();
+        if (field(state, "_rush_remaining") == 0) {
+            const int mined = integer(state, "_rush_blocks") + 1;
+            state["_rush_blocks"] = mined % RushBlocks;
+            if (mined == RushBlocks) {
+                state["_rush_kind"] = integer(state, "_rush_kind") % 3 + 1;
+                state["_rush_remaining"] = RushSeconds;
+            }
+        }
         tutorialEvent("mined");
         premiumDrops();
     }
@@ -1627,10 +1646,12 @@ int Game::tickAutominer(double seconds, const Json& sample) {
     return bps;
 }
 
-void Game::tick(double seconds) {
+void Game::tick(double seconds, bool pauseRampage) {
     if (!std::isfinite(seconds) || seconds <= 0)
         return;
-    if (field(state, "_rampage_remaining") > 0) {
+    if (!pauseRampage && field(state, "_rush_remaining") > 0)
+        state["_rush_remaining"] = std::max(0., field(state, "_rush_remaining") - seconds);
+    if (!pauseRampage && field(state, "_rampage_remaining") > 0) {
         double remaining = field(state, "_rampage_remaining") - seconds;
         if (remaining <= 0) {
             const Json& cfg = data.balance["rampage"];

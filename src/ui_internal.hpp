@@ -55,6 +55,7 @@ struct UI::Impl {
     std::string enchantCategory = "tokens";
     std::string devTab = "items";
     std::string helpPage;
+    std::string settingsTab = "Gameplay";
     std::string helpTab = "commands";
     std::string helpQuery;
     std::string milestoneTrack;
@@ -122,7 +123,6 @@ struct UI::Impl {
     void tutorialHud(Rect timers);
     std::string tutorialInstruction() const;
     void settings();
-    void bindings();
     void tool();
     void enchants();
     int remainingEnchant() const;

@@ -4,6 +4,9 @@
 #include <deque>
 #include <random>
 namespace prison {
+constexpr int RushBlocks = 250;
+constexpr int RushSeconds = 45;
+constexpr const char* RushLabels[] = {"", "2x mining money", "3x mining tokens", "2x mining EXP"};
 constexpr int VaultPageSize = 54;
 constexpr int MaxVaultPages = 25;
 struct TimedMultiplier {
@@ -13,7 +16,8 @@ enum class StatisticFormat { Count, Time, Currency };
 struct Milestone {
     std::string key, title, objective;
     double progress;
-    int target, points;
+    ::Json::Int64 target;
+    int points;
     bool claimed;
     bool ready() const { return !claimed && progress >= target; }
 };
@@ -51,7 +55,7 @@ class Game {
                            const std::string& source = "manual", const Json& context = Json());
     void finishProc(int virtualBlocks, int compressedBlocks, const Json& context = Json());
     void awardBomb(int removed, int samples, int side, const Json& context, const Json& sample);
-    void tick(double seconds);
+    void tick(double seconds, bool pauseRampage = false);
     int tickAutominer(double seconds, const Json& sample);
     int autominerTickCost() const;
     Result autoProgression();
@@ -112,7 +116,7 @@ class Game {
     bool inShaft() const;
     bool shaftComplete() const;
     const Json& shaftCondition() const;
-    Json shaftFloor(int depth) const;
+    Json shaftFloor(::Json::Int64 depth) const;
     Result shaftAction(const std::string& action, const Json& args = Json());
     bool recordShaftMining(int blocks);
     Result progressionAction(const std::string& action, const Json& args);

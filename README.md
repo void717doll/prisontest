@@ -26,7 +26,7 @@ press **M**, then choose **More** to find the point shop, contracts and
 milestones. type `/milestones claim` to collect earned points or `/help` to
 look up a command.
 
-in **Settings**, turn on **Auto Rank Up** to buy every rank you can afford.
+under **Settings → Gameplay**, **Auto Rank Up** buys all affordable ranks.
 **Auto Prestige** spends your entire cash balance once you can afford the
 fee at rank Z. it also triggers rebirths. both switches start off in each world.
 

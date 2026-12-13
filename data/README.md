@@ -103,25 +103,21 @@ once. if inventory is full, the saved crystal waits for `/boss claim` and preven
 another spawn until collected. `/test boss` summons the unlocked variant in a
 development world.
 
-native `shaft` defines its prestige requirement, block-target progression and
-four floor conditions. each doubling of depth adds one target/difficulty band;
-targets cap at the smaller of `max_blocks` and half the mine volume.
-the depth multiplier caps at 2x, on top of the condition's dig scale. ordinary
-floors award `clear_points`; every `milestone_interval` floors doubles it. accepted
-floors keep their saved terms. new depths continue without increasing terrain size. the active and return mines are stored
-in the world save, not in a growing list of previous floors.
+each doubling of shaft depth adds 150 blocks, 0.1 to the dig scale and
+one point. every tenth floor doubles the payout. floors refill as needed.
+the save holds the active floor, its terms and the mine to return to.
 
-native `contracts` defines the rotating goals, base targets and point rewards.
-three consecutive entries are offered; claiming advances the board. all targets
-and point rewards scale by `1 + min(rebirth, 10)`. accepted terms stay in the save.
+contracts and expeditions increase targets and points after 5, 15, 35, 75
+and subsequent completions on the same curve. each counts its own completions.
+contracts also gain one stage per rebirth through ten, then at 11, 13, 17
+and so on. accepted terms stay in the save. expeditions use the unlocked
+species route or the quarry. pet levels reduce targets by 0.2% each through
+level 75. food and egg quantities stay fixed.
 
-native `expeditions` defines up to three concurrent trips and routes keyed by
-region. a matching pet species uses its unlocked route, otherwise the quarry.
-level reduces the route's block target by 0.2% per level, capped at level 75;
-routes award 1 point, or 2 for ember; rarity adds no points. each route also
-supplies the listed food or egg stack. pet payloads and progress are saved.
-older unclaimed points are capped to the current route. expeditions advance
-through mining rather than offline timers.
+each achievement track continues by doubling the last target and adding
+the last fixed point award to each successive payout. `reward_milestones`
+sets automatic bonuses through one million blocks. each doubling adds four
+evenly spaced payouts. tokens scale with the block ratio to the power 1.5.
 
 mine upgrades are available before rebirth: ore density costs 500b/10 points,
 2.5t/25 points and 10t/50 points for its first three levels. the last two cost
@@ -166,24 +162,18 @@ base enchant definitions, appends `order`, adds `effects`, and exposes
 native prices use `ceil((base_cost + current_level * step) * late_scale)` per
 level. `late_cost_scaling` applies to both native and ordinary enchants; its
 multiplier is 1 below its start level. gem enchants start scaling at level 100
-with power 2; Time Finder starts at 10 because its cap is 100. ruby base/step prices were raised 1,000x and sapphires 2,000x;
-token-paid RubyGreed and gem drop amounts/chances are unchanged. keep these
-tables in sync when changing the bundled data.
-robot upgrade prices still use their separate `upgrade_cost_multiplier`.
+with power 0.5. Time Finder starts at 10 because its cap is 100.
+SapphireGreed costs tokens, RubyGreed costs sapphires. direct pickaxe blocks
+roll sapphires at up to 2.5% and rubies at up to 0.5%. drop size scales
+by `1 + floor(log2(1 + total prestige))`. robot upgrades use their own
+`upgrade_cost_multiplier`.
+
 on load, saves without `gem_currency_version: 1` convert existing gem balances
 at 1:1m, then record that version. both wallets use the ordinary currency cap
 instead of the smaller progression-counter cap. purchased levels and other
 currencies do not change.
-RubyGreed is token-paid, SapphireGreed is ruby-paid, and gems are rolled only
-for manual blocks. jackpot weights sum to 100; its drops use current crystal
-and part tiers. FuelFinder and robot discovery also use manual blocks only.
-premium drop caps are 2.5% for rubies, 0.5% for sapphires and 0.2% for fuel.
-their per-level chances fall by the same factors, making them 10x, 20x and 40x
-rarer than the previous pass. robots use `upgrade_cost_multiplier` on both gem
-prices after summing every purchased level, including sapphire gate crossings.
-robot fuel and boost settings are defined in the `robots` table; cached help
-keeps the short explanation. fuel items still supply 250
-units and loaded fuel is not rescaled. tables contain no executable logic.
+FuelFinder and robot discovery also use manual blocks only. fuel items
+supply 250 units. loaded fuel stays unchanged.
 
 `currencies.*.color` supplies scoreboard values, chat amounts and menu costs.
 tokens use gold (`#ffcc44`); Token Greed lore and TokenBoost robots use the same

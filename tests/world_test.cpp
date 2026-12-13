@@ -36,6 +36,27 @@ int main(int argc, char** argv) {
 #else
         const std::filesystem::path root = argc > 1 ? argv[1] : ".";
 #endif
+        Data full;
+        full.load(root);
+        Mine shaft(full);
+        prison::Json options;
+        options["shaft"]["depth"] = 3000000001LL;
+        options["shaft"]["condition"] = "steady";
+        shaft.configure(options);
+        shaft.reset(0, 1);
+        finish(shaft);
+        const auto shaftGeneration = shaft.generation();
+        Cell cell;
+        while (shaft.minedRatio() < .4 && shaft.nextTarget(cell))
+            shaft.dig(cell);
+        shaft.tick(20);
+        check(shaft.generation() == shaftGeneration, "shaft waits beyond the normal refill threshold");
+        while (shaft.minedRatio() < .75 && shaft.nextTarget(cell))
+            shaft.dig(cell);
+        shaft.tick(20);
+        finish(shaft);
+        check(shaft.generation() != shaftGeneration && shaft.remaining() == shaft.total(),
+              "deep shaft floors refill before running out of blocks");
         const auto data = load(root);
         Mine mine(data);
         mine.reset(0, 0, 1234);

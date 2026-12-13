@@ -3,11 +3,11 @@
 
 namespace prison {
 namespace {
-constexpr int supplyLimit = 1000000000;
-int amount(const Json& value, int maximum = supplyLimit) {
-    if (!value.isNumeric() || !std::isfinite(value.asDouble()))
-        return 0;
-    return int(std::clamp(value.asDouble(), 0.0, double(maximum)));
+int amount(const Json& value, int maximum = 1000000000) {
+    return int(progressCount(value, maximum));
+}
+int completionStage(double completed) {
+    return 1 + int(std::log2(1 + completed / 5));
 }
 const Json& find(const Json& rows, const std::string& id) {
     for (const auto& row : rows)
@@ -43,8 +43,8 @@ void Game::loadProgression() {
         const auto key = row["id"].asString();
         value["upgrades"][key] = amount(old["upgrades"][key], int(row["levels"].size()));
     }
-    value["contracts_completed"] = amount(old["contracts_completed"]);
-    value["contract_serial"] = amount(old["contract_serial"]);
+    value["contracts_completed"] = progressCount(old["contracts_completed"]);
+    value["contract_serial"] = progressCount(old["contract_serial"]);
     value["contract"] = Json();
     const auto& active = old["contract"];
     if (active.isObject() && active["id"].isString() && active["region"].isString()) {
@@ -52,13 +52,13 @@ void Game::loadProgression() {
         const auto& place = find(regions, active["region"].asString());
         if (definition.isObject() && place.isObject()) {
             Json contract = definition;
-            contract["goal"] = std::max(1, amount(active["goal"], 100000000));
+            contract["goal"] = std::max(1, amount(active["goal"], 1100000000));
             contract["progress"] = amount(active["progress"], contract["goal"].asInt());
-            contract["points"] = amount(active["points"], 22000) + amount(active["materials"], 1000);
+            contract["points"] = amount(active["points"], 220000) + amount(active["materials"], 1000);
             contract.removeMember("materials");
             contract["region"] = place["id"];
-            contract["serial"] = std::max(1, amount(active["serial"]));
-            value["contract_serial"] = std::max(value["contract_serial"].asInt(), contract["serial"].asInt());
+            contract["serial"] = std::max<::Json::Int64>(1, progressCount(active["serial"]));
+            value["contract_serial"] = std::max(value["contract_serial"].asInt64(), contract["serial"].asInt64());
             value["contract"] = std::move(contract);
         } else if ((active["kind"] == "caves" || active["kind"] == "crates") &&
                    amount(active["goal"]) > 0 && amount(active["progress"]) >= amount(active["goal"])) {
@@ -66,9 +66,10 @@ void Game::loadProgression() {
                                                amount(active["materials"], 1000));
         }
     }
-    value["expedition_serial"] = amount(old["expedition_serial"]);
+    value["expedition_serial"] = progressCount(old["expedition_serial"]);
     value["expeditions"] = Json(::Json::arrayValue);
-    std::set<int> serials;
+    const int tripStage = completionStage(statistic("expeditions_completed"));
+    std::set<::Json::Int64> serials;
     if (old["expeditions"].isArray())
         for (const auto& saved : old["expeditions"]) {
             if (!saved.isObject() || !saved["pet"].isObject() || saved["pet"].get("id", "") != "pet" ||
@@ -78,21 +79,21 @@ void Game::loadProgression() {
             const auto& place = find(regions, saved["region"].isString() ? saved["region"].asString() : "");
             trip["region"] = place.isObject() ? place["id"] : Json("quarry");
             const auto& route = find(data.systems["expeditions"]["routes"], trip["region"].asString());
-            trip["points"] = std::min(route["points"].asInt(),
-                                      amount(saved["points"], 2000) + amount(saved["materials"], 1000));
+            trip["points"] = std::min(route["points"].asInt() * tripStage,
+                                      amount(saved["points"], 52000) + amount(saved["materials"], 1000));
             trip.removeMember("material");
             trip.removeMember("materials");
-            trip["goal"] = std::max(1, amount(saved["goal"], 100000000));
-            trip["progress"] = amount(saved["progress"], trip["goal"].asInt());
+            trip["goal"] = std::max<::Json::Int64>(1, progressCount(saved["goal"], 100000000LL * tripStage));
+            trip["progress"] = progressCount(saved["progress"], trip["goal"].asInt64());
             trip["pet"]["count"] = 1;
-            int serial = amount(saved["serial"]);
+            auto serial = progressCount(saved["serial"]);
             if (serial == 0 || serials.count(serial))
-                serial = std::min(supplyLimit, value["expedition_serial"].asInt() + 1);
+                serial = std::min(MaxProgress, value["expedition_serial"].asInt64() + 1);
             while (serials.count(serial))
                 --serial;
             trip["serial"] = serial;
             serials.insert(serial);
-            value["expedition_serial"] = std::max(value["expedition_serial"].asInt(), serial);
+            value["expedition_serial"] = std::max(value["expedition_serial"].asInt64(), serial);
             trip["loot"] = Json(::Json::arrayValue);
             if (saved["loot"].isArray())
                 for (const auto& item : saved["loot"]) {
@@ -180,8 +181,8 @@ Result Game::progressionAction(const std::string& action, const Json& args) {
         const auto& quote = find(choices, id);
         if (quote.isNull() || quote != args)
             return {false, "The contract changed. Choose it again."};
-        const int serial = amount(state["progression"]["contract_serial"]);
-        if (serial == supplyLimit)
+        const auto serial = progressCount(state["progression"]["contract_serial"]);
+        if (serial == MaxProgress)
             return {false, "Contract limit reached."};
         Json contract = quote;
         contract["serial"] = serial + 1;
@@ -204,7 +205,7 @@ Result Game::progressionAction(const std::string& action, const Json& args) {
         state["points"] = std::min(9e15, beforePoints + contract["points"].asDouble());
         addStatistic("points_earned", state["points"].asDouble() - beforePoints);
         state["progression"]["contracts_completed"] =
-            std::min(supplyLimit, amount(state["progression"]["contracts_completed"]) + 1);
+            std::min(MaxProgress, progressCount(state["progression"]["contracts_completed"]) + 1);
         state["progression"]["contract"] = Json();
         return {true, "Contract complete: +" + contract["points"].asString() + " points.", "contracts"};
     }
@@ -217,8 +218,8 @@ Result Game::progressionAction(const std::string& action, const Json& args) {
         const int limit = std::clamp(data.systems["expeditions"].get("slots", 3).asInt(), 1, 3);
         if (trips.size() >= unsigned(limit))
             return {false, "All expedition slots are in use."};
-        const int serial = amount(state["progression"]["expedition_serial"]);
-        if (serial == supplyLimit)
+        const auto serial = progressCount(state["progression"]["expedition_serial"]);
+        if (serial == MaxProgress)
             return {false, "Expedition limit reached."};
         Json trip = quote;
         trip.removeMember("index");
@@ -239,7 +240,7 @@ Result Game::progressionAction(const std::string& action, const Json& args) {
             return {false, "That expedition has already ended."};
         const Json trip = trips[at];
         const bool claim = action == "expedition_claim";
-        if (claim && trip["progress"].asInt() < trip["goal"].asInt())
+        if (claim && trip["progress"].asInt64() < trip["goal"].asInt64())
             return {false, "The expedition is not finished."};
         const Json before = state["inventory_slots"];
         bool fits = giveItem(trip["pet"]);
@@ -273,8 +274,8 @@ void Game::recordMining(int blocks, int ores, const Json& context) {
     recordProgress("blocks", blocks, context);
     recordProgress("ores", std::clamp(ores, 0, blocks), context);
     for (auto& trip : state["progression"]["expeditions"])
-        if (amount(trip["serial"]) <= amount(context["expedition_serial"]))
-            trip["progress"] = std::min(trip["goal"].asInt(), trip["progress"].asInt() + blocks);
+        if (progressCount(trip["serial"]) <= progressCount(context["expedition_serial"]))
+            trip["progress"] = std::min(trip["goal"].asInt64(), trip["progress"].asInt64() + blocks);
 }
 
 void Game::recordProgress(const std::string& kind, int count, const Json& context) {
@@ -293,11 +294,13 @@ Json Game::contractChoices() const {
     const auto& definitions = data.systems["contracts"];
     if (!definitions.isArray() || definitions.empty())
         return choices;
-    const int round = amount(state["progression"]["contracts_completed"]);
-    const int stage = 1 + amount(state["rebirth"], 10);
+    const auto round = progressCount(state["progression"]["contracts_completed"]);
+    const double rebirth = statistic("rebirths");
+    const int stage = completionStage(round) + int(std::min(10., rebirth)) +
+                      int(std::log2(1 + std::max(0., rebirth - 10)));
     const auto& region = find(data.systems["regions"], state["progression"]["mine"].asString());
     for (unsigned i = 0; i < 3 && i < definitions.size(); ++i) {
-        Json quote = definitions[(unsigned(round) + i) % definitions.size()];
+        Json quote = definitions[unsigned((round + i) % definitions.size())];
         quote["goal"] = quote["goal"].asInt() * stage;
         quote["points"] = quote["points"].asInt() * stage;
         quote["region"] = region["id"];
@@ -339,9 +342,10 @@ Json Game::expeditionQuote(int inventoryIndex) const {
     quote["index"] = inventoryIndex;
     quote["pet"] = pet;
     quote["region"] = route["id"];
-    quote["goal"] = std::max(1, int(std::ceil(route["blocks"].asDouble() *
-                                              (1 - std::clamp(amount(pet["level"], 75), 1, 75) * .002))));
-    quote["points"] = route["points"];
+    const int stage = completionStage(statistic("expeditions_completed"));
+    const double discount = 1 - std::clamp(amount(pet["level"], 75), 1, 75) * .002;
+    quote["goal"] = ::Json::Int64(std::ceil(route["blocks"].asDouble() * stage * discount));
+    quote["points"] = route["points"].asInt() * stage;
     quote["loot"].append(route["loot"]);
     return quote;
 }
