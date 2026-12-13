@@ -61,6 +61,12 @@ opens more choices for paths, lamps, flowers and banners.
 
 ## equipment and pets
 
+in **Settings → Auto Combine**, turn on **Multipliers** or **Crystals**
+for this world. four sell multipliers with the same strength and duration
+make one with double the strength (up to 25x) and triple the duration.
+four unidentified crystals or dust of the same tier make a crystal one
+tier higher. both switches work on inventory items only.
+
 open `/enchant` and choose **Max affordable** to preview a purchase.
 check the quantity and cost before pressing **Buy**. the quantity
 resets to one after buying or switching enchants.

@@ -669,18 +669,34 @@ void settings(Fixture& f) {
     f.click({toggle, y + 228});
     check(f.game.state["settings"]["auto_rankup"] == false &&
               f.game.state["settings"]["auto_prestige"] == false, "both switches turn off");
-    f.click({x + 570, y + 16});
+    f.click({x + 195, y + 16});
+    f.context.actions.clear();
+    f.game.state["inventory_slots"][1] = item("crystal");
+    f.game.state["inventory_slots"][1]["count"] = 4;
+    f.click({toggle, y + 124});
+    check(f.action("save") && f.game.state["settings"]["auto_combine_multipliers"] == true &&
+              f.game.state["inventory_slots"][1]["count"] == 4, "multiplier switch is independent");
+    f.context.actions.clear();
+    f.click({toggle, y + 228});
+    check(f.action("save") && f.game.state["settings"]["auto_combine_crystals"] == true &&
+              f.game.state["inventory_slots"][1]["tier"] == 2, "crystal switch combines existing items");
+    f.paint("settings-auto-combine");
+    f.click({toggle, y + 124});
+    f.click({toggle, y + 228});
+    check(f.game.state["settings"]["auto_combine_multipliers"] == false &&
+              f.game.state["settings"]["auto_combine_crystals"] == false, "auto combine switches turn off");
+    f.click({x + 580, y + 16});
     f.paint("settings-controls");
     f.click({x + 80, y + 175});
     f.key(SDLK_ESCAPE);
     check(f.ui.menu() == "settings", "cancel key binding without leaving controls");
-    f.click({x + 400, y + 16});
+    f.click({x + 450, y + 16});
     f.click({x + 80, y + 140});
     check(f.context.settings["master_volume"].asDouble() == 0 && f.action("settings"), "mute saves");
     f.click({x + 500, y + 140});
     check(f.context.settings["master_volume"] == defaultSettings()["master_volume"], "restore volume");
     f.paint("settings-sound");
-    f.click({x + 240, y + 16});
+    f.click({x + 325, y + 16});
     f.paint("settings-display");
     check(f.context.settings["vsync"].asBool(), "vsync is enabled by default");
     f.click({x + 500, y + 154});

@@ -302,9 +302,9 @@ void UI::Impl::settings() {
         });
         return;
     }
-    const float tabWidth = (width - 24) / 4;
+    const float tabWidth = (width - 32) / 5;
     float left = x;
-    for (const std::string tab : {"Gameplay", "Display", "Sound", "Controls"}) {
+    for (const std::string tab : {"Gameplay", "Auto Combine", "Display", "Sound", "Controls"}) {
         Rect area{left, y, tabWidth, 36};
         button(area, tab, [this, tab] { settingsTab = tab; });
         if (settingsTab == tab)
@@ -313,7 +313,7 @@ void UI::Impl::settings() {
     }
     y += 62;
     const float right = x + half + 12;
-    if (settingsTab == "Gameplay") {
+    if (settingsTab == "Gameplay" || settingsTab == "Auto Combine") {
         label(x, y, ctx.playing ? "Saved with this world" : "Open a world to change these settings", 17);
         auto worldToggle = [&](float top, const std::string& group, const std::string& key,
                                const std::string& title, const std::string& description) {
@@ -322,9 +322,18 @@ void UI::Impl::settings() {
             const bool on = ctx.playing && game.state[group][key] == true;
             button({x + width - 100, top, 100, 36}, on ? "On" : "Off", [this, group, key, on] {
                 game.state[group][key] = !on;
+                if (!on && settingsTab == "Auto Combine")
+                    game.autoCombine();
                 action("save");
             }, ctx.playing);
         };
+        if (settingsTab == "Auto Combine") {
+            worldToggle(y + 46, "settings", "auto_combine_multipliers", "Multipliers",
+                        "Combine four matching sell multipliers. Stops at 25x.");
+            worldToggle(y + 150, "settings", "auto_combine_crystals", "Crystals",
+                        "Combine four same-tier crystals or dust. Identified crystals stay untouched.");
+            return;
+        }
         worldToggle(y + 46, "settings", "auto_rankup", "Auto Rank Up",
                     "Buy every rank you can afford, up to Z.");
         worldToggle(y + 150, "settings", "auto_prestige", "Auto Prestige",

@@ -104,6 +104,7 @@ class Game {
     Json crystalConversionQuote(int index) const;
     Json crystalCombineQuote(const Json& selected) const;
     Json multiplierRecipes() const;
+    void autoCombine();
     const Json& pointShopProducts() const;
     std::string filterPattern(const Json& item, bool family = false) const;
     Json filterProfile(const Json& settings) const;

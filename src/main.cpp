@@ -836,6 +836,8 @@ int run(const Options& options) {
             const double played = game.statistic("playtime_seconds");
             game.tick(elapsed, ui.paused());
             if (std::floor(played) != std::floor(game.statistic("playtime_seconds"))) {
+                if (!ui.capturesInput())
+                    game.autoCombine();
                 int unlocked = 0, ready = 0;
                 std::string title;
                 for (const auto& row : game.milestones()) {

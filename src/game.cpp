@@ -714,6 +714,8 @@ void Game::newWorld(bool devmode) {
         state[key] = Json(::Json::objectValue);
     state["settings"]["auto_rankup"] = false;
     state["settings"]["auto_prestige"] = false;
+    state["settings"]["auto_combine_multipliers"] = false;
+    state["settings"]["auto_combine_crystals"] = false;
     state["message_settings"]["visual_enchants"] = false;
     for (const char* kind : {"money", "token", "xp"})
         state["boosts"][kind] = Json(::Json::arrayValue);
@@ -811,7 +813,7 @@ void Game::loadSnapshot(const Json& snapshot) {
     state["enchant_colors_enabled"] = boolean(snapshot, "enchant_colors_enabled", true);
     if (!state["settings"].isObject())
         state["settings"] = Json(::Json::objectValue);
-    for (const char* key : {"auto_rankup", "auto_prestige"})
+    for (const char* key : {"auto_rankup", "auto_prestige", "auto_combine_multipliers", "auto_combine_crystals"})
         state["settings"][key] = boolean(state["settings"], key);
     for (const char* key : {"show_scoreboard", "show_max_labels"})
         state["settings"][key] = boolean(state["settings"], key, true);

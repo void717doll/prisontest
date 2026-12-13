@@ -544,6 +544,42 @@ Json Game::crystalCombineQuote(const Json& selected) const {
     return quote;
 }
 
+void Game::autoCombine() {
+    const auto& settings = state["settings"];
+    if (settings["auto_combine_multipliers"] == true) {
+        // Each successful batch consumes four items per output. Repeat for newly formed sets.
+        bool changed;
+        do {
+            changed = false;
+            for (auto recipe : multiplierRecipes()) {
+                if (recipe["count"].asInt() < 4 || recipe["amount"].asDouble() >= 25)
+                    continue;
+                recipe["all"] = true;
+                if (itemAction("combinemulti", recipe).ok)
+                    changed = true;
+            }
+        } while (changed);
+    }
+    if (settings["auto_combine_crystals"] == true) {
+        const auto& slots = state["inventory_slots"];
+        Json request;
+        int eligible = 0;
+        for (unsigned i = 1; i < slots.size(); ++i) {
+            const auto& item = slots[i];
+            if (id(item) != "crystal_dust" &&
+                (id(item) != "crystal" || item.get("identified", false) != false))
+                continue;
+            Json row;
+            row["index"] = i;
+            row["item"] = item;
+            request["items"].append(std::move(row));
+            eligible += count(item);
+        }
+        if (eligible >= 4)
+            itemAction("combinecrystals", request);
+    }
+}
+
 Result Game::itemAction(const std::string& action, const Json& args) {
     if (action == "combinecrystals") {
         const auto quote = crystalCombineQuote(args.isObject() ? args["items"] : Json());
@@ -998,19 +1034,24 @@ Result Game::itemAction(const std::string& action, const Json& args) {
         if (!std::isfinite(amount) || !std::isfinite(duration) || amount < 1 || duration <= 0 ||
             duration > std::numeric_limits<double>::max() / 3)
             return fail("Invalid multiplier.");
+        int batches = 1;
         if (args.isMember("slots")) {
             bool unchanged = false;
             for (const auto& recipe : multiplierRecipes())
                 if (recipe["amount"].asDouble() == amount && recipe["duration"].asDouble() == duration &&
-                    recipe["slots"] == args["slots"])
+                    recipe["slots"] == args["slots"]) {
                     unchanged = true;
+                    if (args.get("all", false) == true)
+                        batches = std::max(1, recipe["count"].asInt() / 4);
+                    break;
+                }
             if (!unchanged)
                 return fail("Items changed. Choose the multipliers again.");
         }
         if (amount >= 25)
             return fail("That multiplier is already 25x.");
         Json planned = slots;
-        int needed = 4;
+        int needed = 4 * batches;
         for (unsigned i = 1; i < planned.size() && needed > 0; ++i)
             if (id(planned[i]) == "multiplier" &&
                 rewardKind(planned[i].get("boost_type", "sell").asString()) == "money" &&
@@ -1025,13 +1066,13 @@ Result Game::itemAction(const std::string& action, const Json& args) {
         Json output;
         output["id"] = "multiplier";
         output["boost_type"] = "sell";
-        output["count"] = 1;
+        output["count"] = batches;
         output["amount"] = std::min(25.0, amount * 2);
         output["duration"] = duration * 3;
         if (!insert(planned, output, 1))
             return fail("Make room for the combined multiplier.");
         slots = planned;
-        addStatistic("multipliers_combined");
+        addStatistic("multipliers_combined", batches);
         return success("Combined four sell multipliers.");
     }
     if (action == "autominer_start") {

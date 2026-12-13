@@ -87,6 +87,62 @@ void binning(const prison::Data& data) {
           "eligible items keep their salvage payout");
 }
 
+void autoCombine(const prison::Data& data) {
+    prison::Game game(data);
+    clear(game);
+    check(game.command("/givemultiplier 2 1h 17").ok && game.command("/givemultiplier 2 30m 3").ok,
+          "grant auto combine inputs");
+    auto& slots = game.state["inventory_slots"];
+    slots[6] = item("crystal", 13);
+    slots[7] = item("crystal_dust", 3);
+    slots[8] = item("crystal");
+    slots[8]["identified"] = true;
+    slots[8]["boost"] = 42;
+    const auto identified = slots[8];
+    slots[9] = item("multiplier", 4);
+    slots[9]["boost_type"] = "token";
+    slots[9]["amount"] = 2;
+    slots[9]["duration"] = 3600;
+    const auto before = game.snapshot();
+    game.autoCombine();
+    check(game.snapshot() == before, "auto combine defaults off");
+    game.state["settings"]["auto_combine_multipliers"] = true;
+    game.autoCombine();
+    check(game.statistic("multipliers_combined") == 5 && total(slots, "multiplier") == 9 &&
+              slots[9]["count"] == 4 && total(slots, "crystal") == 14,
+          "combine matching sell multipliers only and keep remainders");
+    bool strong = false;
+    for (const auto& recipe : game.multiplierRecipes())
+        strong |= recipe["amount"].asDouble() == 8 && recipe["duration"].asDouble() == 32400;
+    check(strong, "auto combine repeats multiplier recipes");
+    game.state["settings"]["auto_combine_crystals"] = true;
+    game.autoCombine();
+    check(total(slots, "crystal") == 2 && total(slots, "crystal_dust") == 0 && slots[8] == identified &&
+              game.statistic("crystals_crafted") == 5,
+          "unidentified crystals and dust cascade without consuming identified crystals");
+    auto saved = game.snapshot();
+    game.loadSnapshot(saved);
+    check(game.state["settings"]["auto_combine_crystals"] == true &&
+              game.state["settings"]["auto_combine_multipliers"] == true, "auto combine persists per world");
+    saved["settings"].removeMember("auto_combine_crystals");
+    saved["settings"]["auto_combine_multipliers"] = "true";
+    game.loadSnapshot(saved);
+    check(game.state["settings"]["auto_combine_crystals"] == false &&
+              game.state["settings"]["auto_combine_multipliers"] == false, "old saves require opt-in");
+
+    clear(game);
+    full(game);
+    game.state["settings"]["auto_combine_crystals"] = true;
+    game.state["inventory_slots"][1] = item("crystal", 5);
+    const auto packed = game.snapshot();
+    game.autoCombine();
+    check(game.snapshot() == packed, "failed automatic combination keeps all items");
+    game.state["inventory_slots"][2] = Value();
+    game.autoCombine();
+    check(game.state["inventory_slots"][2]["tier"] == 2 && total(game.state["inventory_slots"], "crystal") == 2,
+          "automatic combination retries when space opens");
+}
+
 void combiningCrystals(const prison::Data& data) {
     prison::Game game(data);
     clear(game);
@@ -441,6 +497,7 @@ int main(int argc, char** argv) {
         data.load(argc > 1 ? argv[1] : "..");
         binning(data);
         combiningCrystals(data);
+        autoCombine(data);
         filterRouting(data);
         voidFilter(data);
         hatcheryProgress(data);
