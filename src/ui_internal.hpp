@@ -9,7 +9,7 @@ struct UI::Impl {
     Renderer& draw;
     UiContext& ctx;
     std::string page = "title";
-    std::string previous = "title";
+    std::vector<std::string> parents;
     std::string field;
     std::map<std::string, std::string> inputs;
     float mouseX = 0, mouseY = 0;
@@ -58,9 +58,7 @@ struct UI::Impl {
     std::string helpTab = "commands";
     std::string helpQuery;
     std::string milestoneTrack;
-    std::string milestoneReturn;
     std::string statisticsCategory = "General";
-    std::string statisticsReturn;
     std::string quarryCategory = "theme";
     float helpListScroll = 0, helpListMaximum = 0;
     Rect helpListBox{};
@@ -87,7 +85,8 @@ struct UI::Impl {
     Impl(Game& g, Renderer& r, UiContext& c);
     void action(const std::string& kind, const std::string& value = "");
     void settingsChanged();
-    void setPage(const std::string& name);
+    void setPage(std::string name, bool child = false);
+    void back();
     void apply(const Result& result);
     void command(const std::string& value);
     bool visible(Rect box) const;

@@ -273,8 +273,8 @@ void UI::Impl::hud() {
             ctx.settings["hud"] = Json(::Json::objectValue);
             settingsChanged();
         });
-        button({width - 108, 6, 96, 31}, "Done", [this] {
-            setPage("");
+        button({width - 108, 6, 96, 31}, parents.empty() ? "Done" : "Back", [this] {
+            back();
             settingsChanged();
         });
     }

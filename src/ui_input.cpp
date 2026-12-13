@@ -195,18 +195,7 @@ void UI::Impl::event(const SDL_Event& event) {
         return;
     }
     if (key == SDLK_ESCAPE) {
-        if (page == "milestones")
-            setPage(milestoneReturn);
-        else if (page == "statistics")
-            setPage(statisticsReturn);
-        else if (page == "pet_food")
-            setPage("pets");
-        else if (page == "confirm" && confirmAction == "pet_food")
-            setPage(confirmArgs.get("pets", Json()).isArray() ? "pet_food" : "pets");
-        else if (page == "confirm" && confirmAction == "bin_items")
-            setPage("bin");
-        else
-            setPage(ctx.playing ? (page.empty() ? "pause" : "") : "title");
+        back();
         return;
     }
     if (!field.empty()) {

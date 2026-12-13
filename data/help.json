@@ -485,7 +485,7 @@
             "item viewer leaves your held tool visible while adjusting its size, angle, field of view and handedness.",
             "Pet Companion shows or hides your equipped pet beside you. its mining boost stays active when hidden.",
             "Show Crystal Tiers adds coloured tier labels before dark gray arrows on the pickaxe tooltip. percentages and boost types stay visible. turn it off to show only the original coloured arrows.",
-            "Right Shift opens the HUD editor; F8 also works. Crosshair, held-item name and tool progress stay fixed. Escape closes menus directly to gameplay.",
+            "Right Shift opens the HUD editor; F8 also works. Crosshair, held-item name and tool progress stay fixed. Back or Escape returns to the previous menu. Done closes the last menu.",
             "/scoreboard [on|off|toggle], or /sc, controls scoreboard visibility. This is saved with the world."
           ],
           "keywords": [

@@ -47,16 +47,18 @@ void UI::Impl::settingsChanged() {
     action("settings");
 }
 
-void UI::Impl::setPage(const std::string& name) {
-    if (name == "milestones" && page != name) {
-        milestoneReturn = page == "more" || page == "statistics" || page == "rewards" ? page : "";
+void UI::Impl::back() {
+    if (!parents.empty())
+        setPage(parents.back());
+    else
+        setPage(ctx.playing ? (page.empty() ? "pause" : "") : "title");
+}
+
+void UI::Impl::setPage(std::string name, bool child) {
+    if (name == "milestones" && page != name)
         milestoneTrack = game.data.systems["achievements"][0]["title"].asString();
-    }
-    if ((name == "statistics" || name == "stats" || name == "records") && page != "statistics" &&
-        page != "milestones") {
-        statisticsReturn = page == "pause" || page == "more" ? page : "";
+    if ((name == "statistics" || name == "stats") && page != "statistics" && page != "milestones")
         statisticsCategory = "General";
-    }
     if (name == "records")
         statisticsCategory = "Records";
     if (name != "pet_food" && name != "confirm")
@@ -71,6 +73,7 @@ void UI::Impl::setPage(const std::string& name) {
         game.tutorialAction("skip");
         action("save");
     }
+    const auto origin = page;
     page = name;
     if (page == "stats" || page == "records")
         page = "statistics";
@@ -138,6 +141,16 @@ void UI::Impl::setPage(const std::string& name) {
             }
         }
         page = "confirm";
+    }
+    if (page.empty() || page == "title" || page == "chat" || page == "pause")
+        parents.clear();
+    else if (page != origin) {
+        const auto parent = std::find(parents.begin(), parents.end(), page);
+        if (parent != parents.end())
+            parents.erase(parent, parents.end());
+        else if ((child || page == "confirm" || page == "confirm_prestige" || page == "confirm_rebirth") &&
+                 !origin.empty() && origin != "chat")
+            parents.push_back(origin);
     }
     if (page == "chat") {
         field = "chat";
@@ -260,7 +273,7 @@ void UI::Impl::button(Rect box, const std::string& text, std::function<void()> c
 }
 
 void UI::Impl::pageButton(Rect box, const std::string& text, const std::string& destination) {
-    button(box, text, [this, destination] { setPage(destination); });
+    button(box, text, [this, destination] { setPage(destination, true); });
 }
 
 void UI::Impl::toggle(Rect box, const std::string& title, const std::string& key) {
@@ -337,24 +350,8 @@ Rect UI::Impl::panel(const std::string& title, float width, float height) {
     draw.rect(box, background);
     draw.border(box, outline);
     label(box.x + 18, box.y + 17, title, 19);
-    button({box.x + box.w - 84, box.y + 10, 70, 32}, "Done", [this] {
-        if (page == "milestones")
-            setPage(milestoneReturn);
-        else if (page == "statistics")
-            setPage(statisticsReturn);
-        else if (page == "itemviewer" || page == "theme")
-            setPage("settings");
-        else if (page == "pet_food")
-            setPage("pets");
-        else if (page == "confirm" && confirmAction == "pet_food")
-            setPage(confirmArgs.get("pets", Json()).isArray() ? "pet_food" : "pets");
-        else if (page == "confirm" && confirmAction == "bin_items")
-            setPage("bin");
-        else if (page == "confirm" && confirmAction == "combinecrystals")
-            setPage("combinecrystals");
-        else
-            setPage(ctx.playing ? "" : "title");
-    });
+    button({box.x + box.w - 84, box.y + 10, 70, 32}, parents.empty() ? "Done" : "Back",
+           [this] { back(); });
     return box;
 }
 
@@ -533,6 +530,7 @@ std::string UI::menu() const {
     return p->page;
 }
 void UI::open(const std::string& page) {
+    p->parents.clear();
     p->setPage(page);
 }
 void UI::apply(const Result& result) {

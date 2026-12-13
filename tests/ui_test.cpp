@@ -219,7 +219,8 @@ void enchants(Fixture& f) {
     check(f.game.state["enchants"]["efficiency"].asInt() == 11, "plus-ten then buy purchases eleven levels");
     check(f.game.state["tokens"].asDouble() == before - expected, "purchase charges the displayed amount");
 
-    f.click({x + 50, detail.y + detail.h - 46});
+    f.click({detail.x + detail.w - 50, detail.y + 26});
+    check(f.ui.menu() == "enchants", "back returns to the enchant list");
     f.click({grid.x + 60, grid.y + 168});
     before = f.game.state["tokens"].asDouble();
     expected = f.game.enchantCost("efficiency", 11);
@@ -369,6 +370,47 @@ void binAndDaily(Fixture& f) {
     check(f.game.statistic("daily_rewards_claimed") == 1, "claimed daily button cannot pay twice");
 }
 
+void navigation(Fixture& f) {
+    f.fresh();
+    f.open("pick");
+    const auto pick = panel(690, 550);
+    const auto more = panel(600, 570);
+    auto back = [&](Rect box, const std::string& expected) {
+        f.click({box.x + box.w - 50, box.y + 26});
+        check(f.ui.menu() == expected, "back should follow the menu path");
+    };
+    f.click({pick.x + 120, pick.y + 171});
+    check(f.ui.menu() == "enchants", "pickaxe opens enchants");
+    back(panel(690, 540), "pick");
+    f.click({pick.x + 480, pick.y + 171});
+    check(f.ui.menu() == "crystals", "pickaxe opens crystals");
+    back(panel(690, 540), "pick");
+    f.click({pick.x + 120, pick.y + 217});
+    check(f.ui.menu() == "parts", "pickaxe opens parts");
+    f.paint("parts-back");
+    back(panel(690, 500), "pick");
+    f.click({pick.x + 480, pick.y + 217});
+    check(f.ui.menu() == "more", "pickaxe opens more");
+    f.click({more.x + 465, more.y + 214});
+    check(f.ui.menu() == "pointshop", "more opens point shop");
+    f.paint("point-shop-back");
+    back(panel(690, 560), "more");
+    f.click({more.x + 345, more.y + more.h - 57});
+    check(f.ui.menu() == "settings", "more opens settings");
+    f.click({640 + 140, panel(690, 555).y + 369});
+    check(f.ui.menu() == "bindings", "more options opens bindings");
+    f.key(SDLK_ESCAPE);
+    back(panel(690, 555), "more");
+    back(more, "pick");
+    back(pick, "");
+    f.open("inventory");
+    const auto inventory = panel(690, 400);
+    f.click({inventory.x + 540, inventory.y + 80});
+    back(more, "inventory");
+    f.key(SDLK_ESCAPE);
+    check(!f.ui.capturesInput(), "root inventory closes to gameplay");
+}
+
 void milestones(Fixture& f) {
     f.fresh();
     f.game.state["blocks_mined"] = 61250;
@@ -394,7 +436,7 @@ void milestones(Fixture& f) {
     f.click({box.x + box.w - 160, box.y + 25});
     check(f.ui.menu() == "milestones", "statistics links to milestones");
     f.click({box.x + box.w - 50, box.y + 25});
-    check(f.ui.menu() == "statistics", "done returns to statistics");
+    check(f.ui.menu() == "statistics", "back returns to statistics");
     f.key(SDLK_ESCAPE);
     check(f.ui.menu() == "more", "statistics keeps its original return page");
 }
@@ -608,7 +650,7 @@ void settings(Fixture& f) {
     check(f.context.settings["held_item_scale"].asDouble() > 1.5, "held item scale slider updates setting");
     check(f.action("settings"), "slider change requests persistence");
     f.click({viewer.x + viewer.w - 49, viewer.y + 26});
-    check(f.ui.menu() == "settings", "item viewer done returns to settings");
+    check(f.ui.menu() == "settings", "item viewer back returns to settings");
     f.key(SDLK_ESCAPE);
     check(!f.ui.capturesInput(), "settings escape closes directly to gameplay");
 
@@ -1504,6 +1546,7 @@ int main(int argc, char** argv) {
         enchants(fixture);
         inventory(fixture);
         binAndDaily(fixture);
+        navigation(fixture);
         milestones(fixture);
         combineCrystals(fixture);
         filtersAndCurrencies(fixture);

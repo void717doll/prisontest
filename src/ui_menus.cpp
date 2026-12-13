@@ -265,7 +265,7 @@ void UI::Impl::settings() {
         {x, y + 288, half, 38}, "Edit HUD",
         [this] {
             if (ctx.playing)
-                setPage("hud");
+                setPage("hud", true);
         },
         ctx.playing);
     pageButton({x + half + 12, y + 288, half, 38}, "More Options", "bindings");
@@ -378,7 +378,7 @@ void UI::Impl::enchants() {
             [this, key] {
                 selectedEnchant = key;
                 setAmount(buyAmount);
-                setPage("enchant_detail");
+                setPage("enchant_detail", true);
             },
             !maxed);
         Color iconTint = maxed         ? hexColor("#f5d58b")
@@ -490,7 +490,6 @@ void UI::Impl::enchantDetail() {
             setAmount(buyAmount);
         },
         !locked && remainingEnchant() > 0 && affordable);
-    pageButton({x, box.y + box.h - 62, 100, 32}, "Back", "enchants");
 }
 
 void UI::Impl::equipment() {
@@ -754,7 +753,7 @@ void UI::Impl::more() {
             if (link.contains(mouseX, mouseY))
                 draw.rect(link, dim(background, 1.55f));
             label(left + 4, y + (step - 17) / 2, entry.first, 15);
-            region(link, [this, destination = entry.second] { setPage(destination); });
+            region(link, [this, destination = entry.second] { setPage(destination, true); });
             y += step;
         }
     }
@@ -1521,7 +1520,8 @@ void UI::Impl::pointshop() {
         draw.item({list.x + 4, y, 34, 34}, product["item"]);
         label(list.x + 50, y + 9, product["name"].asString());
         const std::string key = product["key"].asString();
-        button({list.x + list.w - 148, y, 130, 35}, std::to_string(product["price"].asInt()) + " points",
+        const int price = product["price"].asInt();
+        button({list.x + list.w - 148, y, 130, 35}, std::to_string(price) + (price == 1 ? " point" : " points"),
                [this, key] {
                    Json args;
                    args["key"] = key;
