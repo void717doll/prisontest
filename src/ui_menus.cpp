@@ -252,32 +252,45 @@ void UI::Impl::settings() {
     }
     slider({x, y, half, 38}, "FOV", "fov", 50, 120);
     slider({x + half + 12, y, half, 38}, "GUI Scale", "gui_scale", 0.75, 1.5, "%", 100);
-    slider({x, y + 50, half, 38}, "Sound", "master_volume", 0, 1, "%", 100);
-    toggle({x + half + 12, y + 50, half, 38}, "VSync", "vsync");
-    toggle({x, y + 100, half, 38}, "FPS", "show_fps");
-    toggle({x + half + 12, y + 100, half, 38}, "Inventory Icon", "show_inventory_icon");
-    toggle({x, y + 150, width, 38}, "MAX Label on Maxed Enchants", "show_max_labels");
-    slider({x, y + 200, half, 38}, "Scoreboard", "scoreboard_opacity", 0, 1, "%", 100);
-    slider({x + half + 12, y + 200, half, 38}, "Chat", "chat_opacity", 0, 1, "%", 100);
-    pageButton({x, y + 250, half, 38}, "Item Viewer", "itemviewer");
-    pageButton({x + half + 12, y + 250, half, 38}, "Theme", "theme");
+    slider({x, y + 48, half, 38}, "Sound", "master_volume", 0, 1, "%", 100);
+    toggle({x + half + 12, y + 48, half, 38}, "VSync", "vsync");
+    toggle({x, y + 96, half, 38}, "FPS", "show_fps");
+    toggle({x + half + 12, y + 96, half, 38}, "Inventory Icon", "show_inventory_icon");
+    toggle({x, y + 144, width, 38}, "MAX Label on Maxed Enchants", "show_max_labels");
+    slider({x, y + 192, half, 38}, "Scoreboard", "scoreboard_opacity", 0, 1, "%", 100);
+    slider({x + half + 12, y + 192, half, 38}, "Chat", "chat_opacity", 0, 1, "%", 100);
+    pageButton({x, y + 240, half, 38}, "Item Viewer", "itemviewer");
+    pageButton({x + half + 12, y + 240, half, 38}, "Theme", "theme");
     button(
-        {x, y + 300, half, 38}, "Edit HUD",
+        {x, y + 288, half, 38}, "Edit HUD",
         [this] {
             if (ctx.playing)
                 setPage("hud");
         },
         ctx.playing);
-    pageButton({x + half + 12, y + 300, half, 38}, "More Options", "bindings");
-    slider({x, y + 350, half, 38}, "Sensitivity", "mouse_sensitivity", 0.1, 3.0, "%", 100);
+    pageButton({x + half + 12, y + 288, half, 38}, "More Options", "bindings");
+    slider({x, y + 336, half, 38}, "Sensitivity", "mouse_sensitivity", 0.1, 3.0, "%", 100);
     const bool visual = game.state["message_settings"].get("visual_enchants", false) == true;
-    const Rect effects{x + half + 12, y + 350, half, 38};
+    const Rect effects{x + half + 12, y + 336, half, 38};
     button(effects, std::string("Enchant Visuals: ") + (visual ? "On" : "Off"),
            [this, visual] { game.state["message_settings"]["visual_enchants"] = !visual; }, ctx.playing);
     hints.push_back({effects, "All mine enchants. On removes blocks; off keeps the rewards without changing terrain."});
-    toggle({x, y + 400, half, 38}, "Pet Companion", "show_pet_companion");
-    hints.push_back({{x, y + 400, half, 38}, "Show your active pet beside you. Its boost applies either way."});
-    toggle({x + half + 12, y + 400, half, 38}, "Show Crystal Tiers", "show_crystal_tiers");
+    toggle({x, y + 384, half, 38}, "Pet Companion", "show_pet_companion");
+    hints.push_back({{x, y + 384, half, 38}, "Show your active pet beside you. Its boost applies either way."});
+    toggle({x + half + 12, y + 384, half, 38}, "Show Crystal Tiers", "show_crystal_tiers");
+    const auto automatic = [&](float left, const std::string& key, const std::string& title,
+                               const std::string& hint) {
+        const Rect area{left, y + 432, half, 38};
+        const bool enabled = ctx.playing && game.state["settings"][key] == true;
+        button(area, title + (enabled ? ": On" : ": Off"), [this, key, enabled] {
+            game.state["settings"][key] = !enabled;
+            action("save");
+        }, ctx.playing);
+        hints.push_back({area, ctx.playing ? hint : "Open a world to change this setting."});
+    };
+    automatic(x, "auto_rankup", "Auto Rank Up", "Buy all affordable ranks in this world.");
+    automatic(x + half + 12, "auto_prestige", "Auto Prestige",
+              "At Z, prestige when affordable. Clears money and includes rebirths.");
 }
 
 void UI::Impl::bindings() {

@@ -698,6 +698,8 @@ void Game::newWorld(bool devmode) {
     for (const char* key : {"enchants", "reward_claims", "message_settings", "mine_state", "inventory",
                             "statistics", "enchant_procs"})
         state[key] = Json(::Json::objectValue);
+    state["settings"]["auto_rankup"] = false;
+    state["settings"]["auto_prestige"] = false;
     state["message_settings"]["visual_enchants"] = false;
     for (const char* kind : {"money", "token", "xp"})
         state["boosts"][kind] = Json(::Json::arrayValue);
@@ -795,6 +797,8 @@ void Game::loadSnapshot(const Json& snapshot) {
     state["enchant_colors_enabled"] = boolean(snapshot, "enchant_colors_enabled", true);
     if (!state["settings"].isObject())
         state["settings"] = Json(::Json::objectValue);
+    for (const char* key : {"auto_rankup", "auto_prestige"})
+        state["settings"][key] = boolean(state["settings"], key);
     for (const char* key : {"show_scoreboard", "show_max_labels"})
         state["settings"][key] = boolean(state["settings"], key, true);
     for (const char* key : {"enchants", "reward_claims", "inventory", "message_settings", "mine_state"})
@@ -1113,6 +1117,21 @@ double Game::prestigeCost() const {
                               field(data.balance, "prestige_cost_multiplier_per_level", 1.5));
     const double cost = rankCost(static_cast<int>(data.ranks.size()) - 1) * multiplier;
     return std::max(1.0, std::floor(currency(*this, cost)));
+}
+
+Result Game::autoProgression() {
+    const bool ranks = boolean(state["settings"], "auto_rankup");
+    const bool prestiges = boolean(state["settings"], "auto_prestige");
+    if ((!ranks && !prestiges) || inShaft() || boolean(state["boss"], "active") || !validProgression(*this))
+        return {false};
+
+    Result result{false};
+    const int last = static_cast<int>(data.ranks.size()) - 1;
+    if (ranks && integer(state, "rank_index") < last)
+        result = rankUp(true);
+    if (prestiges && integer(state, "rank_index") == last && field(state, "money") >= prestigeCost())
+        return prestige(true);
+    return result;
 }
 
 Result Game::rankUp(bool maximum) {

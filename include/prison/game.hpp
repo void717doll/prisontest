@@ -54,6 +54,7 @@ class Game {
     void tick(double seconds);
     int tickAutominer(double seconds, const Json& sample);
     int autominerTickCost() const;
+    Result autoProgression();
     Result rankUp(bool maximum = false);
     Result prestige(bool confirmed = false);
     Result rebirth(bool confirmed = false);

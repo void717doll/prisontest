@@ -93,6 +93,7 @@
           "title": "Ranks and prestige",
           "body": [
             "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. At rank Z, open /prestige to review the cost.",
+            "In Settings, Auto Rank Up buys every rank you can afford. Auto Prestige spends your money at rank Z as soon as you can pay the fee. It clears your cash and includes rebirths. Both switches start off in each world.",
             "Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
           ],
           "keywords": [
@@ -122,7 +123,7 @@
             "Rebirth opens new regions in /mines. Each has its own ore layout; changing regions refills your mine.",
             "/mineupgrades offers permanent ore and pocket upgrades. Purchases survive prestige and take effect on a fresh refill.",
             "More ore means more token blocks and fewer money blocks. Pocket upgrades improve rewards when a discovery appears.",
-            "ore density starts at 50b and 10 points. the first three density levels and first pocket upgrade need no rebirth; later levels require rebirth 1 or 2."
+            "ore density starts at 500b and 10 points. ore pockets start at 2.5t and 25 points. the first three density levels and first pocket upgrade need no rebirth; later levels require rebirth 1 or 2."
           ],
           "keywords": [
             "mines",

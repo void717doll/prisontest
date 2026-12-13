@@ -28,7 +28,7 @@ price. `prestige_cost_multiplier_per_level` adds 1.5 for each lifetime prestige,
 on top of the existing rank cost growth. the first three prestige fees are about
 14.75, 50.29 and 132.09 billion money. fees stay within the currency cap.
 
-Part Finder starts at 5,070 tokens and Crystal Finder at 304. both use the
+Part Finder starts at 6,337 tokens and Crystal Finder at 380. both use the
 normal enchant progression and step scaling and unlock at pickaxe level 10.
 
 `source_systems.json` lists achievement tiers as `[target, points]` pairs.
@@ -123,10 +123,10 @@ supplies the listed food or egg stack. pet payloads and progress are saved.
 older unclaimed points are capped to the current route. expeditions advance
 through mining rather than offline timers.
 
-mine upgrades are available before rebirth: ore density costs 50b/10 points,
-250b/25 points and 1t/50 points for its first three levels. the last two cost
-5t/100 points at rebirth 1 and 25t/250 points at rebirth 2. ore pockets cost
-250b/25 points, then 2.5t/100 points at rebirth 1. owned levels stay unchanged.
+mine upgrades are available before rebirth: ore density costs 500b/10 points,
+2.5t/25 points and 10t/50 points for its first three levels. the last two cost
+50t/100 points at rebirth 1 and 250t/250 points at rebirth 2. ore pockets cost
+2.5t/25 points, then 25t/100 points at rebirth 1. owned levels stay unchanged.
 
 `daily_rewards.milestones` sets money, tokens, points and crystal tier at total
 prestige 0, 1, 5, 10, 25, 50 and 100. claims use utc calendar days from the device

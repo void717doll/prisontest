@@ -320,16 +320,61 @@ void nativeContent(prison::Data data) {
     check(game.command("/contracts").ok, "contracts remain available");
 }
 
+void autoProgression(const prison::Data& data) {
+    prison::Game game(data);
+    game.state["money"] = game.rankCost(1) + game.rankCost(2);
+    check(!game.autoProgression().ok && game.state["rank_index"].asInt() == 0, "automation defaults off");
+    game.state["settings"]["auto_rankup"] = true;
+    game.loadSnapshot(game.snapshot());
+    game.state["boss"]["active"] = true;
+    check(!game.autoProgression().ok, "auto rank waits during boss fights");
+    game.state["boss"]["active"] = false;
+    game.state["shaft"]["active"] = true;
+    check(!game.autoProgression().ok, "auto rank waits in the shaft");
+    game.state["shaft"]["active"] = false;
+    check(game.autoProgression().resetMine && game.state["rank_index"].asInt() == 2 &&
+              game.state["money"].asDouble() == 0 && game.statistic("rankups") == 2,
+          "buy all affordable ranks at exact cost after reload");
+    check(!game.autoProgression().ok, "insufficient cash does not reset the mine");
+    game.state["money"] = 1e20;
+    check(game.autoProgression().ok && game.state["rank_index"].asInt() == 25 &&
+              !game.autoProgression().ok, "auto rank alone stops at Z");
+    game.state["settings"]["auto_rankup"] = false;
+    game.state["settings"]["auto_prestige"] = true;
+    game.loadSnapshot(game.snapshot());
+    game.state["money"] = game.prestigeCost() - 1;
+    check(!game.autoProgression().ok, "auto prestige waits for full price");
+    game.state["money"] = game.prestigeCost();
+    check(game.autoProgression().resetMine && game.statistic("prestiges") == 1 &&
+              game.state["money"].asDouble() == 0 && game.state["rank_index"].asInt() == 0,
+          "auto prestige uses the normal prestige rules");
+    game.state["money"] = 1e20;
+    check(!game.autoProgression().ok, "auto prestige alone never purchases ranks");
+    game.state["settings"]["auto_rankup"] = true;
+    game.state["prestige_level"] = 100;
+    game.state["total_prestige"] = 100;
+    check(game.autoProgression().ok && game.statistic("rebirths") == 1 &&
+              game.statistic("prestiges") == 101 && game.state["rank_index"].asInt() == 0,
+          "both switches together can buy through rebirth");
+    auto old = game.snapshot();
+    old["settings"].removeMember("auto_rankup");
+    old["settings"]["auto_prestige"] = "yes";
+    game.loadSnapshot(old);
+    check(game.state["settings"]["auto_rankup"] == false && game.state["settings"]["auto_prestige"] == false,
+          "old and invalid settings cannot enable spending");
+}
+
 void progressionBalance(const prison::Data& data) {
     prison::Game game(data);
-    check(game.enchantCost("partfinder") == 5070 && game.enchantCost("crystalfinder") == 304,
+    check(game.enchantCost("partfinder") == 6337 && game.enchantCost("crystalfinder") == 380,
           "finder starting prices");
-    check(game.enchantCost("partfinder", 10) < 500000 && game.enchantCost("crystalfinder", 10) < 15000,
-          "early finder bundles fit mining bonuses");
+    check(game.enchantCost("partfinder", 10) == 507762 && game.enchantCost("crystalfinder", 10) == 17177,
+          "finder bundles apply the price increase before rounding each level");
     const auto density = game.mineUpgradeQuote("ore_density");
-    check(density["money"] == 5e10 && density["points"] == 10 && density["rebirth"] == 0,
-          "midgame density starts at 50b and ten points before rebirth");
-    game.state["money"] = 5e10;
+    check(density["money"] == 5e11 && density["points"] == 10 && density["rebirth"] == 0,
+          "midgame density starts at 500b and ten points before rebirth");
+    check(game.mineUpgradeQuote("pocket_size")["money"] == 2.5e12, "pockets start at 2.5t");
+    game.state["money"] = 5e11;
     game.state["points"] = 10;
     check(game.itemAction("mine_upgrade", density).ok && game.state["money"] == 0.0 &&
               game.state["points"] == 0.0, "mine upgrade charges its exact quote");
@@ -652,6 +697,7 @@ int main(int argc, char** argv) {
         prison::Data data;
         data.load(argc > 1 ? argv[1] : "..");
         nativeContent(data);
+        autoProgression(data);
         progressionBalance(data);
         retiredContent(data);
         nativeEconomy(data);

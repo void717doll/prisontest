@@ -565,30 +565,42 @@ void settings(Fixture& f) {
     f.open("settings");
     Rect box = panel(690, 555);
     const float x = box.x + 22, y = box.y + 62, half = (box.w - 56) / 2;
-    f.click({x + half + 12 + half / 2, y + 369});
+    f.click({x + half + 12 + half / 2, y + 355});
     check(f.game.state["message_settings"]["visual_enchants"] == true && f.ui.menu() == "settings",
           "one settings toggle enables all mine enchant visuals without a submenu");
     f.paint("enchant-visuals");
-    f.click({x + half + 12 + half / 2, y + 369});
+    f.click({x + half + 12 + half / 2, y + 355});
     check(f.game.state["message_settings"]["visual_enchants"] == false, "enchant visuals can be disabled");
     check(f.context.settings["vsync"].asBool(), "vsync is enabled by default");
-    f.click({x + half + 12 + half / 2, y + 69});
+    f.click({x + half + 12 + half / 2, y + 67});
     check(!f.context.settings["vsync"].asBool(), "first settings page exposes vsync toggle");
     check(f.action("settings"), "vsync toggle requests persistence");
     check(!f.context.settings["show_crystal_tiers"].asBool(), "crystal tier labels default to off");
-    f.click({x + half + 12 + half / 2, y + 419});
+    f.click({x + half + 12 + half / 2, y + 403});
     check(f.context.settings["show_crystal_tiers"].asBool() && f.action("settings"),
           "crystal tier toggle requests persistence");
     f.paint("crystal-tier-setting");
+    f.click({x + half / 2, y + 451});
+    check(f.game.state["settings"]["auto_rankup"] == true &&
+              f.game.state["settings"]["auto_prestige"] == false && f.action("save"),
+          "auto rank up saves independently");
+    f.click({x + half + 12 + half / 2, y + 451});
+    check(f.game.state["settings"]["auto_prestige"] == true && f.action("save"),
+          "auto prestige saves per world");
+    f.paint("auto-progression");
+    f.click({x + half / 2, y + 451});
+    f.click({x + half + 12 + half / 2, y + 451});
+    check(f.game.state["settings"]["auto_rankup"] == false &&
+              f.game.state["settings"]["auto_prestige"] == false, "both switches turn off");
     const auto settingsFile = std::filesystem::temp_directory_path() /
                               ("prisontest-ui-settings-" + std::to_string(SDL_GetPerformanceCounter()) + ".json");
     saveSettings(settingsFile, f.context.settings);
     f.context.settings = loadSettings(settingsFile);
     std::filesystem::remove(settingsFile);
     check(f.context.settings["show_crystal_tiers"].asBool(), "crystal tier setting survives a reload");
-    f.click({x + half + 12 + half / 2, y + 419});
+    f.click({x + half + 12 + half / 2, y + 403});
     check(!f.context.settings["show_crystal_tiers"].asBool(), "crystal tier toggle can be turned off");
-    f.click({x + half / 2, y + 269});
+    f.click({x + half / 2, y + 259});
     check(f.ui.menu() == "itemviewer", "settings item viewer button opens dedicated page");
     Rect viewer = panel(690, 270);
     viewer.y = 16;

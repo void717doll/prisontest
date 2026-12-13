@@ -101,7 +101,7 @@
     "crystalfinder": {
       "label": "Crystal Finder",
       "color": "#7ad3ff",
-      "base_cost": 900,
+      "base_cost": 1125,
       "step": 0.75,
       "max": 1000,
       "required_pickaxe_level": 10
@@ -109,7 +109,7 @@
     "partfinder": {
       "label": "Part Finder",
       "color": "#5ee6ff",
-      "base_cost": 15000,
+      "base_cost": 18750,
       "step": 1.5,
       "max": 1000,
       "required_pickaxe_level": 10

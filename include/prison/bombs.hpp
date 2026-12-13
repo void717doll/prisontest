@@ -14,6 +14,7 @@ class Bombs {
     Result launch(Mine& mine, const Game& game, Vec3 origin, Vec3 direction, int tier);
     void tick(Mine& mine, Game& game, double seconds);
     void clear();
+    bool empty() const { return projectiles_.empty() && blasts_.empty(); }
     const std::vector<Projectile>& projectiles() const {
         return projectiles_;
     }

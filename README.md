@@ -64,6 +64,11 @@ active autominer time, sell/token/xp multipliers and temporary enchant effects
 have countdown bars above the mine. the autominer countdown accounts for its
 current speed; the scoreboard shows stored time and the selected speed in BPS.
 
+in a world, open Settings to turn on Auto Rank Up or Auto Prestige. each
+world saves both switches separately. Auto Rank Up buys all affordable ranks.
+Auto Prestige clears your cash at rank Z once you can pay the fee, including
+the prestige that triggers rebirth. both pause in menus, shafts and boss fights.
+
 rampage adds +0.1x mining money, tokens and EXP per 2,500 blocks broken directly
 with the pickaxe, capped at +100x and 2,500,000 blocks. after 30 seconds idle, the streak loses 5%,
 then another 5% every 30 seconds until mining resumes. mine to earn that bonus

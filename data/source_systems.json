@@ -422,15 +422,15 @@
   ],
   "mine_upgrades": [
     {"id": "ore_density", "label": "Ore Density", "description": "+2 percentage points of ore per level. More tokens, less money.", "levels": [
-      {"money": 5e10, "points": 10, "rebirth": 0},
-      {"money": 2.5e11, "points": 25, "rebirth": 0},
-      {"money": 1e12, "points": 50, "rebirth": 0},
-      {"money": 5e12, "points": 100, "rebirth": 1},
-      {"money": 2.5e13, "points": 250, "rebirth": 2}
+      {"money": 5e11, "points": 10, "rebirth": 0},
+      {"money": 2.5e12, "points": 25, "rebirth": 0},
+      {"money": 1e13, "points": 50, "rebirth": 0},
+      {"money": 5e13, "points": 100, "rebirth": 1},
+      {"money": 2.5e14, "points": 250, "rebirth": 2}
     ]},
     {"id": "pocket_size", "label": "Ore Pockets", "description": "+1 block in each rare pocket per level.", "levels": [
-      {"money": 2.5e11, "points": 25, "rebirth": 0},
-      {"money": 2.5e12, "points": 100, "rebirth": 1}
+      {"money": 2.5e12, "points": 25, "rebirth": 0},
+      {"money": 2.5e13, "points": 100, "rebirth": 1}
     ]}
   ],
   "shaft": {

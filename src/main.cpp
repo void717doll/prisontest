@@ -318,7 +318,7 @@ int run(const Options& options) {
     float damage = 0, swing = 0, digSoundDelay = 0;
     Cell target{};
     bool held = false;
-    double saveTime = 0;
+    double saveTime = 0, autoProgressDelay = 0;
     std::uint64_t generation = mine.generation();
     int bossTarget = -1;
     std::future<Json> saving;
@@ -763,6 +763,16 @@ int run(const Options& options) {
                 if (count >= 1000) {
                     game.state["_stress"]["active"] = false;
                     ctx.say("Stress test finished: " + type + ", 1000 iterations.");
+                }
+            }
+            autoProgressDelay -= elapsed;
+            if (autoProgressDelay <= 0 && !ui.capturesInput() && !mine.resetting() &&
+                procJobs.empty() && bombs.empty() && !game.state["_stress"].get("active", false).asBool()) {
+                autoProgressDelay = .5;
+                const auto result = game.autoProgression();
+                if (result.ok) {
+                    ctx.say(result.message);
+                    reset();
                 }
             }
             ctx.resetting = mine.resetting();
