@@ -47,9 +47,8 @@
       "label": "SapphireGreed",
       "color": "#669dff",
       "currency": "tokens",
-      "cost_curve": "linear",
-      "base_cost": 25000,
-      "step": 5000,
+      "cost_curve": "token_greed",
+      "cost_multiplier": 2.5,
       "max": 1000,
       "required_pickaxe_level": 10,
       "description": "Find sapphires by mining with your pickaxe. Spend them on RubyGreed at pickaxe level 40."

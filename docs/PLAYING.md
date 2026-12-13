@@ -62,7 +62,8 @@ open `/enchant` and choose **Max affordable** to preview a purchase.
 check the level and remaining balance before pressing **Buy**. the quantity
 resets to one after buying or switching enchants.
 
-at pickaxe level 10, spend 25,000 tokens on SapphireGreed. at level 40,
+at pickaxe level 10, buy SapphireGreed for 128 tokens. each level costs
+2.5 times the matching Token Greed price, rounded up. at level 40,
 spend 3 million sapphires on RubyGreed. mine directly to find gems.
 each drop starts at 1 million and gains another million at total prestige
 1, 3, 7, 15 and so on.

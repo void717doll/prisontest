@@ -202,7 +202,7 @@
           "id": "gems",
           "title": "Sapphires and Rubies",
           "body": [
-            "At pickaxe level 10, buy SapphireGreed for 25,000 tokens. At level 40, spend 3 million sapphires on RubyGreed.",
+            "At pickaxe level 10, buy SapphireGreed for 128 tokens. Each level costs 2.5 times the matching Token Greed price, rounded up. At level 40, spend 3 million sapphires on RubyGreed.",
             "Mine directly with your pickaxe to find gems. Drops start at 1 million and grow by 1 million at total prestige 1, 3, 7, 15 and so on. Area enchants, bombs and automining do not roll gems or robot fuel.",
             "Drill digs toward the mine floor. FuelFinder supplies robots, and Jackpot can uncover items. Bought upgrades and gem balances survive prestige and rebirth."
           ],

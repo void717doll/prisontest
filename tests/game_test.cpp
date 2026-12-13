@@ -583,8 +583,25 @@ void retiredContent(const prison::Data& data) {
 
 void nativeEconomy(prison::Data data) {
     prison::Game game(data);
-    check(game.enchantCurrency("sapphire_greed") == "tokens" && game.enchantCost("sapphire_greed") == 25000,
+    check(game.enchantCurrency("sapphire_greed") == "tokens" && game.enchantCost("sapphire_greed") == 128,
           "first sapphires are accessible with tokens");
+    double total = 0;
+    const int levels = data.enchants["defs"]["sapphire_greed"]["max"].asInt();
+    for (int level = 0; level < levels; ++level) {
+        game.state["enchants"]["token_greed"] = level;
+        const double expected = std::ceil(2.5 * game.enchantCost("token_greed"));
+        game.state["enchants"]["token_greed"] = 0;
+        game.state["enchants"]["sapphire_greed"] = level;
+        check(game.enchantCost("sapphire_greed") == expected, "SapphireGreed follows matching Token Greed level");
+        total += expected;
+    }
+    game.state["enchants"]["sapphire_greed"] = 0;
+    game.state["pick_level"] = 10;
+    game.state["tokens"] = total;
+    check(game.enchantCost("sapphire_greed", levels) == total &&
+              game.buyEnchant("sapphire_greed", levels).ok && game.state["tokens"].asDouble() == 0,
+          "bulk purchases charge the sum of individually rounded prices");
+    game.newWorld();
     check(game.enchantCurrency("ruby_greed") == "sapphires" &&
               game.enchantCost("ruby_greed") == 3 * data.enchants["effects"]["sapphire_greed"]["amount"].asDouble(),
           "three starting sapphire drops unlock ruby mining");

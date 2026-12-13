@@ -105,7 +105,8 @@ def check(root):
             "economy: unknown new enchant")
     for key, definition in economy["defs"].items():
         require(key in enchants["defs"] or key in economy["order"], f"{key}: unknown override")
-        require(definition["currency"] in currencies and definition["cost_curve"] == "linear",
+        curve = "token_greed" if key == "sapphire_greed" else "linear"
+        require(definition["currency"] in currencies and definition["cost_curve"] == curve,
                 f"{key}: invalid currency/curve")
         enchants["defs"].setdefault(key, {}).update(definition)
     enchants["order"].extend(economy["order"])
@@ -167,7 +168,10 @@ def check(root):
         require(isinstance(definition["label"], str) and definition["label"], f"{key}: missing label")
         require(re.fullmatch(r"#[0-9a-fA-F]{6}", definition["color"]), f"{key}: invalid color")
         require(type(definition["max"]) is int and definition["max"] >= -1, f"{key}: invalid maximum")
-        require(numeric(definition["base_cost"]) and numeric(definition["step"]), f"{key}: invalid price")
+        if key == "sapphire_greed":
+            require(definition["cost_multiplier"] == 2.5, "invalid SapphireGreed price multiplier")
+        else:
+            require(numeric(definition["base_cost"]) and numeric(definition["step"]), f"{key}: invalid price")
         if "late_cost_scaling" in definition:
             late = definition["late_cost_scaling"]
             require(type(late["start"]) is int and late["start"] > 0 and

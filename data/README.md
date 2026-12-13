@@ -159,7 +159,9 @@ only the native loader reads `native_economy.json`. it merges `defs` into the
 base enchant definitions, appends `order`, adds `effects`, and exposes
 `currencies`/`robots`/`endgame` through the existing systems table. new gem wallets default to zero; existing enchant levels survive.
 
-native prices use `ceil((base_cost + current_level * step) * late_scale)` per
+SapphireGreed uses the Token Greed price for the same enchant level,
+multiplied by 2.5 and rounded up before summing a bulk purchase.
+other native prices use `ceil((base_cost + current_level * step) * late_scale)` per
 level. `late_cost_scaling` applies to both native and ordinary enchants; its
 multiplier is 1 below its start level. gem enchants start scaling at level 100
 with power 0.5. Time Finder starts at 10 because its cap is 100.

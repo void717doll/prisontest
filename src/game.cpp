@@ -307,8 +307,10 @@ double priceScale(const Game& game, int level) {
         return field(p, "tier3_base", 1.30) + (level - 1000) * field(p, "tier3_per_level", .00125);
     return field(p, "tier4_base", 6.30) + std::sqrt(level - 5000.0) * field(p, "tier4_sqrt_scale", .10);
 }
-double singleEnchantCost(const Game& game, const Json& definition, int level) {
-    const bool linear = string(definition, "cost_curve") == "linear";
+double singleEnchantCost(const Game& game, const Json& enchant, int level) {
+    const auto curve = string(enchant, "cost_curve");
+    const bool linear = curve == "linear";
+    const Json& definition = curve == "token_greed" ? game.data.enchants["defs"]["token_greed"] : enchant;
     double price = field(definition, "base_cost", 1) + level * field(definition, "step");
     if (!linear) {
         const Json& scaling = definition.isMember("step_scaling")
@@ -332,6 +334,8 @@ double singleEnchantCost(const Game& game, const Json& definition, int level) {
                                        std::pow(static_cast<double>(level) / start, field(late, "power"))
                                  : 1.0;
     const double cost = currency(game, price * lateScale);
+    if (curve == "token_greed")
+        return std::ceil(std::floor(cost) * field(enchant, "cost_multiplier", 1));
     return linear ? std::ceil(cost) : std::floor(cost);
 }
 int finderInterval(const Game& game, const char* id, const Json& context = Json()) {
