@@ -11,7 +11,7 @@ build_dir="$project_dir/build/win32-deps"
 install_prefix=$(cygpath -m "$MINGW_PREFIX")
 mkdir -p "$build_dir"
 
-# msys2 no longer ships these three libraries for mingw32.
+# these libraries aren't consistently available in the mingw32 repository.
 build_library() {
     name=$1
     url=$2
@@ -49,7 +49,14 @@ build_library freetype-2.15.0 \
     -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_BROTLI=ON \
     -DFT_DISABLE_HVF=ON -DFT_REQUIRE_ZLIB=ON -DFT_REQUIRE_PNG=ON
 
+build_library jsoncpp-1.9.6 \
+    https://github.com/open-source-parsers/jsoncpp/archive/refs/tags/1.9.6.tar.gz \
+    f93b6dd7ce796b13d02c108bc9f79812245a82e577581c4c9aabe57075c90ea2 \
+    -DBUILD_STATIC_LIBS=OFF -DBUILD_OBJECT_LIBS=OFF \
+    -DJSONCPP_WITH_TESTS=OFF -DJSONCPP_WITH_PKGCONFIG_SUPPORT=ON
+
 install -Dm644 "$build_dir/SDL2-2.32.10/LICENSE.txt" "$MINGW_PREFIX/share/licenses/SDL2/LICENSE"
 install -Dm644 "$build_dir/libpng-1.6.59/LICENSE" "$MINGW_PREFIX/share/licenses/libpng/LICENSE"
 install -Dm644 "$build_dir/freetype-2.15.0/docs/FTL.TXT" "$MINGW_PREFIX/share/licenses/freetype/FTL.TXT"
-pkg-config --modversion sdl2 freetype2 libpng
+install -Dm644 "$build_dir/jsoncpp-1.9.6/LICENSE" "$MINGW_PREFIX/share/licenses/jsoncpp/LICENSE"
+pkg-config --modversion sdl2 freetype2 libpng jsoncpp

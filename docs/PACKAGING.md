@@ -112,18 +112,20 @@ msys2 now provides `SDL2` through `sdl2-compat`. those packages include `SDL3.dl
 and its runtime dependencies beside `SDL2.dll`, with both libraries' licenses.
 builds using the original SDL2 keep its license and do not require SDL3.
 
-for win32, use a MINGW32 shell:
+for win32, use the [MSYS2 MINGW32 environment](https://www.msys2.org/docs/environments/):
 
 ```sh
-pacman -S --needed mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja mingw-w64-i686-pkgconf mingw-w64-i686-jsoncpp mingw-w64-i686-curl
+pacman -S --needed mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja mingw-w64-i686-pkgconf mingw-w64-i686-curl
 sh tools/build_win32_deps.sh
 ```
 
-msys2 no longer publishes SDL2, freetype and libpng for mingw32. the script builds
-pinned upstream sources, verifies their checksums and installs them in the
-mingw32 prefix. their runtime libraries and licenses are included in both windows
-packages. x64 still uses the prebuilt packages.
-[MSYS2 environments](https://www.msys2.org/docs/environments/) list the target architectures.
+the [win32 script](../tools/build_win32_deps.sh) verifies SHA-256 checksums before
+building SDL2, freetype, libpng and [JsonCpp 1.9.6](https://github.com/open-source-parsers/jsoncpp/tree/1.9.6).
+it installs shared libraries in the MINGW32 prefix and checks all four with
+`pkg-config`. this lets win32 build even when pacman can't find the i686
+JsonCpp package. x64 uses the [MSYS2 binaries](https://packages.msys2.org/base/mingw-w64-jsoncpp).
+[CPack](../cmake/Packaging.cmake) includes the runtime DLLs and licenses in both
+the installer and portable zip.
 
 windows installers use [NSIS](https://nsis.sourceforge.io/Download), available
 with `choco install nsis --yes`. each installer includes the runtime DLLs and
