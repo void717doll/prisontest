@@ -41,7 +41,7 @@
       "step": 100000,
       "max": 1000,
       "required_pickaxe_level": 40,
-      "description": "Find rubies by mining with your pickaxe. Prestige increases the payout."
+      "description": "Mine for rubies. Each extra level adds 2% to the drop amount. Token boosts apply."
     },
     "sapphire_greed": {
       "label": "SapphireGreed",
@@ -52,7 +52,7 @@
       "growth_multiplier": 2.5,
       "max": 1000,
       "required_pickaxe_level": 10,
-      "description": "Find sapphires by mining with your pickaxe. Spend them on RubyGreed at pickaxe level 40."
+      "description": "Mine for sapphires. Each extra level adds 2% to the drop amount. Token boosts apply."
     },
     "fuel_finder": {
       "label": "FuelFinder",

@@ -166,8 +166,11 @@ level. `late_cost_scaling` applies to both native and ordinary enchants; its
 multiplier is 1 below its start level. gem enchants start scaling at level 100
 with power 0.5. Time Finder starts at 10 because its cap is 100.
 SapphireGreed costs tokens, RubyGreed costs sapphires. direct pickaxe blocks
-roll sapphires at up to 2.5% and rubies at up to 0.5%. drop size scales
-by `1 + floor(log2(1 + total prestige))`. robot upgrades use their own
+roll sapphires at up to 2.5% and rubies at up to 0.5%. multiply the configured
+amount by `1 + floor(log2(1 + total prestige))` and `1 + 0.02 * (level - 1)`
+for the matching Greed enchant. apply token boosts, specialization, robots,
+Hyper Surge, Rampage and Token Rush, then round to whole gems. token ore
+pace and fortune rolls only affect ore. robot upgrades use their own
 `upgrade_cost_multiplier`.
 
 on load, saves without `gem_currency_version: 1` convert existing gem balances

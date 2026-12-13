@@ -81,7 +81,7 @@ class Game {
     int enchantLevel(const std::string& id) const;
     std::string enchantCurrency(const std::string& id) const;
     std::string currencyName(const std::string& id) const;
-    void premiumDrops();
+    void premiumDrops(const Json& context);
     void awardJackpot();
     Json makeRobot(const std::string& kind = "");
     double robotMultiplier(const Json& robot) const;

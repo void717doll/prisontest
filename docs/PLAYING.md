@@ -74,8 +74,9 @@ resets to one after buying or switching enchants.
 at pickaxe level 10, buy SapphireGreed for 25,000 tokens. its percentage
 increase from that price is 2.5 times Token Greed’s. at level 40,
 spend 3 million sapphires on RubyGreed. mine directly to find gems.
-each drop starts at 1 million and gains another million at total prestige
-1, 3, 7, 15 and so on.
+the base drop starts at 1 million and gains another million at total prestige
+1, 3, 7, 15 and so on. each extra Greed level adds 2% of the base for that
+gem. token boosts, Rampage and Token Rush multiply the result.
 
 equip a matching set of parts and use `/parts` to prestige your pickaxe.
 prestige consumes the parts and adds a permanent 1% to money, tokens and EXP.

@@ -669,8 +669,22 @@ void nativeEconomy(prison::Data data) {
           "proc blocks cannot mint gems");
     game.state["total_prestige"] = 3;
     game.mineBlock("tier_a_smooth", false);
-    check(game.state["rubies"].asDouble() == 4000000 && game.state["sapphires"].asDouble() == 4000000,
-          "prestige three earns three times the base drop");
+    check(game.state["rubies"].asDouble() == 4900000 && game.state["sapphires"].asDouble() == 4900000,
+          "prestige three stacks the 3m base with the 30 percent token bonus");
+    game.state["enchants"]["sapphire_greed"] = 51;
+    game.state["enchants"]["ruby_greed"] = 101;
+    game.state["boosts"]["token"].append(2.0);
+    game.state["_rush_kind"] = 2;
+    game.state["_rush_remaining"] = 10;
+    game.state["_rampage_blocks"] = 25000;
+    game.state["robot_slots"][2] = game.makeRobot("token");
+    game.state["robot_slots"][2]["fuel"] = 2;
+    game.mineBlock("tier_a_ore", false);
+    const double boosted = 3900000 * 2 * 3 * 2 * 1.001;
+    near(game.state["sapphires"].asDouble(), 4900000 + boosted * 2, "SapphireGreed scales sapphire drops");
+    near(game.state["rubies"].asDouble(), 4900000 + boosted * 3, "RubyGreed scales ruby drops");
+    near(game.statistic("rubies_earned"), game.state["rubies"].asDouble(), "stats include gem boosts");
+    check(game.state["robot_slots"][2]["fuel"] == 1, "ore and both gems share one fuel charge");
 
     game.newWorld();
     auto robot = game.makeRobot("sell");

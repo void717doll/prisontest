@@ -511,6 +511,14 @@ void luckyReward(Game& game, MiningReward& reward) {
     reward.tokens += tokens;
     reward.money += std::floor(tokens * field(cfg, "token_cache_money_ratio", .6));
 }
+double greedMultiplier(int levels) {
+    return 1 + levels * .02;
+}
+double applyTokenBoosts(const Game& game, double amount, const Json& context, double rampage, int rush) {
+    return currency(game, amount * field(context["specialization"], "token", 1) *
+                              field(context["robots"], "token", 1, 5) *
+                              field(context, "surge_mult", 1, 1.5) * rampage * (rush == 2 ? 3 : 1));
+}
 MiningReward rollMiningReward(Game& game, const std::string& blockId, const std::string& source,
                               const Json& context, bool allowLucky = false, double pendingMoney = 0,
                               double pendingTokens = 0) {
@@ -542,7 +550,7 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
         const double amount = roll(game, integer(game.data.balance, "token_drop_min", 50),
                                    integer(game.data.balance, "token_drop_max", 750));
         const double raw = std::floor(
-            amount * (1 + greed * .02) *
+            amount * greedMultiplier(greed) *
             fortune(game, greed * 2, integer(game.data.balance, "token_greed_fortune_effective_cap", 250)) *
             2);
         reward.tokens = std::floor(
@@ -591,9 +599,7 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
                                   field(context, "surge_mult", 1, 1.5) * rampage * (rush == 1 ? 2 : 1));
     };
     const auto finalTokens = [&](double tokens) {
-        return currency(game, tokens * field(context["specialization"], "token", 1) *
-                                   field(context["robots"], "token", 1, 5) *
-                                   field(context, "surge_mult", 1, 1.5) * rampage * (rush == 2 ? 3 : 1));
+        return applyTokenBoosts(game, tokens, context, rampage, rush);
     };
     reward.money = finalMoney(rawMoney, rawTokens);
     reward.tokens = finalTokens(rawTokens);
@@ -1344,30 +1350,36 @@ Json Game::robotUpgradeQuote(int index, int levels) const {
     return quote;
 }
 
-void Game::premiumDrops() {
-    const auto triggered = [&](const char* id) {
+void Game::premiumDrops(const Json& context) {
+    const auto triggeredLevel = [&](const char* id) {
         const auto& def = data.enchants["defs"][id];
         const auto& cfg = data.enchants["effects"][id];
         const int level = std::min(enchantLevel(id), integer(def, "max"));
-        return level > 0 && integer(state, "pick_level", 1) >= integer(def, "required_pickaxe_level", 1) &&
-               unit(*this) < std::min(field(cfg, "chance_cap"), field(cfg, "chance_base") +
-                                                         level * field(cfg, "chance_per_level"));
+        if (level <= 0 || integer(state, "pick_level", 1) < integer(def, "required_pickaxe_level", 1))
+            return 0;
+        const double chance = field(cfg, "chance_base") + level * field(cfg, "chance_per_level");
+        return unit(*this) < std::min(field(cfg, "chance_cap"), chance) ? level : 0;
     };
     for (const char* wallet : {"rubies", "sapphires"}) {
         const char* enchant = std::string(wallet) == "rubies" ? "ruby_greed" : "sapphire_greed";
-        if (!triggered(enchant))
+        const int level = triggeredLevel(enchant);
+        if (!level)
             continue;
         recordEnchantProc(enchant);
         const double before = field(state, wallet);
-        const double scale = 1 + std::floor(std::log2(1 + statistic("prestiges")));
-        const double reward = std::floor(field(data.enchants["effects"][enchant], "amount", 1) * scale);
-        state[wallet] = currency(*this, before + reward);
-        addStatistic(std::string(wallet) + "_earned", state[wallet].asDouble() - before);
-        recordEnchantPayout(enchant, wallet, state[wallet].asDouble() - before);
+        const double scale = 1 + std::floor(std::log2(1 + field(context, "prestige")));
+        const double base = field(data.enchants["effects"][enchant], "amount", 1) * scale;
+        const double amount = base * greedMultiplier(level - 1) * field(context, "token_mult", 1);
+        const double reward = applyTokenBoosts(*this, amount, context, field(context, "rampage_mult", 1, 101),
+                                               integer(context, "mining_rush"));
+        state[wallet] = currency(*this, before + std::round(reward));
+        const double credited = state[wallet].asDouble() - before;
+        addStatistic(std::string(wallet) + "_earned", credited);
+        recordEnchantPayout(enchant, wallet, credited);
         const std::string summary = std::string("_summary_") + wallet;
-        state[summary] = currency(*this, field(state, summary.c_str()) + state[wallet].asDouble() - before);
+        state[summary] = currency(*this, field(state, summary.c_str()) + credited);
     }
-    if (triggered("fuel_finder")) {
+    if (triggeredLevel("fuel_finder")) {
         recordEnchantProc("fuel_finder");
         giveItem(item("robot_fuel"), true);
     }
@@ -1539,7 +1551,7 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
             }
         }
         tutorialEvent("mined");
-        premiumDrops();
+        premiumDrops(captured);
     }
     if (allowProcs && (!inShaft() || shaftCondition().get("procs", true) == true))
         for (const char* id : {"explosive", "jackhammer", "veinminer", "drill"}) {

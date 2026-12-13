@@ -49,10 +49,10 @@
           "id": "rampage",
           "title": "rampage mining streak",
           "body": [
-            "mine directly with your pickaxe to build rampage. every 2,500 raw blocks adds +0.1x mining money, tokens and EXP, up to +100x for each. the streak caps at 2,500,000 blocks.",
+            "mine directly with your pickaxe to build rampage. every 2,500 raw blocks adds +0.1x mining money, tokens, gems and EXP, up to +100x for each. the streak caps at 2,500,000 blocks.",
             "after 30 seconds without directly mining a block, the streak loses 5%. another 5% is lost for each further 30 seconds idle. mining restarts the idle countdown and earns the lost boost back. leaving the world clears the streak.",
-            "the red boss bar appears only above +0.1x. it shows the streak, bonus and time until the next idle decay. enchant clears, bombs and automining never increase the streak or refresh its timer. automining receives no rampage bonus; gems and daily rewards are unchanged.",
-            "Pause freezes Rampage and Rush timers. Mine 250 blocks with your pickaxe to start a 45-second Rush. Rushes rotate between double money, triple tokens and double EXP. When one ends, mine another 250 blocks. Check /boosts for the next one."
+            "the red boss bar appears only above +0.1x. it shows the streak, bonus and time until the next idle decay. enchant clears, bombs and automining never increase the streak or refresh its timer. automining and daily rewards receive no rampage bonus.",
+            "Pause freezes Rampage and Rush timers. Mine 250 blocks with your pickaxe to start a 45-second Rush. Rushes rotate between double money, triple tokens and gems, and double EXP. When one ends, mine another 250 blocks. Check /boosts for the next one."
           ],
           "keywords": ["rampage", "streak", "mining", "money", "tokens", "experience", "bonus", "boss bar", "rush", "boosts"]
         },
@@ -203,7 +203,7 @@
           "title": "Sapphires and Rubies",
           "body": [
             "At pickaxe level 10, buy SapphireGreed for 25,000 tokens. Its price grows 2.5 times as fast in percentage terms as Token Greed. At level 40, spend 3 million sapphires on RubyGreed.",
-            "Mine directly with your pickaxe to find gems. Drops start at 1 million and grow by 1 million at total prestige 1, 3, 7, 15 and so on. Area enchants, bombs and automining do not roll gems or robot fuel.",
+            "Mine directly with your pickaxe to find gems. The base rises from 1 million by another million at prestige 1, 3, 7, 15 and so on. Each extra Greed level adds 2% of the base for that gem. Token boosts apply too. Area enchants, bombs and automining do not roll gems or robot fuel.",
             "Drill digs toward the mine floor. FuelFinder supplies robots, and Jackpot can uncover items. Bought upgrades and gem balances survive prestige and rebirth."
           ],
           "keywords": [
