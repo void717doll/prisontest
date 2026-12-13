@@ -12,6 +12,9 @@ class SaveStore {
     std::vector<Json> list() const;
     Json load(const std::string& id) const;
     Json save(const std::string& id, const std::string& name, const Json& snapshot);
+    void renameWorld(const std::string& id, const std::string& name);
+    void deleteWorld(const std::string& id);
+    static std::string worldName(const std::string& name);
     Json importFile(const std::filesystem::path& source, const std::string& name = "");
     static bool validId(const std::string& id);
 

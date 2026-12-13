@@ -334,8 +334,11 @@ double singleEnchantCost(const Game& game, const Json& enchant, int level) {
                                        std::pow(static_cast<double>(level) / start, field(late, "power"))
                                  : 1.0;
     const double cost = currency(game, price * lateScale);
-    if (curve == "token_greed")
-        return std::ceil(std::floor(cost) * field(enchant, "cost_multiplier", 1));
+    if (curve == "token_greed") {
+        const double start = std::floor(field(definition, "base_cost", 1) * priceScale(game, 0));
+        const double growth = (std::floor(cost) - start) / std::max(1., start);
+        return std::ceil(field(enchant, "base_cost") * (1 + growth * field(enchant, "growth_multiplier")));
+    }
     return linear ? std::ceil(cost) : std::floor(cost);
 }
 int finderInterval(const Game& game, const char* id, const Json& context = Json()) {

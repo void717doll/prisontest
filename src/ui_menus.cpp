@@ -1,6 +1,7 @@
 #include "prison/bosses.hpp"
 #include "prison/quarry.hpp"
 #include "prison/world.hpp"
+#include "prison/save.hpp"
 #include "ui_internal.hpp"
 #include <array>
 #include <cctype>
@@ -51,27 +52,77 @@ void UI::Impl::credits() {
     endScroll(y);
 }
 
+std::string UI::Impl::fitWorldText(std::string text, float width, int size) {
+    if (draw.textWidth(text, size) <= width)
+        return text;
+    while (!text.empty() && draw.textWidth(text + "...", size) > width)
+        eraseLast(text);
+    return text + "...";
+}
+
 void UI::Impl::worlds() {
+    if (page == "rename_world" || page == "delete_world") {
+        const bool rename = page == "rename_world";
+        Rect box = panel(rename ? "Rename World" : "Delete World?", 520, 270);
+        const float x = box.x + 24, width = box.w - 48;
+        label(x, box.y + 62, fitWorldText(selectedWorldName, width, 17), 17);
+        label(x, box.y + 89, selectedPlaytime, 13);
+        const float half = (width - 12) / 2, y = box.y + box.h - 62;
+        button({x, y, half, 38}, "Cancel", [this] { back(); });
+        Rect submit{x + half + 12, y, half, 38};
+        if (rename) {
+            input({x, box.y + 128, width, 38}, "rename_world", "World name");
+            const auto name = SaveStore::worldName(inputs["rename_world"]);
+            button(submit, "Save Name", [this] {
+                const auto title = SaveStore::worldName(inputs["rename_world"]);
+                if (!title.empty() && title != selectedWorldName)
+                    ctx.actions.push_back({"rename_world", selectedWorld, title});
+            }, !name.empty() && name != selectedWorldName);
+        } else {
+            paragraph(x, box.y + 132, width, "This permanently deletes the world and its backup.", 15);
+            button(submit, "Delete World", [this] { action("delete_world", selectedWorld); });
+        }
+        return;
+    }
     Rect box = panel("Singleplayer", 610, 480);
     if (page == "create") {
         label(box.x + 28, box.y + 82, "World name");
         input({box.x + 28, box.y + 112, box.w - 56, 38}, "world_name");
         toggle({box.x + 28, box.y + 173, box.w - 56, 38}, "Devmode", "new_devmode");
-        paragraph(box.x + 28, box.y + 230, box.w - 56,
-                  "Devmode enables /give and /test in this world. Existing worlds keep their own setting.");
-        button({box.x + 28, box.y + box.h - 67, box.w - 56, 38}, "Create World",
-               [this] { action("new", inputs["world_name"].empty() ? "Your Mine" : inputs["world_name"]); });
+        paragraph(box.x + 28, box.y + 230, box.w - 56, "Devmode enables /give and /test.");
+        button({box.x + 28, box.y + box.h - 67, box.w - 56, 38}, "Create World", [this] {
+            const auto name = SaveStore::worldName(inputs["world_name"]);
+            if (!name.empty())
+                action("new", name);
+        }, !SaveStore::worldName(inputs["world_name"]).empty());
         return;
     }
     Rect list{box.x + 22, box.y + 62, box.w - 44, box.h - 142};
     beginScroll(list);
     float y = list.y - scroll;
     for (const auto& world : ctx.worlds) {
-        const std::string id = world.get("id", "").asString();
-        button({list.x, y, list.w - 12, 58},
-               world.get("name", "Your Mine").asString() + "   " +
-                   clockText(world.get("playtime_seconds", 0).asDouble()),
-               [this, id] { action("load", id); });
+        const auto id = world["id"].asString();
+        const auto name = world.get("name", "Unnamed world").asString();
+        const float right = list.x + list.w - 12;
+        const float actions = right - 218;
+        const float width = actions - list.x - 12;
+        const auto time = clockText(world.get("playtime_seconds", 0).asDouble());
+        label(list.x, y + 4, fitWorldText(name, width, 17), 17);
+        label(list.x, y + 32, time, 13);
+        Rect info{list.x, y, width, 52};
+        if (visible(info) && draw.textWidth(name, 17) > width)
+            hints.push_back({info, name});
+        region(info, [this, id] { action("load", id); });
+        auto manage = [this, id, name, time](const std::string& destination) {
+            selectedWorld = id;
+            selectedPlaytime = time;
+            selectedWorldName = inputs["rename_world"] = name;
+            setPage(destination, true);
+        };
+        button({actions, y + 8, 56, 36}, "Play", [this, id] { action("load", id); });
+        button({actions + 62, y + 8, 80, 36}, "Rename", [manage] { manage("rename_world"); });
+        button({actions + 148, y + 8, 70, 36}, "Delete", [manage] { manage("delete_world"); });
+        draw.rect({list.x, y + 58, right - list.x, 1}, dim(outline, .7f));
         y += 68;
     }
     if (ctx.worlds.empty())
@@ -96,6 +147,7 @@ void UI::Impl::importWorld() {
 void UI::Impl::pause() {
     Rect box = panel("Game Paused", 370, 400);
     float x = box.x + 28, y = box.y + 67, width = box.w - 56;
+    label(x, box.y + 40, fitWorldText(ctx.worldName, width, 14), 14);
     pageButton({x, y, width, 38}, "Back to Game", "");
     pageButton({x, y + 48, width, 38}, "Settings", "settings");
     pageButton({x, y + 96, width, 38}, "Help", "help");
@@ -394,7 +446,7 @@ void UI::Impl::enchants() {
                 setAmount(1);
                 setPage("enchant_detail", true);
             },
-            !maxed);
+            enabled);
         Color iconTint = maxed         ? hexColor("#f5d58b")
                          : locked      ? hexColor("#797982")
                          : !affordable ? hexColor("#cd8e8e")
@@ -403,7 +455,8 @@ void UI::Impl::enchants() {
         draw.text(card.x + 47, card.y + 7, def.get("label", key).asString(),
                   enabled ? foreground : dim(foreground, .6f), 14);
         draw.text(card.x + 47, card.y + 30,
-                  std::to_string(level) + " / " + (maximum < 0 ? "No cap" : std::to_string(maximum)),
+                  locked ? "Pickaxe level " + std::to_string(required)
+                         : std::to_string(level) + " / " + (maximum < 0 ? "No cap" : std::to_string(maximum)),
                   enabled ? foreground : dim(foreground, .6f), 13);
         if (visible(card))
             hints.push_back({card, locked  ? "Requires level " + std::to_string(required)
@@ -471,13 +524,6 @@ void UI::Impl::enchantDetail() {
                   game.currencyName(wallet) + ": " + compact(game.state.get(wallet, 0).asDouble()));
     if (locked)
         label(x, box.y + 125, "Requires pickaxe level " + std::to_string(required), 14);
-    else if (valid) {
-        const double balance = game.state[wallet].asDouble() - price.cost;
-        currencyLabel(x, box.y + 125, balance < 0
-            ? "Need " + compact(-balance) + " more " + game.currencyName(wallet)
-            : "After purchase · Level " + std::to_string(level + buyAmount) + " · " +
-              compact(balance) + " " + game.currencyName(wallet) + " left", 14);
-    }
     paragraph(x, box.y + 149, width, def.get("description", "").asString(), 14);
     const auto& effect = game.data.enchants["effects"][selectedEnchant];
     if (effect.isMember("cooldown")) {
@@ -530,9 +576,6 @@ void UI::Impl::equipment() {
         }
         label(box.x + 24, box.y + 226,
               "Parts Prestige: P" + std::to_string(game.state.get("parts_prestige", 0).asInt() + 1));
-        label(box.x + 24, box.y + 250,
-              "Prestige bonus: +" + std::to_string(game.state.get("parts_prestige", 0).asInt()) +
-                  "% money, tokens and EXP", 12);
         button({box.x + box.w - 210, box.y + 214, 185, 34}, "Prestige Parts",
                [this] { apply(game.prestigeParts()); });
     } else {
@@ -814,8 +857,7 @@ void UI::Impl::milestones() {
            [this] { apply(game.claimMilestones()); }, points > 0);
 
     float y = top;
-    for (const auto& track : game.data.systems["achievements"]) {
-        const auto name = track["title"].asString();
+    auto trackTab = [&](const std::string& name) {
         const bool ready = std::any_of(rows.begin(), rows.end(), [&](const Milestone& row) {
             return row.title == name && row.ready();
         });
@@ -827,8 +869,35 @@ void UI::Impl::milestones() {
         if (milestoneTrack == name)
             draw.border(tab, foreground, 2);
         y += 38;
-    }
+    };
+    for (const auto& track : game.data.systems["achievements"])
+        trackTab(track["title"].asString());
+    trackTab("Auto bonuses");
     Rect list{x + 174, top + 35, box.w - 218, box.h - 169};
+    if (milestoneTrack == "Auto bonuses") {
+        label(list.x, top + 6, "Automatic mining bonuses", 17);
+        beginScroll(list);
+        y = list.y - scroll;
+        const auto& bonuses = game.data.systems["reward_milestones"];
+        const double blocks = game.state.get("blocks_mined", 0).asDouble();
+        unsigned next = 0;
+        while (next < bonuses.size() && bonuses[next]["blocks"].asDouble() <= blocks)
+            ++next;
+        auto showBonus = [&](unsigned index) {
+            const auto& bonus = bonuses[index];
+            const double money = bonus.get("money", 0).asDouble();
+            currencyLabel(list.x, y, (index < next ? "✓ " : "  ") + compact(bonus["blocks"].asDouble()) +
+                          " blocks:  " + compact(bonus["tokens"].asDouble()) + " tokens" +
+                          (money > 0 ? " / " + compact(money) + " money" : ""), 15);
+            y += 34;
+        };
+        for (unsigned i = next; i < bonuses.size() && i < next + 5; ++i)
+            showBonus(i);
+        for (unsigned i = next; i > 0; --i)
+            showBonus(i - 1);
+        endScroll(y);
+        return;
+    }
     beginScroll(list);
     y = list.y - scroll;
     for (const auto& row : rows) {
@@ -1536,7 +1605,8 @@ void UI::Impl::filter() {
 
 void UI::Impl::pointshop() {
     Rect box = panel("Point Shop", 690, 560);
-    label(box.x + 22, box.y + 58, "Points: " + compact(game.state.get("points", 0).asDouble()));
+    const double points = game.state.get("points", 0).asDouble();
+    label(box.x + 22, box.y + 58, "Points: " + compact(points));
     Rect list{box.x + 22, box.y + 94, box.w - 44, box.h - 125};
     beginScroll(list);
     float y = list.y - scroll;
@@ -1550,7 +1620,7 @@ void UI::Impl::pointshop() {
                    Json args;
                    args["key"] = key;
                    apply(game.itemAction("buy_point", args));
-               });
+               }, points >= price);
         y += 47;
     }
     endScroll(y);
@@ -1752,11 +1822,24 @@ void UI::Impl::help() {
 }
 
 void UI::Impl::information() {
-    std::string title = page == "help"      ? "Help"
-                        : page == "boosts"  ? "Boosts"
-                        : page == "rewards" ? "Rewards"
-                                            : "Help";
-    Rect box = panel(title, 730, 570);
+    if (page == "rewards") {
+        const auto daily = game.dailyReward();
+        const bool available = daily["available"].asBool();
+        const Rect box = panel("Daily Rewards", 470, 280);
+        const float x = box.x + 24, y = box.y + 60;
+        label(x, y, "Day " + daily["streak"].asString() + "  ·  " +
+              number(daily["streak_multiplier"].asDouble(), 1) + "x streak", 16);
+        currencyLabel(x, y + 36, compact(daily["money"].asDouble()) + " money   " +
+                                 compact(daily["tokens"].asDouble()) + " tokens", 16);
+        label(x, y + 64, "1 T" + daily["crystal_tier"].asString() + " crystal   " +
+                          daily["points"].asString() + " points", 16);
+        button({x, y + 105, box.w - 48, 38}, available ? "Claim Daily Reward" : "Claimed",
+               [this] { apply(game.claimDailyReward()); }, available);
+        label(x, y + 161, std::string(available ? "Resets in " : "Next claim in ") +
+              clockText(daily["wait_seconds"].asDouble()), 14);
+        return;
+    }
+    Rect box = panel(page == "boosts" ? "Boosts" : "Help", 730, 570);
     Rect list{box.x + 22, box.y + 61, box.w - 44, box.h - 89};
     beginScroll(list);
     float y = list.y - scroll;
@@ -1815,49 +1898,7 @@ void UI::Impl::information() {
         button({list.x, y, 230, 36}, "Return Sell Multiplier",
                [this] { apply(game.itemAction("endmulti")); });
         y += 48;
-    } else if (page == "rewards") {
-        const auto daily = game.dailyReward();
-        const bool available = daily["available"].asBool();
-        label(list.x, y, "Daily Reward · " + daily["streak"].asString() + " day streak", 18);
-        y += 30;
-        currencyLabel(list.x, y, "Money: " + compact(daily["money"].asDouble()) +
-                                    "  |  Tokens: " + compact(daily["tokens"].asDouble()), 15);
-        y += 26;
-        label(list.x, y, "1 T" + daily["crystal_tier"].asString() + " Crystal  |  " +
-                            daily["points"].asString() + " Points", 15);
-        y += 28;
-        y = paragraph(list.x, y, list.w, "Total prestige " + daily["prestige"].asString() +
-                                          "+ · Rebirth: " + number(daily["rebirth_multiplier"].asDouble(), 2) +
-                                          "x · Streak: " + number(daily["streak_multiplier"].asDouble(), 2) + "x", 14) + 10;
-        button({list.x, y, 190, 34}, available ? "Claim Daily Reward" : "Claimed",
-               [this] { apply(game.claimDailyReward()); }, available);
-        y += 46;
-        y = paragraph(list.x, y, list.w, std::string(available ? "Resets in " : "Next claim in ") +
-                                          clockText(daily["wait_seconds"].asDouble()) + " · 00:00 UTC", 14) + 8;
-        y = paragraph(list.x, y, list.w,
-                      "Claim on consecutive days to grow your reward. Missing a day resets the streak. "
-                      "The bonus caps at day 30; your streak keeps counting.", 14) + 20;
-        pageButton({list.x, y, 230, 34}, "Milestone rewards", "milestones");
-        y += 52;
-        label(list.x, y, "Automatic mining bonuses", 18);
-        y += 30;
-        const auto& bonuses = game.data.systems["reward_milestones"];
-        const double blocks = game.state.get("blocks_mined", 0).asDouble();
-        unsigned next = 0;
-        while (next < bonuses.size() && bonuses[next]["blocks"].asDouble() <= blocks)
-            ++next;
-        auto showBonus = [&](unsigned index) {
-            const auto& bonus = bonuses[index];
-            const double money = bonus.get("money", 0).asDouble();
-            currencyLabel(list.x, y, (index < next ? "✓ " : "  ") + compact(bonus["blocks"].asDouble()) +
-                          " blocks:  " + compact(bonus["tokens"].asDouble()) + " tokens" +
-                          (money > 0 ? " / " + compact(money) + " money" : ""), 15);
-            y += 34;
-        };
-        for (unsigned i = next; i < bonuses.size() && i < next + 5; ++i)
-            showBonus(i);
-        for (unsigned i = next; i > 0; --i)
-            showBonus(i - 1);
+
     }
     endScroll(y);
 }

@@ -105,6 +105,34 @@ Json SaveStore::load(const std::string& id) const {
         return value;
     }
 }
+std::string SaveStore::worldName(const std::string& name) {
+    const auto first = name.find_first_not_of(' ');
+    if (first == std::string::npos)
+        return {};
+    const auto title = name.substr(first, name.find_last_not_of(' ') - first + 1);
+    if (title.size() > 128 || std::any_of(title.begin(), title.end(), [](unsigned char c) { return c < 32; }))
+        return {};
+    return title;
+}
+void SaveStore::renameWorld(const std::string& id, const std::string& name) {
+    const auto title = worldName(name);
+    if (title.empty())
+        throw std::runtime_error("Enter a world name up to 128 bytes long.");
+    auto world = load(id);
+    if (!world["slot"].isObject())
+        world["slot"] = Json(::Json::objectValue);
+    world["slot"]["name"] = title;
+    const auto text = jsonText(world);
+    if (text.size() > maxSaveBytes)
+        throw std::runtime_error("Save exceeds the size limit.");
+    atomicWrite(directory_ / (id + ".json"), text);
+}
+void SaveStore::deleteWorld(const std::string& id) {
+    load(id); // Validate the ID and world before removing either copy.
+    const auto path = directory_ / (id + ".json");
+    std::filesystem::remove(directory_ / (id + ".json.bak"));
+    std::filesystem::remove(path);
+}
 std::vector<Json> SaveStore::list() const {
     std::vector<Json> result;
     for (const auto& row : std::filesystem::directory_iterator(directory_)) {
@@ -121,9 +149,10 @@ std::vector<Json> SaveStore::list() const {
                     slot[key].asDouble() < 0 || slot[key].asDouble() > 1e15)
                     slot[key] = 0;
             }
-            if (!slot["name"].isString())
-                slot["name"] = "World";
-            slot["id"] = row.path().stem().string();
+            const auto id = row.path().stem().string();
+            const auto name = slot["name"].isString() ? worldName(slot["name"].asString()) : "";
+            slot["name"] = name.empty() ? "Unnamed world" : name;
+            slot["id"] = id;
             result.push_back(slot);
         } catch (const std::exception&) {
         }

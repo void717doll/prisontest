@@ -251,9 +251,10 @@ void enchants(Fixture& f) {
 
     f.open("enchants");
     f.click({grid.x + 60, grid.y + 168});
-    check(f.ui.menu() == "enchant_detail", "unaffordable enchant can be inspected");
-    f.click({640, detail.y + 398});
-    check(f.game.state["tokens"].asDouble() == 0, "unaffordable purchase stays blocked");
+    check(f.ui.menu() == "enchants", "unaffordable enchant ignores clicks");
+    const auto priceHint = f.pixels();
+    f.motion({0, 0});
+    check(f.pixels() != priceHint, "disabled enchant still shows its price on hover");
     const int cap = f.game.data.enchants["defs"]["efficiency"]["max"].asInt();
     for (int level : {cap, cap + 1}) {
         f.game.state["enchants"]["efficiency"] = level;
@@ -276,13 +277,17 @@ void enchants(Fixture& f) {
     f.paint();
     const float tabWidth = (grid.w - 56) / 3;
     f.click({grid.x + 20 + 2 * (tabWidth + 8) + tabWidth / 2, grid.y + 74});
-    f.click({grid.x + 60, grid.y + 168});
-    check(f.ui.menu() == "enchant_detail", "locked ruby enchant can be inspected");
+    f.game.state["rubies"] = f.game.enchantCost("veinminer");
+    f.paint();
     auto beforeLocked = f.game.snapshot();
-    f.click({640, detail.y + 398});
-    check(f.game.snapshot() == beforeLocked, "locked enchant purchase cannot mutate the world");
-    f.open("enchants");
+    f.click({grid.x + 60, grid.y + 168});
+    check(f.ui.menu() == "enchants" && f.game.snapshot() == beforeLocked,
+          "level-locked enchants ignore clicks");
     f.paint("enchant-grid");
+    f.game.state["pick_level"] = 5000;
+    f.paint();
+    f.click({grid.x + 60, grid.y + 168});
+    check(f.ui.menu() == "enchant_detail", "meeting the level requirement enables the card");
 }
 
 void inventory(Fixture& f) {
@@ -373,7 +378,7 @@ void binAndDaily(Fixture& f) {
     f.paint("bin-items");
     f.open("rewards");
     f.paint("daily-reward");
-    const auto rewards = panel(730, 570);
+    const auto rewards = panel(470, 280);
     f.click({rewards.x + 90, rewards.y + 190});
     check(f.game.statistic("daily_rewards_claimed") == 1 && f.action("save"),
           "daily claim button awards the reward and requests an immediate save");
@@ -404,7 +409,22 @@ void navigation(Fixture& f) {
     check(f.ui.menu() == "more", "pickaxe opens more");
     f.click({more.x + 465, more.y + 214});
     check(f.ui.menu() == "pointshop", "more opens point shop");
+    const auto shop = panel(690, 560);
+    const Point buy{shop.x + shop.w - 105, shop.y + 111};
+    const int price = f.game.pointShopProducts()[0]["price"].asInt();
+    f.game.state["points"] = price - 1;
     f.paint("point-shop-back");
+    auto messages = f.context.messages.size();
+    f.click(buy);
+    check(f.context.messages.size() == messages && f.game.state["points"].asInt() == price - 1,
+          "unaffordable Point Shop items ignore clicks");
+    f.game.state["points"] = price;
+    f.paint();
+    f.click(buy);
+    check(f.game.state["points"].asDouble() == 0, "exact balance enables a purchase");
+    messages = f.context.messages.size();
+    f.click(buy);
+    check(f.context.messages.size() == messages, "spending points disables the item again");
     back(panel(690, 560), "more");
     f.click({more.x + 345, more.y + more.h - 57});
     check(f.ui.menu() == "settings", "more opens settings");
@@ -432,6 +452,11 @@ void milestones(Fixture& f) {
     check(f.ui.menu() == "milestones", "open milestone track from mine menu");
     f.paint("milestones");
     const auto box = panel(730, 570);
+    const auto mining = f.pixels();
+    f.click({box.x + 80, box.y + 428});
+    check(f.pixels() != mining && f.game.statistic("points_earned") == 0,
+          "automatic bonuses have their own view without claiming milestones");
+    f.paint("automatic-bonuses");
     f.click({box.x + 80, box.y + 160});
     f.paint("prestige-milestones");
     f.click({box.x + box.w - 140, box.y + 70});
@@ -761,6 +786,51 @@ void chatAndWorlds(Fixture& f) {
     f.key(SDLK_RETURN);
     check(f.action("import", "/tmp/world with spaces.json"), "import preserves the complete file path");
     f.paint("import-world");
+
+    f.context.actions.clear();
+    for (const char* id : {"world-1793511885101234", "world-2"}) {
+        Value world;
+        world["id"] = id;
+        world["name"] = "North Quarry";
+        world["playtime_seconds"] = f.context.worlds.empty() ? 4280 : 712;
+        f.context.worlds.append(world);
+    }
+    f.open("worlds");
+    f.paint("worlds");
+    const auto visibleWorlds = f.pixels();
+    f.context.worlds[0]["id"] = "different-file";
+    check(f.pixels() == visibleWorlds, "internal save IDs stay out of the world list");
+    const float right = worlds.x + worlds.w - 34, row = worlds.y + 156;
+    f.click({right - 190, row});
+    check(f.action("load", "world-2"), "Play selects by ID when names match");
+    f.context.actions.clear();
+    f.click({right - 116, row});
+    check(f.ui.menu() == "rename_world", "rename opens the selected save");
+    const auto dialog = panel(520, 270);
+    const Point confirm{dialog.x + 374, dialog.y + 226};
+    f.click({640, dialog.y + 146});
+    f.key(SDLK_a, KMOD_CTRL);
+    f.text("   ");
+    f.paint();
+    f.click(confirm);
+    check(f.context.actions.empty(), "empty name is rejected");
+    f.click({640, dialog.y + 146});
+    f.text("East Quarry");
+    f.paint("rename-world");
+    f.click(confirm);
+    check(f.action("rename_world", "world-2") && f.context.actions.back().newName == "East Quarry",
+          "rename queues the selected ID and trimmed name");
+    f.context.actions.clear();
+    f.open("worlds");
+    f.click({right - 35, row});
+    check(f.ui.menu() == "delete_world" && f.context.actions.empty(), "delete requires confirmation");
+    f.paint("delete-world");
+    f.key(SDLK_ESCAPE);
+    check(f.ui.menu() == "worlds" && f.context.actions.empty(), "escape cancels deletion");
+    f.click({right - 35, row});
+    f.click(confirm);
+    check(f.action("delete_world", "world-2"), "confirmation targets only the selected save");
+    f.context.worlds.clear();
 }
 
 void helpMenu(Fixture& f) {

@@ -1,7 +1,9 @@
 # playing prisontest
 
 see the [controls](../README.md#playing) or type `/help` in chat.
-each world keeps its own progress.
+each world keeps its own progress. press Esc to see the current world name.
+choose **Singleplayer** to rename or delete a world. confirming deletion
+removes the save and its backup.
 
 ## ranks and rewards
 
@@ -16,8 +18,8 @@ pause in menus, challenge shafts and boss fights.
 - `/daily` gives money, tokens, a crystal and points once per UTC day.
   prestige and rebirth increase the payout. consecutive claims add a bonus
   through day 30. miss a day and the streak resets.
-- `/rewards` shows the next five automatic mining bonuses first. after a
-  million blocks, each doubling pays four more bonuses.
+- under `/milestones`, **Auto bonuses** shows the next five mining payouts.
+  after a million blocks, each doubling pays four more bonuses.
 - `/stats` shows lifetime totals, including progress recorded in older saves.
   `/records` shows your fastest prestige, biggest enchant payouts and best
   mining minute. development worlds skip records.
@@ -59,11 +61,11 @@ opens more choices for paths, lamps, flowers and banners.
 ## equipment and pets
 
 open `/enchant` and choose **Max affordable** to preview a purchase.
-check the level and remaining balance before pressing **Buy**. the quantity
+check the quantity and cost before pressing **Buy**. the quantity
 resets to one after buying or switching enchants.
 
-at pickaxe level 10, buy SapphireGreed for 128 tokens. each level costs
-2.5 times the matching Token Greed price, rounded up. at level 40,
+at pickaxe level 10, buy SapphireGreed for 25,000 tokens. its percentage
+increase from that price is 2.5 times Token Greed’s. at level 40,
 spend 3 million sapphires on RubyGreed. mine directly to find gems.
 each drop starts at 1 million and gains another million at total prestige
 1, 3, 7, 15 and so on.

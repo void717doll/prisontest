@@ -73,6 +73,7 @@ void UI::Impl::setPage(std::string name, bool child) {
         game.tutorialAction("skip");
         action("save");
     }
+    ctx.worldError.clear();
     const auto origin = page;
     page = name;
     if (page == "stats" || page == "records")
@@ -437,7 +438,7 @@ void UI::Impl::paint() {
         title();
     else if (page == "credits")
         credits();
-    else if (page == "worlds" || page == "create")
+    else if (page == "worlds" || page == "create" || page == "rename_world" || page == "delete_world")
         worlds();
     else if (page == "import")
         importWorld();
@@ -504,6 +505,8 @@ void UI::Impl::paint() {
         input({12, draw.height() - 52, draw.width() - 24, 35}, "chat");
     else if (!page.empty() && page != "hud")
         information();
+    if (!ctx.playing && !ctx.worldError.empty())
+        centered(draw.height() - 28, fitWorldText(ctx.worldError, draw.width() - 24, 14), 14);
     tooltip();
     if (leftDown && selectedIndex >= 0 && std::abs(mouseX - downX) + std::abs(mouseY - downY) > 5) {
         for (const auto& value : slots)

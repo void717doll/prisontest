@@ -224,7 +224,13 @@ int run(const Options& options) {
     RewardQueue procJobs;
     traceStartup("opening save directory");
     SaveStore saves(options.saveDir);
-    std::string worldName = "Your Mine";
+    UiContext ctx;
+    auto setWorldName = [&](const Json& slot) {
+        ctx.worldName = slot.isObject() && slot["name"].isString()
+                            ? SaveStore::worldName(slot["name"].asString()) : "";
+        if (ctx.worldName.empty())
+            ctx.worldName = "Unnamed world";
+    };
     std::string loadId = options.load;
     if (!options.import.empty()) {
         auto imported = saves.importFile(options.import);
@@ -236,8 +242,7 @@ int run(const Options& options) {
     if (!loadId.empty()) {
         auto envelope = saves.load(loadId);
         game.loadSnapshot(envelope["state"]);
-        if (envelope["slot"]["name"].isString())
-            worldName = envelope["slot"]["name"].asString();
+        setWorldName(envelope["slot"]);
     } else
         game.newWorld(options.dev);
     startMine(mine, game);
@@ -292,7 +297,6 @@ int run(const Options& options) {
     const char* helpEndpoint = std::getenv("PRISON_HELP_URL");
     HelpUpdates help(data, options.saveDir.parent_path() / "help-cache.json",
                      helpEndpoint ? helpEndpoint : "", options.assets / "certs/ca-bundle.crt");
-    UiContext ctx;
     const auto settingsPath = options.saveDir.parent_path() / "settings.json";
     ctx.settings = loadSettings(settingsPath);
     if (ctx.settings.get("fullscreen", false).asBool())
@@ -301,9 +305,12 @@ int run(const Options& options) {
         ctx.settings["vsync"] = false;
     SDL_GL_SetSwapInterval(ctx.settings.get("vsync", true).asBool() ? 1 : 0);
     ctx.buildHash = PRISON_BUILD_HASH;
-    ctx.worlds = Json(::Json::arrayValue);
-    for (const auto& w : saves.list())
-        ctx.worlds.append(w);
+    auto refreshWorlds = [&] {
+        ctx.worlds = Json(::Json::arrayValue);
+        for (const auto& slot : saves.list())
+            ctx.worlds.append(slot);
+    };
+    refreshWorlds();
     ctx.playing = options.newWorld || !loadId.empty();
     ctx.worldId = loadId;
     UI ui(game, renderer, ctx);
@@ -366,7 +373,7 @@ int run(const Options& options) {
             while (std::filesystem::exists(saves.directory() / (ctx.worldId + ".json")))
                 ctx.worldId += "-1";
         }
-        std::string id = ctx.worldId, name = worldName;
+        std::string id = ctx.worldId, name = ctx.worldName;
         if (async)
             saving = std::async(std::launch::async,
                                 [&saves, id, name, snapshot]() { return saves.save(id, name, snapshot); });
@@ -530,10 +537,10 @@ int run(const Options& options) {
                     ctx.actions.clear();
                     procJobs.clear();
                     bombs.clear();
-                    game.newWorld(ctx.settings.get("new_devmode", false).asBool() || action.value == "dev");
+                    game.newWorld(ctx.settings.get("new_devmode", false).asBool());
                     mine.takePocketDrops(std::numeric_limits<int>::max());
                     ctx.worldId = "";
-                    worldName = action.value.empty() || action.value == "dev" ? "Your Mine" : action.value;
+                    ctx.worldName = action.value;
                     ctx.playing = true;
                     reset();
                     ui.open("");
@@ -544,8 +551,7 @@ int run(const Options& options) {
                     game.loadSnapshot(envelope["state"]);
                     ctx.actions.clear();
                     ctx.worldId = action.value;
-                    worldName = envelope["slot"]["name"].isString() ? envelope["slot"]["name"].asString()
-                                                                    : "Your Mine";
+                    setWorldName(envelope["slot"]);
                     ctx.playing = true;
                     startMine(mine, game);
                     restorePlayer();
@@ -556,15 +562,21 @@ int run(const Options& options) {
                         ui.apply({false, "Invalid pending mining rewards in save."});
                     ui.open("");
                     break;
+                } else if (!ctx.playing && (action.kind == "rename_world" || action.kind == "delete_world")) {
+                    if (action.kind == "rename_world")
+                        saves.renameWorld(action.value, action.newName);
+                    else
+                        saves.deleteWorld(action.value);
+                    refreshWorlds();
+                    ui.open("worlds");
+                    break;
                 } else if (action.kind == "import" && !ctx.playing) {
                     std::string path = action.value;
                     if (path.size() >= 2 && ((path.front() == '"' && path.back() == '"') ||
                                              (path.front() == '\'' && path.back() == '\'')))
                         path = path.substr(1, path.size() - 2);
                     auto imported = saves.importFile(std::filesystem::u8path(path));
-                    ctx.worlds = Json(::Json::arrayValue);
-                    for (const auto& world : saves.list())
-                        ctx.worlds.append(world);
+                    refreshWorlds();
                     ui.open("worlds");
                     ui.apply({true, "Imported " + imported["slot"]["name"].asString() + "."});
                     ctx.actions.clear();
@@ -573,9 +585,7 @@ int run(const Options& options) {
                     save(false);
                     ctx.actions.clear();
                     ctx.playing = false;
-                    ctx.worlds = Json(::Json::arrayValue);
-                    for (const auto& w : saves.list())
-                        ctx.worlds.append(w);
+                    refreshWorlds();
                     ui.open("title");
                     break;
                 } else if (action.kind == "save")
@@ -705,7 +715,10 @@ int run(const Options& options) {
                     saveSettings(settingsPath, ctx.settings);
                 }
             } catch (const std::exception& e) {
-                ui.apply({false, e.what()});
+                if (!ctx.playing)
+                    ctx.worldError = e.what();
+                else
+                    ui.apply({false, e.what()});
             }
         }
         if (!running)

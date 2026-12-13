@@ -77,6 +77,25 @@ int main() {
         write(temporary.path / "old-world.json", prison::jsonText(state));
         check(store.importFile(temporary.path / "old-world.json")["slot"]["name"] == "old-world",
               "raw imports use the filename when no world name exists");
+        const auto id = imported["slot"]["id"].asString();
+        auto expected = store.load(id);
+        store.renameWorld(id, "  East Quarry  ");
+        expected["slot"]["name"] = "East Quarry";
+        check(store.load(id) == expected, "rename preserves the complete save and changes only its name");
+        check(prison::SaveStore::worldName("  ").empty() && prison::SaveStore::worldName("a\nb").empty(),
+              "blank and multiline names are invalid");
+        bool unsafe = false;
+        try {
+            store.deleteWorld("../godot");
+        } catch (const std::exception&) {
+            unsafe = true;
+        }
+        check(unsafe && std::filesystem::exists(source), "delete rejects paths outside saves");
+        store.deleteWorld(id);
+        check(!std::filesystem::exists(store.directory() / (id + ".json")) &&
+              !std::filesystem::exists(store.directory() / (id + ".json.bak")) &&
+              store.load("world-1")["state"] == state && std::filesystem::exists(source),
+              "delete removes the selected world and its backup only");
         envelope["schema_version"] = "three";
         write(temporary.path / "bad-version.json", prison::jsonText(envelope));
         bool rejected = false;

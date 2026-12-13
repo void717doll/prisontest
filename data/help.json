@@ -63,7 +63,7 @@
             "Mine stone for money and ore for tokens. Spend money on ranks and tokens on pickaxe enchants. Reach rank Z to prestige and start the climb again.",
             "Open More from your inventory, then choose Milestones. Each track shows what counts, how far you have to go and how many points you can earn.",
             "Claim all collects every ready tier across all tracks. Spend points in the Point Shop or on mine upgrades. Your progress stays with this world through prestige and rebirth.",
-            "After the last listed tier, the next target doubles and pays more points. Check /rewards for automatic mining bonuses."
+            "After the last listed tier, the next target doubles and pays more points. Choose Auto bonuses to see mining payouts."
           ],
           "keywords": ["achievements", "milestones", "points", "claim", "prestige"]
         },
@@ -202,7 +202,7 @@
           "id": "gems",
           "title": "Sapphires and Rubies",
           "body": [
-            "At pickaxe level 10, buy SapphireGreed for 128 tokens. Each level costs 2.5 times the matching Token Greed price, rounded up. At level 40, spend 3 million sapphires on RubyGreed.",
+            "At pickaxe level 10, buy SapphireGreed for 25,000 tokens. Its price grows 2.5 times as fast in percentage terms as Token Greed. At level 40, spend 3 million sapphires on RubyGreed.",
             "Mine directly with your pickaxe to find gems. Drops start at 1 million and grow by 1 million at total prestige 1, 3, 7, 15 and so on. Area enchants, bombs and automining do not roll gems or robot fuel.",
             "Drill digs toward the mine floor. FuelFinder supplies robots, and Jackpot can uncover items. Bought upgrades and gem balances survive prestige and rebirth."
           ],
@@ -267,7 +267,7 @@
           "body": [
             "Identify a part, then equip it in the matching Head, Binding or Rod slot in /parts.",
             "Equip all three parts at the required tier to prestige the parts. This consumes that set and advances the tool tier; it is separate from rank prestige.",
-            "each completed pickaxe prestige adds +1% money, tokens and EXP. P1 is the starting tier: P2 gives +1%, P11 gives +10%. the bonus stays after the parts are consumed and is shown in /parts.",
+            "each completed pickaxe prestige adds +1% money, tokens and EXP. P1 is the starting tier: P2 gives +1%, P11 gives +10%. the bonus stays after the parts are consumed.",
             "open /bin to select inventory items, choose Trash Selected, then review and confirm. the pickaxe is protected; equipped items stay in place."
           ],
           "keywords": [
@@ -400,7 +400,7 @@
             "Use multiplier items to activate them. /boosts shows your equipment bonuses and active effects; matching multipliers extend their duration.",
             "active sell, token and EXP multipliers have blue countdown bars matching their notes. the scoreboard's Multi timer and amount use the same blue, with white brackets. temporary enchant effects use countdown bars too; /boosts lists the full bonuses.",
             "/endmulti returns your active sell multiplier as an item. /combinemulti combines matching sell multipliers into a stronger one.",
-            "/milestones shows extra points you can claim. /rewards lists daily rewards and automatic mining bonuses. Mining income appears in a one-minute chat summary."
+            "/milestones shows extra points you can claim. /rewards shows the daily claim. Mining income appears in a one-minute chat summary."
           ],
           "keywords": [
             "boost",
@@ -720,7 +720,7 @@
     {
       "command": "rewards",
       "category": "Pickaxe",
-      "description": "claim daily rewards and view mining milestones.",
+      "description": "view and claim the daily reward.",
       "usage": "/rewards"
     },
     {

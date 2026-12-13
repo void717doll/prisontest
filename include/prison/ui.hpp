@@ -8,6 +8,7 @@ namespace prison {
 struct UiAction {
     std::string kind;
     std::string value;
+    std::string newName = {};
 };
 struct ChatLine {
     std::string text;
@@ -24,6 +25,8 @@ struct UiContext {
     Json settings;
     Json worlds;
     std::string worldId;
+    std::string worldName = "Your Mine";
+    std::string worldError;
     std::string buildHash;
     std::deque<ChatLine> messages;
     std::vector<UiAction> actions;

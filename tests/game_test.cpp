@@ -583,13 +583,15 @@ void retiredContent(const prison::Data& data) {
 
 void nativeEconomy(prison::Data data) {
     prison::Game game(data);
-    check(game.enchantCurrency("sapphire_greed") == "tokens" && game.enchantCost("sapphire_greed") == 128,
+    check(game.enchantCurrency("sapphire_greed") == "tokens" && game.enchantCost("sapphire_greed") == 25000,
           "first sapphires are accessible with tokens");
+    const double start = game.enchantCost("token_greed");
     double total = 0;
     const int levels = data.enchants["defs"]["sapphire_greed"]["max"].asInt();
     for (int level = 0; level < levels; ++level) {
         game.state["enchants"]["token_greed"] = level;
-        const double expected = std::ceil(2.5 * game.enchantCost("token_greed"));
+        const double growth = (game.enchantCost("token_greed") - start) / start;
+        const double expected = std::ceil(25000 * (1 + 2.5 * growth));
         game.state["enchants"]["token_greed"] = 0;
         game.state["enchants"]["sapphire_greed"] = level;
         check(game.enchantCost("sapphire_greed") == expected, "SapphireGreed follows matching Token Greed level");

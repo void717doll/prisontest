@@ -169,7 +169,8 @@ def check(root):
         require(re.fullmatch(r"#[0-9a-fA-F]{6}", definition["color"]), f"{key}: invalid color")
         require(type(definition["max"]) is int and definition["max"] >= -1, f"{key}: invalid maximum")
         if key == "sapphire_greed":
-            require(definition["cost_multiplier"] == 2.5, "invalid SapphireGreed price multiplier")
+            require(definition["base_cost"] == 25000 and definition["growth_multiplier"] == 2.5,
+                    "invalid SapphireGreed starting price or growth")
         else:
             require(numeric(definition["base_cost"]) and numeric(definition["step"]), f"{key}: invalid price")
         if "late_cost_scaling" in definition:

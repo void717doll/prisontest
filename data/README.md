@@ -159,8 +159,8 @@ only the native loader reads `native_economy.json`. it merges `defs` into the
 base enchant definitions, appends `order`, adds `effects`, and exposes
 `currencies`/`robots`/`endgame` through the existing systems table. new gem wallets default to zero; existing enchant levels survive.
 
-SapphireGreed uses the Token Greed price for the same enchant level,
-multiplied by 2.5 and rounded up before summing a bulk purchase.
+SapphireGreed starts at 25,000 tokens. apply 2.5 times Token Greed's
+percentage growth from level one, then round each price up before summing.
 other native prices use `ceil((base_cost + current_level * step) * late_scale)` per
 level. `late_cost_scaling` applies to both native and ordinary enchants; its
 multiplier is 1 below its start level. gem enchants start scaling at level 100

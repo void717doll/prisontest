@@ -33,6 +33,8 @@ struct UI::Impl {
     std::vector<std::pair<Rect, std::string>> hints;
     std::vector<Slot> slots;
     std::vector<std::pair<std::string, Rect>> hudBoxes;
+    std::string selectedWorld, selectedWorldName, selectedPlaytime;
+    std::string fitWorldText(std::string text, float width, int size);
     std::string selectedContainer;
     int selectedIndex = -1;
     float downX = 0, downY = 0;
