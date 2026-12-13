@@ -113,6 +113,20 @@ int main(int argc, char** argv) {
         damaged["palette"].append(damaged["palette"][0]);
         check(!restored.loadSnapshot(damaged, 0), "duplicate palette accepted");
 
+        auto mixed = saved;
+        mixed["palette"].append("tier_b_smooth");
+        auto cells = mixed["cells"].asString();
+        cells[0] = '3';
+        mixed["cells"] = cells;
+        Mine imported(data), resumed(data);
+        check(imported.loadSnapshot(mixed, 0), "mixed tier save rejected");
+        imported.setRank(1);
+        check(resumed.loadSnapshot(imported.snapshot(), 1), "rank change during loading duplicated a tile");
+        finish(imported);
+        finish(resumed);
+        check(imported.snapshot() == resumed.snapshot() && resumed.snapshot()["palette"].size() == 2,
+              "overlapping imported and upgraded tiles must share one palette entry");
+
         Mine growing(data);
         growing.reset(0, 1, 1234);
         check(growing.width() == 26 && growing.depth() == 26, "first prestige does not expand the mine");
@@ -129,6 +143,17 @@ int main(int argc, char** argv) {
         finish(largeRestored);
         check(largeRestored.width() == 100 && largeRestored.snapshot()["cells"] == largeSaved["cells"],
               "expanded excavation changed after reload");
+        const auto largeGeneration = largeRestored.generation();
+        const auto shell = largeRestored.shellMesh().revision;
+        for (int rank = 1; rank <= 25; ++rank) {
+            largeRestored.setRank(rank);
+            check(!largeRestored.pendingChunks() && largeRestored.generation() == largeGeneration &&
+                      largeRestored.shellMesh().revision == shell && !largeRestored.resetting(),
+                  "large mine rank changes must reuse existing meshes");
+        }
+        check(largeRestored.snapshot()["cells"] == largeSaved["cells"] &&
+                  largeRestored.raycast({0, 4, 0}, {0, -1, 0}, 7).block.find("tier_z_") == 0,
+              "max-size mine keeps its tunnel and targets the new tier");
         auto legacy = saved;
         legacy.removeMember("minimum");
         legacy["total_prestige"] = MineSizePrestigeCap;
@@ -189,6 +214,15 @@ int main(int argc, char** argv) {
         check(mine.minedRatio() == oldRatio, "stale proc depleted new generation");
         mine.applyVirtualMining(mine.total() / 2, mine.generation());
         check(mine.resetRemaining() > 0, "depletion did not schedule reset");
+        mine.tick(2);
+        const auto timer = mine.resetRemaining();
+        const auto depleted = mine.snapshot();
+        mine.setRank(25);
+        const auto ranked = mine.snapshot();
+        check(!mine.resetting() && mine.resetRemaining() == timer &&
+                  ranked["virtual_mined"] == depleted["virtual_mined"] && ranked["cells"] == depleted["cells"] &&
+                  ranked["pocket_cells"] == depleted["pocket_cells"] && ranked["seed"] == depleted["seed"],
+              "ranking up preserves depletion, pockets and the original refill countdown");
         mine.tick(31);
         check(mine.resetting(), "automatic reset never fired");
         finish(mine);

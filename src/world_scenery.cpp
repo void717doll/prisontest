@@ -90,7 +90,7 @@ void Mine::buildScenery() {
     for (float x : {centre - 4, centre + 4}) {
         add({x - .5f, 1.5f, maxZ + 3}, {x + .5f, 6, maxZ + 4}, TerrainTimberTile);
         add({x - .55f, 1.5f, maxZ + 2.95f}, {x + .55f, 2, maxZ + 4.05f}, TerrainMetalTile);
-        const int banner = quarryStyle_["banner"] == "classic" ? smooth_ - 1 : TerrainBannerTile;
+        const int banner = quarryStyle_["banner"] == "classic" ? TerrainRankStone : TerrainBannerTile;
         add({x - .4f, 3.5f, maxZ + 4}, {x + .4f, 5, maxZ + 4.15f}, banner);
     }
     add({centre - 5, 6, maxZ + 3}, {centre + 5, 6.75f, maxZ + 4}, TerrainTimberTile);
@@ -126,8 +126,8 @@ void Mine::buildScenery() {
         for (float z : {trackZ - .9f, trackZ + .9f})
             add({x - .3f, 1.8f, z - .18f}, {x + .3f, 2.4f, z + .18f}, TerrainMetalTile);
     add({cartX - 1.4f, 2.3f, trackZ - 1}, {cartX + 1.4f, 3.2f, trackZ + 1}, TerrainMetalTile);
-    add({cartX - 1.1f, 3.2f, trackZ - .7f}, {cartX + 1.1f, 3.5f, trackZ + .7f}, ore_ - 1);
-    add({cartX - .6f, 3.5f, trackZ - .4f}, {cartX + .3f, 4, trackZ + .5f}, ore_ - 1);
+    add({cartX - 1.1f, 3.2f, trackZ - .7f}, {cartX + 1.1f, 3.5f, trackZ + .7f}, TerrainRankOre);
+    add({cartX - .6f, 3.5f, trackZ - .4f}, {cartX + .3f, 4, trackZ + .5f}, TerrainRankOre);
     buildSurroundings(left, right, back, front);
 }
 

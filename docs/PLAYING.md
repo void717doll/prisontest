@@ -8,7 +8,8 @@ removes the save and its backup.
 ## ranks and rewards
 
 use `/rankup` for one rank or `/rankupmax` for every rank you can afford.
-at rank Z, `/prestige` shows the fee. [automatic purchases](../README.md#playing)
+ranking up changes the remaining stone and ore in place. your tunnels and
+the refill timer stay intact. at rank Z, `/prestige` shows the fee. [automatic purchases](../README.md#playing)
 pause in menus, challenge shafts and boss fights.
 
 - `/milestones` tracks blocks, prestiges, contracts, pets hatched, crystals

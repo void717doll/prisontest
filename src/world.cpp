@@ -155,15 +155,22 @@ Cell Mine::position(std::size_t i) const {
 std::uint8_t Mine::code(Cell c) const {
     return inside(c) ? cells_[index(c)] : 0;
 }
+int Mine::blockCode(int cellCode) const {
+    if (cellCode == TerrainRankStone + 1)
+        return smooth_;
+    if (cellCode == TerrainRankOre + 1)
+        return ore_;
+    return cellCode;
+}
 std::string Mine::blockId(Cell c) const {
-    const int n = code(c);
+    const int n = blockCode(code(c));
     return n > 0 && n <= static_cast<int>(data_.mine["blocks"].size())
                ? data_.mine["blocks"][n - 1]["id"].asString()
                : "";
 }
 const Json& Mine::definition(Cell c) const {
     static const Json empty;
-    const int n = code(c);
+    const int n = blockCode(code(c));
     return n > 0 && n <= static_cast<int>(data_.mine["blocks"].size()) ? data_.mine["blocks"][n - 1] : empty;
 }
 Json Mine::rewardSample() const {
@@ -225,11 +232,6 @@ void Mine::beginReset(int rank, std::int64_t prestige, std::uint64_t seed, const
                           options_["region"] != nextOptions_["region"] ||
                           options_["shaft"] != nextOptions_["shaft"];
     options_ = nextOptions_;
-    Json region;
-    for (const auto& row : data_.systems["regions"])
-        if (row["id"] == options_["region"])
-            region = row;
-    layout_ = region.get("layout", "scattered").asString();
     rank_ = rank;
     prestige_ = prestige;
     seed_ =
@@ -253,17 +255,29 @@ void Mine::beginReset(int rank, std::int64_t prestige, std::uint64_t seed, const
         chunk.vertices.clear();
         chunk.revision = nextMeshRevision();
     }
-    smooth_ = 1;
-    ore_ = 2;
-    const std::string key = "tier_" + std::string(1, static_cast<char>('a' + rank_));
+    updateMaterials();
+    if (resized || newTheme)
+        buildShell();
+    generateDiscoveries();
+}
+
+void Mine::setRank(int rank) {
+    rank = std::clamp(rank, 0, 25);
+    if (rank == rank_)
+        return;
+    rank_ = rank;
+    updateMaterials();
+}
+
+void Mine::updateMaterials() {
+    Json region;
+    for (const auto& row : data_.systems["regions"])
+        if (row["id"] == options_["region"])
+            region = row;
+    layout_ = region.get("layout", "scattered").asString();
+    // Each tier has a stone/ore pair, ordered A through Z in mine.json.
     const auto& defs = data_.mine["blocks"];
-    for (unsigned i = 0; i < defs.size() && i < 61; ++i) {
-        const auto id = defs[i].get("id", "").asString();
-        if (id == key + "_smooth")
-            smooth_ = static_cast<int>(i) + 1;
-        if (id == key + "_ore")
-            ore_ = static_cast<int>(i) + 1;
-    }
+    smooth_ = rank_ * 2 + 1;
     oreRatio_ = static_cast<float>(
         (rank_ == 25 ? 24.0 : std::min(24.0, 6.0 + rank_ * .16 + prestige_ * .16)) / 100.0);
     ore_ = 2 * std::min(25, rank_ + region.get("ore_offset", 0).asInt()) + 2;
@@ -273,26 +287,21 @@ void Mine::beginReset(int rank, std::int64_t prestige, std::uint64_t seed, const
         for (const auto& condition : data_.systems["shaft"]["conditions"])
             if (condition["id"] == options_["shaft"]["condition"])
                 oreRatio_ = std::clamp(oreRatio_ + condition["ore_bonus"].asFloat(), 0.f, .65f);
-    if (newTheme) {
-        const auto& themes = data_.systems["discoveries"]["themes"];
-        themeName_ = themes.isArray() && rank_ < int(themes.size()) ? themes[rank_].asString() : "Stone";
-        const auto tile = defs[smooth_ - 1].get("tile", "").asString();
-        const auto colorAt = tile.find('#');
-        Color tint = colorAt == std::string::npos ? Color{} : hexColor(tile.substr(colorAt, 7));
+    const auto& themes = data_.systems["discoveries"]["themes"];
+    themeName_ = themes.isArray() && rank_ < int(themes.size()) ? themes[rank_].asString() : "Stone";
+    const auto tile = defs[smooth_ - 1].get("tile", "").asString();
+    const auto colorAt = tile.find('#');
+    Color tint = colorAt == std::string::npos ? Color{} : hexColor(tile.substr(colorAt, 7));
+    sky_ = {.025f + tint.r * .035f, .03f + tint.g * .035f, .045f + tint.b * .035f, 1};
+    if (options_["region"] != "quarry") {
+        themeName_ = region.get("label", "Mine").asString() + " · " + themeName_;
+        tint = hexColor(region.get("color", "#808080").asString());
         sky_ = {.025f + tint.r * .035f, .03f + tint.g * .035f, .045f + tint.b * .035f, 1};
-        if (options_["region"] != "quarry") {
-            themeName_ = region.get("label", "Mine").asString() + " · " + themeName_;
-            tint = hexColor(region.get("color", "#808080").asString());
-            sky_ = {.025f + tint.r * .035f, .03f + tint.g * .035f, .045f + tint.b * .035f, 1};
-        }
-        if (options_["shaft"].isObject())
-            themeName_ = "Shaft " + options_["shaft"]["depth"].asString() + " · " + themeName_;
-        else
-            sky_ = {.10f + tint.r * .06f, .13f + tint.g * .06f, .18f + tint.b * .06f, 1};
     }
-    if (resized || newTheme)
-        buildShell();
-    generateDiscoveries();
+    if (options_["shaft"].isObject())
+        themeName_ = "Shaft " + options_["shaft"]["depth"].asString() + " · " + themeName_;
+    else
+        sky_ = {.10f + tint.r * .06f, .13f + tint.g * .06f, .18f + tint.b * .06f, 1};
 }
 
 void Mine::generateDiscoveries() {
@@ -341,7 +350,7 @@ bool Mine::step(std::size_t cellBudget, std::size_t chunkBudget) {
                 if (n > 0)
                     tile = restorePalette_[n - 1];
             } else if (pocketCells_[i])
-                tile = static_cast<std::uint8_t>(ore_);
+                tile = TerrainRankOre + 1;
             else {
                 float chance = oreRatio_;
                 if (layout_ == "seams") {
@@ -351,7 +360,7 @@ bool Mine::step(std::size_t cellBudget, std::size_t chunkBudget) {
                                  : (oreRatio_ - rich * .2f) / .8f;
                 } else if (layout_ == "bands")
                     chance *= (c.y - minimum_.y) % 3 == 0 ? 2.f : .5f;
-                tile = static_cast<std::uint8_t>(random(seed_ ^ hash(i)) < chance ? ore_ : smooth_);
+                tile = random(seed_ ^ hash(i)) < chance ? TerrainRankOre + 1 : TerrainRankStone + 1;
             }
             cells_[i] = tile;
             if (tile) {
@@ -591,10 +600,45 @@ std::vector<MinedCell> Mine::advanceBlasts(std::size_t budget) {
     }
     return removed;
 }
+void Mine::encodeCells(Json& out) const {
+    // Imported blocks can share a material with the new rank. Encode each ID only once.
+    std::array<char, 256> encoded{};
+    encoded[0] = '0';
+    Json palette(::Json::arrayValue);
+    auto encode = [&](int tile) {
+        const int id = blockCode(tile);
+        if (!encoded[id]) {
+            palette.append(data_.mine["blocks"][id - 1]["id"]);
+            encoded[id] = Codes[palette.size()];
+        }
+        return encoded[id];
+    };
+    std::string cells;
+    if (restoring_) {
+        cells = restore_["cells"].asString();
+        for (auto& c : cells)
+            if (c != '0')
+                c = encode(restorePalette_[std::string_view(Codes).find(c) - 1]);
+    } else {
+        cells.resize(cells_.size());
+        std::transform(cells_.begin(), cells_.end(), cells.begin(), encode);
+    }
+    if (palette.empty())
+        palette.append(data_.mine["blocks"][smooth_ - 1]["id"]);
+    out["palette"] = std::move(palette);
+    out["cells"] = std::move(cells);
+}
+
 Json Mine::snapshot() const {
     if (building_) {
-        if (restoring_)
-            return restore_;
+        if (restoring_) {
+            if (restore_["rank_index"].asInt() == rank_)
+                return restore_;
+            Json pending = restore_;
+            pending["rank_index"] = rank_;
+            encodeCells(pending);
+            return pending;
+        }
         Json pending;
         pending["version"] = 1;
         pending["refill"] = true;
@@ -613,22 +657,7 @@ Json Mine::snapshot() const {
     out["minimum"].append(minimum_.z);
     out["rank_index"] = rank_;
     out["total_prestige"] = static_cast<::Json::Int64>(prestige_);
-    std::array<char, 256> encoded{};
-    encoded[0] = '0';
-    unsigned next = 1;
-    // Include a valid palette entry for a completely exhausted mine.
-    for (auto c : cells_)
-        if (c && encoded[c] == 0) {
-            encoded[c] = Codes[next++];
-            out["palette"].append(data_.mine["blocks"][c - 1]["id"]);
-        }
-    if (next == 1)
-        out["palette"].append(data_.mine["blocks"][smooth_ - 1]["id"]);
-    std::string cells;
-    cells.resize(cells_.size());
-    for (std::size_t i = 0; i < cells.size(); ++i)
-        cells[i] = encoded[cells_[i]];
-    out["cells"] = std::move(cells);
+    encodeCells(out);
     out["total_blocks"] = static_cast<::Json::UInt64>(total_);
     out["virtual_mined"] = static_cast<::Json::UInt64>(virtualMined_);
     out["reset_remaining"] = resetRemaining_;
@@ -762,6 +791,13 @@ bool Mine::loadSnapshot(const Json& source, int rank, std::int64_t prestige) {
     restore_.removeMember("pending_relics");
     restore_["pocket_cells"] = std::move(savedPockets);
     restore_["pending_pocket_drops"] = pending;
+    // Keep explicitly placed, off-tier blocks from imported saves intact.
+    for (auto& code : mapped) {
+        if (code == smooth_)
+            code = TerrainRankStone + 1;
+        else if (code == ore_)
+            code = TerrainRankOre + 1;
+    }
     restorePalette_ = std::move(mapped);
     pocketCells_ = std::move(pockets);
     pendingPocketDrops_ = pending;

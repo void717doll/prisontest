@@ -30,6 +30,9 @@ constexpr int TerrainTallGrassVariants = 3;
 constexpr int TerrainFlowerTile = 71;
 constexpr int TerrainFlowerVariants = 3;
 constexpr int TerrainBannerTile = 74;
+// Meshes reference these two slots across ranks. The atlas supplies the current materials.
+constexpr int TerrainRankStone = 75;
+constexpr int TerrainRankOre = 76;
 struct Vertex {
     float x, y, z, u, v, r, g, b;
 };
@@ -69,6 +72,9 @@ class Mine {
         return quarryStyle_;
     }
     int upgradeLevel(const std::string& id) const;
+    void setRank(int rank);
+    int stoneTile() const { return smooth_ - 1; }
+    int oreTile() const { return ore_ - 1; }
     void reset(int rank, std::int64_t totalPrestige = 0, std::uint64_t seed = 0);
     // Work is bounded by counts as well as a 3 ms clock budget. Returns true
     // only on the frame in which a refill finishes.
@@ -199,6 +205,9 @@ class Mine {
     std::size_t index(Cell cell) const;
     Cell position(std::size_t index) const;
     std::uint8_t code(Cell cell) const;
+    int blockCode(int cellCode) const;
+    void updateMaterials();
+    void encodeCells(Json& out) const;
     void markDirty(Cell cell);
     void markAllDirty();
     void buildChunk(std::size_t index);

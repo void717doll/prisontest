@@ -92,7 +92,7 @@
           "id": "progression",
           "title": "Ranks and prestige",
           "body": [
-            "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. At rank Z, open /prestige to review the cost.",
+            "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. Rank changes upgrade the remaining blocks in place. At rank Z, open /prestige to review the cost.",
             "In Settings under Gameplay, Auto Rank Up buys every rank you can afford. Auto Prestige spends your money at rank Z as soon as you can pay the fee. It clears your cash and includes rebirths. Both switches start off in each world.",
             "Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
           ],

@@ -1181,7 +1181,7 @@ Result Game::rankUp(bool maximum) {
     addStatistic("rankups", count);
     updateDerived(*this);
     tutorialEvent("ranked");
-    return {true, "Rank " + string(state, "rank_name") + ".", "", true};
+    return {true, "Rank " + string(state, "rank_name") + "."};
 }
 Result Game::prestige(bool confirmed) {
     if (inShaft())

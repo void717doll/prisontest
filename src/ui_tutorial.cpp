@@ -31,7 +31,7 @@ void UI::Impl::tutorial() {
             "", "Use W A S D to walk, the mouse to look, and Space to jump. Hold left click on a block to mine it.",
             "Your pickaxe stays in the first slot. Inventory has shortcuts to enchants, pets and storage. Esc returns to the mine.",
             "Bright ore gives tokens. Type /enchant in chat, choose Token Enchants, then Efficiency and Buy. Keep mining ore if you need more tokens.",
-            "Ordinary blocks earn money automatically. The scoreboard shows the next rank's price. Type /rankup when you can afford it. Ranking up refills the mine."};
+            "Ordinary blocks earn money automatically. The scoreboard shows the next rank's price. Type /rankup when you can afford it. Ranking up upgrades the remaining blocks."};
         y = paragraph(x, y, width, instructions[game.tutorialStep()], 15);
     } else {
         y = paragraph(x, y, width, status == "completed" ? "The basics are complete." : "Start with your pickaxe.", 19) + 15;

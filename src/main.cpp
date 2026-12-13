@@ -168,14 +168,14 @@ Json stress(Game& game, Mine& mine, const std::string& type, int iterations) {
             mine.reset(i % 26, game.state["total_prestige"].asInt64(), 1234 + i);
             finishReset(mine);
         } else if (type == "rankup") {
+            mine.setRank(0);
             game.state["rank_index"] = 0;
             game.state["rank_name"] = "A";
             game.state["money"] = 9e33;
             auto result = game.rankUp(true);
             if (!result.ok)
                 throw std::runtime_error(result.message);
-            mine.reset(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
-            finishReset(mine);
+            mine.setRank(game.state["rank_index"].asInt());
         } else if (type == "prestige") {
             game.state["rank_index"] = 25;
             game.state["rank_name"] = "Z";
@@ -264,7 +264,8 @@ int run(const Options& options) {
                 configureMine(mine, game);
                 mine.reset(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
                 finishReset(mine);
-            }
+            } else
+                mine.setRank(game.state["rank_index"].asInt());
         }
         if (!options.stress.empty())
             std::cout << jsonText(stress(game, mine, options.stress, options.iterations)) << '\n';
@@ -398,10 +399,12 @@ int run(const Options& options) {
     };
     auto apply = [&](const Result& r) {
         ui.apply(r);
-        if (r.ok)
-            configureMine(mine, game);
         if (r.resetMine)
             reset();
+        else if (r.ok) {
+            configureMine(mine, game);
+            mine.setRank(game.state["rank_index"].asInt());
+        }
     };
     for (const auto& command : options.commands)
         apply(game.command(command));
@@ -783,10 +786,8 @@ int run(const Options& options) {
                 procJobs.empty() && bombs.empty() && !game.state["_stress"].get("active", false).asBool()) {
                 autoProgressDelay = .5;
                 const auto result = game.autoProgression();
-                if (result.ok) {
-                    ctx.say(result.message);
-                    reset();
-                }
+                if (result.ok)
+                    apply(result);
             }
             ctx.resetting = mine.resetting();
             ctx.mineSize = {mine.width(), mine.height(), mine.depth()};

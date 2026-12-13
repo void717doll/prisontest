@@ -335,7 +335,8 @@ void autoProgression(const prison::Data& data) {
     game.state["shaft"]["active"] = true;
     check(!game.autoProgression().ok, "auto rank waits in the shaft");
     game.state["shaft"]["active"] = false;
-    check(game.autoProgression().resetMine && game.state["rank_index"].asInt() == 2 &&
+    const auto ranks = game.autoProgression();
+    check(ranks.ok && !ranks.resetMine && game.state["rank_index"].asInt() == 2 &&
               game.state["money"].asDouble() == 0 && game.statistic("rankups") == 2,
           "buy all affordable ranks at exact cost after reload");
     check(!game.autoProgression().ok, "insufficient cash does not reset the mine");
@@ -860,7 +861,7 @@ int main(int argc, char** argv) {
         near(game.rankCost(25), 7372800000.0, "source late-rank cost floor");
         game.state["money"] = 5400;
         const auto ranks = game.rankUp(true);
-        check(ranks.ok && ranks.resetMine && game.state["rank_name"] == "C", "rankmax one resulting refill");
+        check(ranks.ok && !ranks.resetMine && game.state["rank_name"] == "C", "rankmax keeps terrain");
         near(game.state["money"].asDouble(), 0, "rankmax exact expenditure");
         game.state["money"] = 1e20;
         check(game.rankUp(true).ok, "rankmax final rank");

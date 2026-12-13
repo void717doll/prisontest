@@ -1485,6 +1485,15 @@ void rendererChecks(Fixture& f) {
     check(f.renderer.stats().terrainUploads > 0, "visible mining edits must update their gpu mesh");
     compareTerrain(mine, {0, 3, 18}, 0, -.3f, 72);
     check(f.renderer.stats().terrainUploads == 0, "unchanged terrain must reuse its gpu buffers");
+    const auto rankA = f.readPixels();
+    mine.setRank(1);
+    compareTerrain(mine, {0, 3, 18}, 0, -.3f, 72);
+    check(f.renderer.stats().terrainUploads == 0 && f.readPixels() != rankA,
+          "rank change recolours existing buffers without mesh uploads");
+    mine.setRank(0);
+    compareTerrain(mine, {0, 3, 18}, 0, -.3f, 72);
+    check(f.renderer.stats().terrainUploads == 0 && f.readPixels() == rankA,
+          "restoring the original rank reproduces its textures");
     mine.reset(1, 0, 4321);
     while (mine.resetting() || mine.pendingChunks())
         mine.step();

@@ -275,12 +275,21 @@ void savedMining(const Data& data, const std::filesystem::path& root) {
 
     resumed.state["money"] = resumed.rankCost(1);
     auto result = resumed.command("/rankup");
-    check(result.ok && result.resetMine, "rank command did not request a refill");
-    restored.reset(resumed.state["rank_index"].asInt(), resumed.state["total_prestige"].asInt64());
-    check(restored.dig({0, -1, 0}).empty(), "mining allowed during rank refill");
-    finish(restored);
-    const auto ranked = restored.blockId({0, -1, 0});
-    check(ranked == "tier_b_smooth" || ranked == "tier_b_ore", "rank refill used previous rank blocks");
+    check(result.ok && !result.resetMine, "rank command requested a refill");
+    const auto generation = restored.generation();
+    restored.setRank(resumed.state["rank_index"].asInt());
+    check(!restored.resetting() && restored.generation() == generation && !restored.pendingChunks() &&
+              restored.dig({0, -1, 0}).empty() && restored.remaining() + removed == initial,
+          "rank change must keep excavations without rebuilding terrain");
+    const auto ranked = restored.dig({10, -1, 0});
+    check(ranked == "tier_b_smooth" || ranked == "tier_b_ore", "next dig still used the previous rank");
+    check(restored.rewardSample()["smooth"] == "tier_b_smooth" && restored.rewardSample()["ore"] == "tier_b_ore",
+          "autominer must use the new rank immediately");
+    const auto upgraded = restored.snapshot();
+    Mine reloaded(data);
+    check(reloaded.loadSnapshot(upgraded, 1), "upgraded mine did not load");
+    finish(reloaded);
+    check(reloaded.snapshot() == upgraded, "ranked terrain changed after reloading");
     check(resumed.state["money"].asDouble() == 0, "rank currency transaction differs from terrain rank");
 }
 

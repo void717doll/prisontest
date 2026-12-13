@@ -195,6 +195,8 @@ struct Renderer::Impl {
     GLuint heldTexture = 0;
     GLuint atlas = 0;
     Json atlasStyle;
+    Image atlasSource;
+    int stoneTile = -1, oreTile = -1;
     RenderStats stats;
     void flushUi() {
         if (uiVertices.empty())
@@ -570,6 +572,27 @@ struct Renderer::Impl {
         glDeleteTextures(1, &atlas);
         atlas = nextAtlas;
         atlasStyle = style;
+        atlasSource = std::move(a);
+        stoneTile = oreTile = -1;
+    }
+    void bindTerrain(const Mine& mine) {
+        glBindTexture(GL_TEXTURE_2D, atlas);
+        if (stoneTile == mine.stoneTile() && oreTile == mine.oreTile())
+            return;
+        // Only two 64x64 tiles change. Reuse all chunk and scenery buffers.
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, atlasSource.width);
+        auto copyTile = [&](int source, int target) {
+            const auto offset = (source / TerrainAtlasColumns * atlasSource.width +
+                                 source % TerrainAtlasColumns) * TerrainTileSize * 4;
+            glTexSubImage2D(GL_TEXTURE_2D, 0, target % TerrainAtlasColumns * TerrainTileSize,
+                            target / TerrainAtlasColumns * TerrainTileSize, TerrainTileSize, TerrainTileSize,
+                            GL_RGBA, GL_UNSIGNED_BYTE, atlasSource.pixels.data() + offset);
+        };
+        stoneTile = mine.stoneTile();
+        oreTile = mine.oreTile();
+        copyTile(stoneTile, TerrainRankStone);
+        copyTile(oreTile, TerrainRankOre);
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     }
     void mesh(Mesh& gpu, const ChunkMesh& cpu) {
         if (cpu.vertices.empty())
@@ -844,7 +867,7 @@ void Renderer::world(const Mine& mine, Vec3 eye, float yaw, float pitch, float f
     glRotatef(-pitch * 180 / 3.14159265f, 1, 0, 0);
     glRotatef(-yaw * 180 / 3.14159265f, 0, 1, 0);
     glTranslatef(-eye.x, -eye.y, -eye.z);
-    glBindTexture(GL_TEXTURE_2D, p->atlas);
+    p->bindTerrain(mine);
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     glEnableClientState(GL_COLOR_ARRAY);
