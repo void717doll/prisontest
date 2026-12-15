@@ -144,52 +144,63 @@ void garland(Vec3 start, Vec3 direction, float length, bool winter, bool gate = 
 }
 
 void pumpkin(Vec3 base, Vec3 forward, float scale) {
-    const Vec3 right{forward.z, 0, -forward.x};
-    const auto point = [&](float x, float y, float z) {
-        return base + (right * x + up * y + forward * z) * scale;
+    // Each painted cell extends through the pumpkin to a matching patch of rind.
+    constexpr const char* pixels[] = {
+        "         gg     ", "       Ggg      ", "       Gg       ", "   3443234433   ",
+        "  344432344332  ", " 34333223333322 ", " 33#33223333#22 ", "233#y#3233#y#221",
+        "232#YY####YY#321", "2323##3223##2321", "232#332##233#321", " 32#Y######Y#21 ",
+        " 22#yYY##YYy#21 ", "  21##yyyy##12  ", "   112####111   ", "     111111     ",
     };
-    // Ribbed shell with a flat central carving panel.
-    constexpr float contour[][2] = {{-.43f, 0},    {-.4f, .21f}, {-.29f, .35f}, {-.22f, .36f}, {-.18f, .35f},
-                                    {-.06f, .35f}, {0, .34f},    {.06f, .35f},  {.18f, .35f},  {.22f, .36f},
-                                    {.29f, .35f},  {.4f, .21f},  {.43f, 0}};
-    constexpr float rings[][2] = {{0, .63f},    {.09f, .91f}, {.18f, 1},    {.54f, 1},
-                                  {.65f, .92f}, {.72f, .65f}, {.69f, .23f}, {.68f, 0}};
-    constexpr float shade[] = {.54f, .81f, 1, .95f, 1.09f, .94f, .6f};
-    for (float side : {-1.f, 1.f}) {
-        auto vertex = [&](int x, int y) {
-            return point(contour[x][0] * rings[y][1], rings[y][0], side * contour[x][1] * rings[y][1]);
-        };
-        for (int i = 0; i < 12; ++i)
-            for (int j = 0; j < 7; ++j) {
-                const float value = shade[j] * (i % 2 ? .82f : 1.f) * (i < 2 || i >= 10 ? .78f : 1);
-                glColor3f(value, value * value * .44f, .036f);
-                face(vertex(i, j), vertex(i + 1, j), vertex(i + 1, j + 1), vertex(i, j + 1));
+    constexpr int depth[] = {2, 4, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 4, 2};
+    constexpr int profile[] = {1, 1, 1, 3, 5, 6, 6, 6, 6, 6, 6, 6, 6, 5, 4, 3};
+    constexpr unsigned char palette[][3] = {{115, 36, 10},  {165, 49, 10}, {209, 68, 10},  {243, 105, 16},
+                                            {255, 155, 43}, {78, 36, 14},  {255, 166, 34}, {255, 235, 110},
+                                            {80, 80, 26},   {146, 145, 47}};
+    const auto radius = [&](int x, int y) {
+        if (x < 0 || x >= 16 || y < 0 || y >= 16 || pixels[y][x] == ' ')
+            return 0;
+        return std::min(depth[x], profile[y]);
+    };
+    const float unit = scale * .055f;
+    const Vec3 right = Vec3{forward.z, 0, -forward.x} * unit;
+    const auto vertical = up * unit;
+    const auto half = [](Vec3 a) { return a * .5f; };
+    for (int y = 0; y < 16; ++y)
+        for (int x = 0; x < 16; ++x) {
+            const int r = radius(x, y);
+            if (!r)
+                continue;
+            const char cell = pixels[y][x];
+            const auto center = base + right * (x - 7.5f) + vertical * (15.5f - y);
+            const auto rind = cell == 'g'                  ? 8
+                              : cell == 'G'                ? 9
+                              : cell >= '1' && cell <= '4' ? cell - '0'
+                                                           : 2 + x % 2;
+            auto paint = [&](int index, float light) {
+                const auto& rgb = palette[index];
+                glColor3f(rgb[0] * light / 255, rgb[1] * light / 255, rgb[2] * light / 255);
+            };
+            for (int s : {-1, 1}) {
+                const auto axis = forward * (s * unit);
+                const int color = s < 0 ? rind : cell == '#' ? 5 : cell == 'y' ? 6 : cell == 'Y' ? 7 : rind;
+                paint(color, s < 0 ? .82f : 1.f);
+                quad(center + axis * r, half(right), half(vertical));
+                for (int side : {-1, 1}) {
+                    const int adjacent = radius(x + side, y);
+                    if (adjacent < r) {
+                        paint(rind, side < 0 ? .87f : .66f);
+                        quad(center + half(right) * side + axis * ((r + adjacent) * .5f), half(vertical),
+                             axis * ((r - adjacent) * .5f));
+                    }
+                    const int next = radius(x, y - side);
+                    if (next < r) {
+                        paint(rind, side > 0 ? 1.22f : .52f);
+                        quad(center + half(vertical) * side + axis * ((r + next) * .5f), half(right),
+                             axis * ((r - next) * .5f));
+                    }
+                }
             }
-    }
-    const auto tip = point(.065f, .88f, 0);
-    band(point(0, .675f, 0), .102f * scale, tip, .054f * scale, {.39f, .39f, .12f});
-    band(tip, .054f * scale, tip + up * (.012f * scale), 0, {.65f, .57f, .23f});
-    for (bool glow : {false, true}) {
-        const float z = glow ? .366f : .362f;
-        const float inset = glow ? .017f : 0;
-        if (glow)
-            glColor3ub(255, 222, 85);
-        else
-            glColor3ub(91, 28, 6);
-        for (float s : {-1.f, 1.f}) {
-            const auto peak = point(s * .196f, .555f - inset * 2, z);
-            face(peak, peak, point(s * (.254f - inset), .413f + inset, z),
-                 point(s * (.043f + inset * 2), .391f + inset, z));
         }
-        for (int i = -3; i <= 3; ++i) {
-            const int k = std::abs(i);
-            const float y = .235f + .013f * k * k;
-            const float h = k == 1 ? .026f : .049f;
-            const float x = i * .075f;
-            face(point(x - .0375f, y - h + inset, z), point(x + .0375f, y - h + inset, z),
-                 point(x + .0375f, y + h - inset, z), point(x - .0375f, y + h - inset, z));
-        }
-    }
 }
 
 void snowfall(Vec3 eye, float seconds) {
@@ -244,13 +255,13 @@ void drawSeason(const Mine& mine, Vec3 eye, float seconds) {
     } else {
         const int spans = static_cast<int>(std::ceil((front - back) / 9));
         for (float side : {-1.f, 1.f}) {
-            const auto x = mine.spawn().x + side * 2.92f;
-            pumpkin({x, 1.5f, gate}, {0, 0, 1}, 1.17f);
-            pumpkin({x - side * .65f, 1.5f, gate + .26f}, {-side * .6f, 0, .8f}, .64f);
+            const auto x = mine.spawn().x + side * 4.12f;
+            pumpkin({x, 1.5f, gate + 3.06f}, {0, 0, 1}, 1.17f);
+            pumpkin({x - side * .8f, 1.5f, gate + 3.22f}, {-side * .6f, 0, .8f}, .64f);
             for (int i = 0; i <= spans; ++i) {
                 const float z = back + i * (front - back) / spans;
                 const float step = i == spans ? -1.f : 1.f;
-                pumpkin({(side < 0 ? left : right) - side * .36f, 1.5f, z + step},
+                pumpkin({(side < 0 ? left : right) + side * 1.14f, 1.5f, z + step},
                         {-side * .8f, 0, step * .6f}, 1);
             }
         }
