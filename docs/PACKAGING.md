@@ -121,15 +121,14 @@ builds using the original SDL2 keep its license and do not require SDL3.
 for win32, use the [MSYS2 MINGW32 environment](https://www.msys2.org/docs/environments/):
 
 ```sh
-pacman -S --needed mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja mingw-w64-i686-pkgconf mingw-w64-i686-curl
+pacman -S --needed mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja mingw-w64-i686-pkgconf mingw-w64-i686-zlib mingw-w64-i686-ca-certificates curl
 sh tools/build_win32_deps.sh
 ```
 
-the [win32 script](../tools/build_win32_deps.sh) verifies SHA-256 checksums before
-building SDL2, freetype, libpng and [JsonCpp 1.9.6](https://github.com/open-source-parsers/jsoncpp/tree/1.9.6).
-it installs shared libraries in the MINGW32 prefix and checks all four with
-`pkg-config`. this lets win32 build even when pacman can't find the i686
-JsonCpp package. x64 uses the [MSYS2 binaries](https://packages.msys2.org/base/mingw-w64-jsoncpp).
+the [win32 script](../tools/build_win32_deps.sh) uses MSYS curl to download
+SDL2, FreeType, libpng, JsonCpp and libcurl. it verifies each SHA-256 checksum,
+builds the libraries for MINGW32 and checks them with `pkg-config`.
+libcurl uses Windows Schannel for HTTPS. x64 uses MSYS2 packages.
 [CPack](../cmake/Packaging.cmake) includes the runtime DLLs and licenses in both
 the installer and portable zip.
 

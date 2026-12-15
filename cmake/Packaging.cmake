@@ -54,6 +54,7 @@ elseif(WIN32)
         RUNTIME DESTINATION bin)
     install(PROGRAMS packaging/prisontest.cmd DESTINATION .)
     install(DIRECTORY "${SDL2_RUNTIME_PREFIX}/share/licenses/freetype"
+        "${SDL2_RUNTIME_PREFIX}/share/licenses/curl"
         "${SDL2_RUNTIME_PREFIX}/share/licenses/libpng"
         DESTINATION "${PRISON_DATA_DESTINATION}/licenses")
 else()
