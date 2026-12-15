@@ -42,6 +42,11 @@ void quarryUnlocks(const prison::Data& data) {
                 check(selected(100000, choice.rebirth - 1) == "classic", "prestige bypassed rebirth lock");
         }
     }
+    prison::Json desert;
+    desert["theme"] = "desert";
+    check(prison::sanitizeQuarryStyle(desert, 500, 4)["theme"] == "classic" &&
+              prison::sanitizeQuarryStyle(desert, 505, 5)["theme"] == "desert",
+          "desert unlocks at the fifth rebirth");
     game.state["rebirth"] = 10;
     game.state["quarry_style"]["theme"] = "willow";
     game.state["quarry_style"]["path"] = "desert";

@@ -68,15 +68,29 @@ def tools():
         y = 14 - x
         pen.point((x, y), "#cb8844" if x % 3 else "#a76632")
         pen.point((x, y + 1), "#874a25")
-    head = Tile()
     for y, row in enumerate(edge):
         for x, shade in enumerate(row):
             if steel[shade]:
                 pen.point([(x, y), (15 - y, 15 - x)], (steel[shade],) * 3)
-                # Center the same blade in its slot without the handle.
-                head.pen.point([(x - 1, y + 1), (14 - y, 16 - x)], (steel[shade], 255))
     tool.save(ROOT / "prisontest_pickaxe.png")
-    head.image = head.image.transpose(Image.Transpose.ROTATE_90)
+
+    # Mirror the steel tips around the vertical rod in the parts menu.
+    head = Tile()
+    blade = (
+        ".....ooo",
+        "....olww",
+        "...olmmm",
+        "..olmsoo",
+        "..omo...",
+        ".oso....",
+        ".mo.....",
+        "os......",
+        "o.......",
+    )
+    for y, row in enumerate(blade, 4):
+        for x, shade in enumerate(row):
+            if steel[shade]:
+                head.pen.point([(x, y), (15 - x, y)], (steel[shade], 255))
     head.save("pick_part_head")
 
     t = Tile()

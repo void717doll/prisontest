@@ -34,7 +34,7 @@ const std::vector<QuarryChoice>& quarryChoices(const std::string& category) {
              {"Bamboo grove", "Bamboo mosaic", "Pyrite lanterns", "Lotus flowers", "Bamboo bundles"}},
             {"volcanic", 0, 1,
              {"Volcanic grove", "Volcanic rock", "Ember lamps", "Firethorn flowers", "Ember crystal"}},
-            {"desert", 500, 0,
+            {"desert", 0, 5,
              {"Desert quarry", "Chiseled desert stone", "Amber lamps", "Desert plants", "Desert engraving"}},
             {"willow", 0, 10,
              {"Willow grove", "Willow boards", "Emerald lamps", "Willow lotus", "Willow rings"}},
