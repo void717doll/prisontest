@@ -1,4 +1,5 @@
 #include "prison/render.hpp"
+#include "ui_lettering.hpp"
 #include "prison/bosses.hpp"
 #include "prison/companion.hpp"
 #include "prison/quarry.hpp"
@@ -452,11 +453,28 @@ struct Renderer::Impl {
         auto it = f.glyphs.find(cp);
         if (it != f.glyphs.end())
             return it->second;
-        FT_Set_Pixel_Sizes(face, 0, size);
-        if (FT_Load_Char(face, cp, FT_LOAD_RENDER))
-            return {};
-        auto g = face->glyph;
-        int gw = g->bitmap.width, gh = g->bitmap.rows;
+        lettering::Bitmap bitmap;
+        int left = 0, top = 0;
+        const auto index = cp < 128 ? lettering::alphabet.find(char(cp)) : std::string_view::npos;
+        if (index != std::string_view::npos) {
+            bitmap = lettering::rasterize(index, size);
+            top = bitmap.height;
+        } else {
+            FT_Set_Pixel_Sizes(face, 0, size);
+            if (FT_Load_Char(face, cp, FT_LOAD_RENDER))
+                return {};
+            const auto g = face->glyph;
+            left = g->bitmap_left;
+            top = g->bitmap_top;
+            bitmap.width = g->bitmap.width;
+            bitmap.height = g->bitmap.rows;
+            bitmap.advance = int(g->advance.x >> 6);
+            for (int y = 0; y < bitmap.height; ++y) {
+                auto row = g->bitmap.buffer + y * g->bitmap.pitch;
+                bitmap.alpha.insert(bitmap.alpha.end(), row, row + bitmap.width);
+            }
+        }
+        const int gw = bitmap.width, gh = bitmap.height;
         if (f.x + gw + 1 >= 1024) {
             f.x = 1;
             f.y += f.row + 1;
@@ -467,12 +485,12 @@ struct Renderer::Impl {
         std::vector<unsigned char> rgba(gw * gh * 4, 255);
         for (int y = 0; y < gh; ++y)
             for (int x = 0; x < gw; ++x)
-                rgba[(y * gw + x) * 4 + 3] = g->bitmap.buffer[y * g->bitmap.pitch + x];
+                rgba[(y * gw + x) * 4 + 3] = bitmap.alpha[y * gw + x];
         glBindTexture(GL_TEXTURE_2D, f.texture);
         if (gw && gh)
             glTexSubImage2D(GL_TEXTURE_2D, 0, f.x, f.y, gw, gh, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
         Glyph result{f.x / 1024.f, f.y / 1024.f,   gw / 1024.f,   gh / 1024.f,           gw,
-                     gh,           g->bitmap_left, g->bitmap_top, int(g->advance.x >> 6)};
+                     gh,           left, top, bitmap.advance};
         f.x += gw + 1;
         f.row = std::max(f.row, gh);
         f.glyphs[cp] = result;

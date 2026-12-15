@@ -54,40 +54,31 @@ class Tile:
 
 def tools():
     tool = Image.new("RGBA", (16, 16))
-    pen = ImageDraw.Draw(tool)
-    # Alternating grain and darker grip wraps follow the diagonal shaft.
-    pen.line((1, 15, 11, 5), "#472619")
-    pen.line((0, 14, 10, 4), "#a66638")
-    pen.line((1, 14, 10, 5), "#814222")
-    pen.line((5, 9, 8, 6), "#d18b4b")
-    for x in (1, 4):
-        pen.line((x - 1, 15 - x, x, 16 - x), "#64321d")
-        pen.line((x, 15 - x, x + 1, 16 - x), "#391f1b")
-
-    # Mirror one forged tip across the handle. Neutral steel accepts the tier dye.
-    tip = (
-        (4, 1, [236, 236, 236, 236, 83]),
-        (3, 2, [243, 243, 243, 155, 155, 155, 83]),
-        (2, 3, [115, 100, 100, 100, 72, 72, 205, 155]),
-        (1, 4, [115, 42]),
-        (7, 4, [42, 45]),
-        (9, 5, [45]),
+    # Each step in the cutting edge aligns with a whole inventory pixel.
+    steel = {".": 0, "o": 43, "s": 86, "m": 152, "l": 207, "w": 247}
+    edge = (
+        ".....ooooo......",
+        ".....osllwoo....",
+        "......oosmlwo...",
+        "........osmloo..",
+        ".........osmwo..",
+        "..........osllo.",
+        "...........oswo.",
+        "............omlo",
+        "............oslo",
+        ".............oso",
+        ".............oo.",
     )
-    for left, y, row in tip:
-        for x, level in enumerate(row, left):
-            pen.point([(x, y), (15 - y, 15 - x)], (level,) * 3)
-
-    # Brass socket with a recessed rivet.
-    pen.line((11, 3, 12, 4), "#ad7144")
-    pen.line((10, 3, 12, 5), "#653c23")
-    pen.line((9, 4, 11, 6), "#eaa443")
-    pen.line((8, 5, 10, 7), "#a15a22")
-    pen.line((7, 6, 9, 8), "#44271d")
-    pen.point((10, 4), "#965423")
-    pen.point((11, 5), "#5b3921")
-    pen.point((8, 5), "#ffd889")
-    pen.point((9, 4), "#fff4c4")
-    pen.point((10, 5), "#fff1ac")
+    pen = ImageDraw.Draw(tool)
+    for x in range(11):
+        y = 14 - x
+        pen.point((x, y), "#cb8844" if x % 3 else "#a76632")
+        pen.point((x, y + 1), "#874a25")
+        pen.point((x + 1, y + 1), "#412416")
+    for y, row in enumerate(edge):
+        for x, shade in enumerate(row):
+            if steel[shade]:
+                pen.point((x, y), (steel[shade],) * 3)
     tool.save(ROOT / "prisontest_pickaxe.png")
 
     t = Tile()
