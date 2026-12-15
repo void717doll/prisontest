@@ -12,6 +12,6 @@
 - The title uses the game’s pixel lettering. The [icon generator](tools/generate_icon.mjs)
   draws the silver bars against a blue sky and the world globe with Node 22 and ffmpeg.
 - OpenAI ImageGen created the lift shaft backdrop and milestone medal.
-- [Mining sounds](sounds/README.md) explains how the six new effects are
-  synthesized. No recordings are used in the demo.
+- [Game sounds](sounds/README.md) are synthesized locally from tones and
+  filtered noise. The demo uses no recordings.
 - DejaVu Sans and DejaVu Sans Bold retain their [license](fonts/LICENSE-DejaVu.txt).

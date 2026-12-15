@@ -124,8 +124,10 @@ Result fail(const std::string& message) {
     return {false, message, {}};
 }
 
-Result success(const std::string& message) {
-    return {true, message, {}};
+Result success(const std::string& message, ActionSound sound) {
+    Result result{true, message};
+    result.sound = sound;
+    return result;
 }
 
 bool apply(Game& game, const Json& item) {
@@ -590,7 +592,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
         addStatistic("crystal_dust_created", quote["dusted"].asDouble());
         addStatistic("crystals_crafted", quote["crafted"].asDouble());
         return success("Combined crystals up to T" + quote["outputs"][0]["tier"].asString() +
-                       ". Unused crystals and dust were kept.");
+                       ". Unused crystals and dust were kept.", ActionSound::Craft);
     }
     if (action == "robot_refuel" || action == "robot_upgrade") {
         const int index = args.get("index", -1).asInt();
@@ -693,7 +695,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
             return fail("Free a slot before identifying this stack.");
         slots = planned;
         addStatistic(name == "crystal" ? "crystals_identified" : "parts_identified");
-        return success("Item identified.");
+        return success("Item identified.", ActionSound::Identify);
     }
     if (action == "hatch") {
         if (name != "pet_egg")
@@ -773,7 +775,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
         consume(slots, index);
         addStatistic("pets_fed");
         addStatistic("pet_food_used");
-        return success("Pet fed.");
+        return success("Pet fed.", ActionSound::Feed);
     }
     if (action == "merge_pets") {
         Json planned = slots;
@@ -951,7 +953,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
         for (const auto& output : outputs)
             if (id(output) == "crystal")
                 addStatistic("crystals_crafted", count(output));
-        return success("Items converted.");
+        return success("Items converted.", operation == "crystal_dust" ? ActionSound::Dust : ActionSound::Craft);
     }
     if (action == "book" || action == "xp") {
         if (name != (action == "book" ? "enchant_book" : "liquid_xp"))
@@ -959,7 +961,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
         if (!apply(*this, item))
             return fail("This item cannot be applied.");
         consume(slots, index, count(item));
-        return success("Applied to your pickaxe.");
+        return success("Applied to your pickaxe.", ActionSound::Equip);
     }
     if (action == "bin_items") {
         const auto& selected = args["items"];

@@ -35,7 +35,10 @@ struct Color {
 struct TextStyle {
     bool bold = false, italic = false, underline = false, strikethrough = false;
 };
+enum class ActionSound { Button, Equip, Feed, Dust, Craft, Identify, None };
+
 struct Result {
+    ActionSound sound = ActionSound::None;
     bool ok = true;
     std::string message;
     std::string menu;

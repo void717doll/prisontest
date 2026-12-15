@@ -101,6 +101,7 @@ Json container(const Json& state, const std::string& name) {
         try {
             index = std::stoi(name.substr(6));
         } catch (const std::exception&) {
+            return rows;
         }
         if (index <= 0 || index >= int(state["inventory_slots"].size()))
             return rows;
@@ -387,7 +388,8 @@ Result Game::transfer(const std::string& sourceName, int index, const std::strin
             setContainer(state, to, destination);
         }
     }
-    return success();
+    const bool equipped = from != to && (to == "crystals" || to == "parts");
+    return success("", equipped ? ActionSound::Equip : ActionSound::None);
 }
 
 } // namespace prison

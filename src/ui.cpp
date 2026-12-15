@@ -186,6 +186,8 @@ void UI::Impl::setPage(std::string name, bool child) {
 }
 
 void UI::Impl::apply(const Result& result) {
+    if (result.ok && result.sound != ActionSound::None)
+        ctx.playSound(result.sound);
     if (result.ok && result.menu == "mine_upgrades")
         action("mine_options");
     if (!result.message.empty()) {

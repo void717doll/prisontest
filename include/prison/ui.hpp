@@ -4,6 +4,7 @@
 #include "render.hpp"
 #include "settings.hpp"
 #include <deque>
+#include <functional>
 namespace prison {
 struct UiAction {
     std::string kind;
@@ -30,6 +31,7 @@ struct UiContext {
     std::string buildHash;
     std::deque<ChatLine> messages;
     std::vector<UiAction> actions;
+    std::function<void(ActionSound)> playSound = [](ActionSound) {};
     // negative alpha keeps ordinary text tied to the current theme foreground.
     void say(const std::string& text, Color color = {1, 1, 1, -1}) {
         if (text.empty())

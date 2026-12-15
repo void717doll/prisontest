@@ -10,6 +10,12 @@ data/ranks.json
 data/source_systems.json
 fonts/DejaVuSans-Bold.ttf
 fonts/DejaVuSans.ttf
+sounds/button.wav
+sounds/craft.wav
+sounds/dust.wav
+sounds/equip.wav
+sounds/feed.wav
+sounds/identify.wav
 sounds/pick_1.wav
 sounds/pick_2.wav
 sounds/pick_3.wav

@@ -19,12 +19,16 @@ SoundManager::SoundManager(const std::filesystem::path& root) {
         std::cerr << "Audio unavailable: " << SDL_GetError() << '\n';
         return;
     }
-    for (int i = 0; i < 6; ++i) {
+    constexpr const char* effects[] = {"button", "equip", "feed", "dust", "craft", "identify"};
+    static_assert(std::size(effects) == unsigned(ActionSound::None));
+    for (unsigned i = 0; i < sounds_.size(); ++i) {
         SDL_AudioSpec src;
         Uint8* bytes = nullptr;
         Uint32 size = 0;
-        const char* family = i < 3 ? "pick_" : "shale_";
-        auto path = root / "sounds" / (std::string(family) + std::to_string(i % 3 + 1) + ".wav");
+        const std::string name = i < miningClips
+            ? (i < 3 ? "pick_" : "shale_") + std::to_string(i % 3 + 1)
+            : effects[i - miningClips];
+        auto path = root / "sounds" / (name + ".wav");
         if (!SDL_LoadWAV(path.u8string().c_str(), &src, &bytes, &size)) {
             std::cerr << "Sound unavailable: " << path << ": " << SDL_GetError() << '\n';
             continue;
@@ -80,9 +84,20 @@ void SoundManager::play(MiningSound sound, float volume) {
     const bool rapid = lastPlay_[family] && now - lastPlay_[family] < 180;
     lastPlay_[family] = now;
     const float gain = sound == MiningSound::Break ? (rapid ? .68f : 1.f) : .35f;
+    queue(sample, volume * gain);
+}
+
+void SoundManager::play(ActionSound sound, float volume) {
+    if (sound != ActionSound::None)
+        queue(sounds_[miningClips + unsigned(sound)], volume);
+}
+
+void SoundManager::queue(const std::vector<Uint8>& sample, float volume) {
+    if (!device_ || volume <= 0 || sample.empty())
+        return;
     SDL_LockAudioDevice(device_);
     voices_[nextVoice_++ % voices_.size()] = {&sample, 0,
-                                              int(std::clamp(volume, 0.f, 1.f) * gain * SDL_MIX_MAXVOLUME)};
+                                              int(std::clamp(volume, 0.f, 1.f) * SDL_MIX_MAXVOLUME)};
     SDL_UnlockAudioDevice(device_);
 }
 } // namespace prison

@@ -1,4 +1,5 @@
 #pragma once
+#include "common.hpp"
 #include <SDL_audio.h>
 #include <array>
 #include <filesystem>
@@ -16,6 +17,7 @@ class SoundManager {
     SoundManager& operator=(const SoundManager&) = delete;
 
     void play(MiningSound sound, float volume);
+    void play(ActionSound sound, float volume);
 
   private:
     struct Voice {
@@ -26,8 +28,10 @@ class SoundManager {
 
     static void mix(void* userdata, Uint8* stream, int length);
 
+    void queue(const std::vector<Uint8>& sample, float volume);
+    static constexpr unsigned miningClips = 6;
     SDL_AudioDeviceID device_ = 0;
-    std::array<std::vector<Uint8>, 6> sounds_;
+    std::array<std::vector<Uint8>, miningClips + unsigned(ActionSound::None)> sounds_;
     std::array<Voice, 8> voices_{};
     std::array<unsigned, 2> nextSample_{};
     std::array<Uint32, 2> lastPlay_{};

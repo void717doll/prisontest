@@ -120,6 +120,7 @@ void UI::Impl::event(const SDL_Event& event) {
         for (auto it = buttons.rbegin(); it != buttons.rend(); ++it)
             if (it->box.contains(mouseX, mouseY)) {
                 auto callback = it->press;
+                ctx.playSound(ActionSound::Button);
                 callback();
                 return;
             }

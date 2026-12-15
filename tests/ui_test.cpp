@@ -292,6 +292,8 @@ void enchants(Fixture& f) {
 
 void inventory(Fixture& f) {
     f.fresh();
+    std::vector<ActionSound> cues;
+    f.context.playSound = [&](ActionSound cue) { cues.push_back(cue); };
     Value crystal = item("crystal");
     crystal["tier"] = 1;
     f.game.state["inventory_slots"][1] = crystal;
@@ -315,6 +317,9 @@ void inventory(Fixture& f) {
     check(f.game.state["equipped_crystals"][0].isNull(), "right-click removes equipment immediately");
     check(f.game.state["inventory_slots"][1] == identified, "manual return bypasses automatic filter");
     f.paint("crystals");
+    check(cues == std::vector<ActionSound>{ActionSound::Identify, ActionSound::Equip},
+          "identify and apply each play once, removal stays silent");
+    f.context.playSound = [](ActionSound) {};
 
     Value part = item("pick_part");
     part["identified"] = true;
@@ -504,7 +509,10 @@ void combineCrystals(Fixture& f) {
     const Point review{box.x + box.w - 96, box.y + 167};
     const Point accept{confirm.x + 100, confirm.y + confirm.h - 66};
     const Point cancel{confirm.x + confirm.w - 100, confirm.y + confirm.h - 66};
+    std::vector<ActionSound> cues;
+    f.context.playSound = [&](ActionSound cue) { cues.push_back(cue); };
     f.click(review);
+    check(cues.empty(), "disabled buttons stay silent");
     check(f.ui.menu() == "combinecrystals", "combine stays disabled without a valid selection");
     f.click(inventorySlot(1, 445));
     f.click(inventorySlot(3, 445), SDL_BUTTON_RIGHT);
@@ -530,7 +538,9 @@ void combineCrystals(Fixture& f) {
     check(f.ui.menu() == "confirm", "selection remains usable at the minimum window size");
     SDL_SetWindowSize(f.window_.get(), 1280, 800);
     f.paint();
+    cues.clear();
     f.click(cancel);
+    check(cues == std::vector<ActionSound>{ActionSound::Button}, "cancel only plays a click");
     check(f.ui.menu() == "combinecrystals" && f.game.snapshot() == before,
           "cancel returns to the selection without consuming anything");
     f.click(review);
@@ -549,7 +559,11 @@ void combineCrystals(Fixture& f) {
           "clear selection disables combining without altering items");
     f.click(selectAll);
     f.click(review);
+    cues.clear();
     f.click(accept);
+    check(cues == std::vector<ActionSound>{ActionSound::Button, ActionSound::Craft},
+          "combining plays one click and one craft sound");
+    f.context.playSound = [](ActionSound) {};
     check(f.ui.menu() == "combinecrystals" && f.game.state["inventory_slots"][1]["tier"] == 4 &&
               f.game.state["inventory_slots"][1]["count"] == 1 &&
               f.game.state["inventory_slots"][3].isNull() &&

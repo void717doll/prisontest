@@ -534,13 +534,23 @@ int main(int argc, char** argv) {
         check(game.transfer("inventory", identified, "crystals", 0).ok, "equip identified crystal");
         check(game.transfer("crystals", 0, "inventory").ok, "return crystal");
         check(game.state["inventory_slots"][identified] == rolled, "crystal metadata preserved");
+        const auto dusted = game.itemAction("crystal_dust", args(identified));
+        check(dusted.ok && dusted.sound == prison::ActionSound::Dust, "dusting plays an effect");
+        clear(game);
+        game.state["inventory_slots"][1] = item("pet_food", 2);
+        check(game.useItem(1).sound == prison::ActionSound::None, "failed feeding stays silent");
+        game.state["pet_data"]["active_pet"] = item("pet");
+        check(game.useItem(1).sound == prison::ActionSound::Feed, "feeding plays a crunch");
+        check(game.useItem(1).sound == prison::ActionSound::None, "feeding on cooldown stays silent");
+        game.state["pet_data"]["active_pet"] = Value();
         clear(game);
         Value dust = item("crystal_dust", 8);
         dust["tier"] = 2;
         check(game.giveItem(dust), "grant dust");
         Value craft = args(1);
         craft["all"] = true;
-        check(game.itemAction("crystal_craft", craft).ok, "bulk craft");
+        const auto crafted = game.itemAction("crystal_craft", craft);
+        check(crafted.ok && crafted.sound == prison::ActionSound::Craft, "bulk craft plays one effect");
         check(total(game.state["inventory_slots"], "crystal_dust") == 0 &&
                   total(game.state["inventory_slots"], "crystal") == 2,
               "craft updates instantly and conserves inputs");

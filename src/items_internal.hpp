@@ -6,7 +6,7 @@ namespace prison::item_detail {
 inline constexpr const char* partNames[] = {"head", "binding", "rod"};
 
 Result fail(const std::string& message);
-Result success(const std::string& message = "");
+Result success(const std::string& message = "", ActionSound sound = ActionSound::None);
 int count(const Json& item);
 std::string id(const Json& item);
 bool insert(Json& slots, const Json& item, int start = 0);

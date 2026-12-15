@@ -295,6 +295,9 @@ int run(const Options& options) {
     if (options.noVsync)
         SDL_GL_SetSwapInterval(0);
     SoundManager audio(data.root);
+    ctx.playSound = [&](ActionSound cue) {
+        audio.play(cue, ctx.settings.get("master_volume", 1).asFloat());
+    };
     const char* helpEndpoint = std::getenv("PRISON_HELP_URL");
     HelpUpdates help(data, options.saveDir.parent_path() / "help-cache.json",
                      helpEndpoint ? helpEndpoint : "", options.assets / "certs/ca-bundle.crt");
