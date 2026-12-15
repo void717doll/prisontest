@@ -138,8 +138,6 @@ void UI::Impl::hud() {
             multi.push_back({" (", {1, 1, 1, 1}});
             multi.push_back({number(multiplier.amount, 2) + "x", multiplierColor});
             multi.push_back({")", {1, 1, 1, 1}});
-        } else {
-            multi.push_back({"None", dim(foreground, .6f)});
         }
         const double bankedTime = game.state.get("autominer_time", 0).asDouble();
         Json autominerNote;
@@ -152,8 +150,7 @@ void UI::Impl::hud() {
             autominer.push_back({std::to_string(std::clamp(game.state.get("autominer_bps", 3).asInt(), 1, 10)) +
                                     " BPS", autominerColor});
             autominer.push_back({")", {1, 1, 1, 1}});
-        } else
-            autominer.push_back({"None", dim(foreground, .6f)});
+        }
         const std::string blocks = blockCount(game.state.get("blocks_mined", 0).asDouble());
         const Json& pet = game.state["pet_data"]["active_pet"];
         const std::string petName = pet.isObject() ? pet.get("mood", "Joyful").asString() + " " +
@@ -172,42 +169,60 @@ void UI::Impl::hud() {
             hatchery.push_back({std::to_string(ready), {0.3f, 0.9f, 0.3f, 1}});
             hatchery.push_back({" ready)", foreground});
         }
-        const float scoreWidth = std::max({240.f, draw.textWidth("Blocks Mined: " + blocks, 14) + 20,
-                                           loreWidth(multi, 14) + 20,
-                                           loreWidth(autominer, 14) + 20,
-                                           draw.textWidth("Pet: " + petName, 14) + 20,
-                                           loreWidth(hatchery, 14) + 20});
-        Rect score = hudRect("scoreboard", {width - scoreWidth - 15, 55, scoreWidth, 314});
-        Color color = dim(background, 0.4f);
-        color.a = ctx.settings.get("scoreboard_opacity", 0.75).asFloat();
+        const float scoreWidth = std::max({240.f, draw.textWidth("Blocks Mined: " + blocks, 14) + 24,
+                                           loreWidth(multi, 14) + 24,
+                                           loreWidth(autominer, 14) + 24,
+                                           draw.textWidth("Pet: " + petName, 14) + 24,
+                                           loreWidth(hatchery, 14) + 24});
+        const int extra = pet.isObject() + !eggs.empty() + (multiplier.remaining > 0) + (bankedTime > 0);
+        Rect score = hudRect("scoreboard", {width - scoreWidth - 15, 55, scoreWidth, 230.f + extra * 21});
+        Color color = dim(background, .4f);
+        color.a = ctx.settings.get("scoreboard_opacity", .75).asFloat();
         draw.rect(score, color);
-        float y = score.y + 9;
+        const float left = score.x + 12, right = score.x + score.w - 12;
+        float y = score.y + 10;
+        const auto rank = "Rank " + game.state.get("rank_name", "A").asString();
+        const auto prestige = "P" + number(game.state.get("prestige_level", 0).asDouble());
+        draw.text(left, y, rank, brass, 16);
+        draw.text(right - draw.textWidth(prestige, 16), y, prestige, brass, 16);
+        y += 23;
+        const auto next = nextRankText(game);
+        draw.text(left, y, "Next", foreground, 14);
+        loreLine(right - loreWidth(next, 14), y, next, 14);
+        y += 22;
+        const int index = game.state.get("rank_index", 0).asInt();
+        const double cash = game.state.get("money", 0).asDouble();
+        const double cost = index < 25 ? game.rankCost(index + 1) : game.prestigeCost();
+        const float fraction = std::clamp(cash / std::max(1.0, cost), 0.0, 1.0);
+        draw.rect({left, y, right - left, 4}, dim(outline, .7f));
+        draw.rect({left, y, (right - left) * fraction, 4}, brass);
+        y += 13;
         auto row = [&](const std::string& caption, const std::string& value, Color tint) {
-            draw.text(score.x + 10, y, caption, foreground, 14);
-            draw.text(score.x + 10 + draw.textWidth(caption, 14), y, value, tint, 14);
+            draw.text(left, y, caption, foreground, 14);
+            draw.text(right - draw.textWidth(value, 14), y, value, tint, 14);
             y += 21;
         };
-        row("Money: ", compact(game.state.get("money", 0).asDouble()), {0.3f, 0.9f, 0.3f, 1});
+        row("Money", compact(cash), {.43f, .9f, .55f, 1});
         for (const char* wallet : {"tokens", "sapphires", "rubies"})
-            row(game.currencyName(wallet) + ": ", compact(game.state.get(wallet, 0).asDouble()),
+            row(game.currencyName(wallet), compact(game.state.get(wallet, 0).asDouble()),
                 currencyColor(game.data, wallet));
-        row("Prestige: ", "P" + number(game.state.get("prestige_level", 0).asDouble()), {1, 0.3f, 0.3f, 1});
-        row("Rank: ", game.state.get("rank_name", "A").asString(), {0.2f, 0.8f, 1, 1});
-        LoreLine nextRank{{"Next Rankup: ", foreground}};
-        const auto value = nextRankText(game);
-        nextRank.insert(nextRank.end(), value.begin(), value.end());
-        loreLine(score.x + 10, y, nextRank, 14);
-        y += 21;
-        row("Playtime: ", clockText(game.state.get("playtime_seconds", 0).asDouble()),
-            {0.8f, 0.7f, 0.95f, 1});
-        row("Blocks Mined: ", blocks, {0.6f, 0.8f, 0.95f, 1});
-        row("Pet: ", petName, pet.isObject() ? itemColor(pet) : dim(foreground, 0.6f));
-        loreLine(score.x + 10, y, hatchery, 14);
-        y += 21;
-        row("Points: ", compact(game.state.get("points", 0).asDouble()), {0.3f, 0.9f, 0.3f, 1});
-        loreLine(score.x + 10, y, multi, 14);
-        y += 21;
-        loreLine(score.x + 10, y, autominer, 14);
+        row("Points", compact(game.state.get("points", 0).asDouble()), brass);
+        draw.rect({left, y, right - left, 1}, dim(outline, .65f));
+        y += 6;
+        row("Blocks mined", blocks, foreground);
+        row("Playtime", clockText(game.state.get("playtime_seconds", 0).asDouble()), foreground);
+        if (pet.isObject())
+            row("Pet", petName, itemColor(pet));
+        if (!eggs.empty()) {
+            loreLine(left, y, hatchery, 14);
+            y += 21;
+        }
+        if (multiplier.remaining > 0) {
+            loreLine(left, y, multi, 14);
+            y += 21;
+        }
+        if (bankedTime > 0)
+            loreLine(left, y, autominer, 14);
     }
     const Rect timers = bossBars();
     tutorialHud(timers);
@@ -217,8 +232,10 @@ void UI::Impl::hud() {
     for (int i = 0; i < 9; ++i) {
         Rect box{hotbar.x + i * size, hotbar.y, size - 2, size - 2};
         slot(box, "hotbar", i, game.state["inventory_slots"][i], false);
-        if (selected == i)
-            draw.border(box, foreground, 2);
+        if (selected == i) {
+            draw.border(box, brass, 2);
+            draw.rect({box.x + 13, box.y - 3, 18, 3}, brass);
+        }
     }
     const Json& held = game.state["inventory_slots"][selected];
     if (held.isObject()) {
@@ -226,18 +243,16 @@ void UI::Impl::hud() {
         loreLine((width - loreWidth(name, 15)) / 2, height - 110, name, 15);
     }
     if (held.get("id", "") == "pickaxe") {
-        std::string level = "Level: " + std::to_string(game.state.get("pick_level", 1).asInt()) + "  [";
-        float start = (width - draw.textWidth(level, 14) - 96) / 2;
-        draw.text(start, height - 86, level, foreground, 14);
-        start += draw.textWidth(level, 14);
-        double progress = game.state.get("pick_xp", 0).asDouble() /
-                          std::max(1.0, game.pickXpNeeded(game.state.get("pick_level", 1).asInt()));
-        progress = std::clamp(progress, 0.0, 1.0);
-        for (int i = 0; i < 12; ++i)
-            draw.text(start + i * 7, height - 86, "|",
-                      i < int(progress * 12) ? Color{0.3f, 0.95f, 0.3f, 1} : Color{0.85f, 0.35f, 0.35f, 1},
-                      14);
-        draw.text(start + 84, height - 86, "]", foreground, 14);
+        const int level = game.state.get("pick_level", 1).asInt();
+        const double progress = std::clamp(game.state.get("pick_xp", 0).asDouble() /
+                                                std::max(1.0, game.pickXpNeeded(level)), 0.0, 1.0);
+        const auto label = "Level " + std::to_string(level);
+        const float start = (width - draw.textWidth(label, 14) - 128) / 2;
+        const float track = start + draw.textWidth(label, 14) + 12;
+        draw.rect({start - 8, height - 91, track - start + 132, 24}, {0, 0, 0, .55f});
+        draw.text(start, height - 87, label, foreground, 14);
+        draw.rect({track, height - 82, 116, 7}, dim(outline, .7f));
+        draw.rect({track, height - 82, float(progress * 116), 7}, brass);
     }
     if (ctx.settings.get("show_fps", false).asBool()) {
         std::string text = number(ctx.fps) + " FPS";

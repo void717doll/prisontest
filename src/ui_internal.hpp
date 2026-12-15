@@ -17,6 +17,7 @@ struct UI::Impl {
     std::string tooltipTarget;
     bool leftDown = false;
     Color background, foreground, outline, glint;
+    const Color brass{.97f, .76f, .38f, 1};
     Rect clipping{};
     bool clipped = false;
     struct Button {

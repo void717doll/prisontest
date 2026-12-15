@@ -781,6 +781,7 @@ void chatAndWorlds(Fixture& f) {
 
     f.context.playing = false;
     f.open("title");
+    f.paint("title");
     check(f.ui.capturesInput(), "title owns input");
     f.click({640, 355});
     check(f.ui.menu() == "worlds", "singleplayer title button opens world list");
@@ -1454,6 +1455,26 @@ void rendererChecks(Fixture& f) {
     mine.reset(0, 0, 1234);
     while (mine.resetting() || mine.pendingChunks())
         mine.step();
+    // At 90 degrees, a block 1.25 units below this camera spans exactly 320 pixels.
+    const Cell target{0, mine.maximum().y, 0};
+    {
+        check(mine.solid(target), "test block exists");
+        auto fracture = [&](float progress) {
+            f.renderer.begin(1);
+            f.renderer.world(mine, {0, target.y + 1.75f, 0}, 0, -1.5707963f, 90);
+            f.renderer.selection(target, progress);
+            return f.readPixels();
+        };
+        const auto clean = fracture(0);
+        const auto cracked = fracture(1);
+        check(clean != cracked, "cracks appear on the selected face");
+        for (int y = 0; y < 800; ++y)
+            for (int x = 0; x < 1280; ++x) {
+                const int p = (y * 1280 + x) * 4;
+                if (x < 480 || x >= 800 || y < 240 || y >= 560)
+                    check(clean[p] == cracked[p], "cracks stay inside the selected block");
+            }
+    }
     for (int y = mine.minimum().y; y <= mine.maximum().y; ++y)
         for (int z = mine.minimum().z; z <= mine.maximum().z; ++z)
             for (int x = mine.minimum().x; x <= mine.maximum().x; ++x)
@@ -1529,6 +1550,22 @@ void rendererChecks(Fixture& f) {
 
     auto settings = defaultSettings();
     auto pickaxe = item("pickaxe");
+    auto toolIcon = [&](int tier, bool enchanted) {
+        f.renderer.begin(1);
+        f.renderer.beginUI();
+        auto tool = pickaxe;
+        tool["enchanted"] = enchanted;
+        f.renderer.item({0, 0, 160, 160}, tool, tier);
+        return f.readPixels();
+    };
+    const auto plainTool = toolIcon(0, false);
+    const auto enchantedTool = toolIcon(7, true);
+    const int handle = ((799 - 115) * 1280 + 45) * 4;
+    check(plainTool != enchantedTool && plainTool[handle] > plainTool[handle + 1] &&
+              plainTool[handle + 1] > plainTool[handle + 2] &&
+              std::equal(plainTool.begin() + handle, plainTool.begin() + handle + 3,
+                         enchantedTool.begin() + handle),
+          "the wood stays brown while prestige and glint recolor the pick head");
     auto held = [&](const Value& value) {
         f.renderer.begin(1);
         f.renderer.held(value, 3, settings, 0);

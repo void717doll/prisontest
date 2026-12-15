@@ -1097,8 +1097,7 @@ double Game::boost(const std::string& type) const {
         if (matches(part, kind))
             parts += field(part, "boost");
     value *= timed * (1 + field(state, "parts_prestige") * .01 +
-                      std::min(parts, field(data.balance, "pick_parts_boost_cap", 12)) +
-                      std::min(crystals, field(data.balance, "pick_crystal_boost_cap", 100)));
+                      std::min(parts, field(data.balance, "pick_parts_boost_cap", 12)) + crystals);
     const Json& pet = state["pet_data"]["active_pet"];
     if (matches(pet, kind)) {
         const Json& cfg = data.systems["pets"];
@@ -1111,7 +1110,9 @@ double Game::boost(const std::string& type) const {
         value *= 1 + percent / 100 * endgameMultiplier("adrenaline");
     }
     value *= 1 + mutationBonus(kind);
-    return std::min(value, field(data.balance, (kind + "_effective_multiplier_cap").c_str(), 1e20));
+    // A matching crystal raises the ceiling too, so high tiers still stack at late prestiges.
+    const double limit = field(data.balance, (kind + "_effective_multiplier_cap").c_str(), 1e20);
+    return currency(*this, std::min(value, limit * (1 + crystals)));
 }
 
 double Game::rankCost(int index) const {

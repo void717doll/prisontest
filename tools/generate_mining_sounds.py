@@ -1,4 +1,4 @@
-"""Render original pick contacts and collapsing shale from short resonances."""
+"""Synthesize a low stone knock, dry fracture and scatter of gravel."""
 
 import argparse
 import math
@@ -14,44 +14,41 @@ ROOT = Path(__file__).resolve().parents[1] / "sounds"
 
 def render(breaking, variant):
     rng = random.Random(8017 + 107 * variant + breaking)
-    pitch = (1.0, 1.08, 0.93)[variant]
-    samples = [0.0] * int(RATE * ((0.244 if breaking else 0.156) + 0.006 * variant))
+    samples = [0.0] * int(RATE * ((0.163 if breaking else 0.096) + 0.005 * variant))
 
-    def impact(start, weight, frequency, decay, grit):
-        # Couple a short noisy scrape to two resonances of the same fragment.
+    def crumble(start, weight, cutoff, decay):
+        # Small band-limited bursts give each fragment a different size.
         offset = round(start * RATE)
-        filtered = previous = 0.0
-        for i in range(min(len(samples) - offset, int(decay * RATE * 8))):
-            age = i / RATE
-            phase = math.tau * frequency * pitch * age
-            ring = math.sin(phase) + 0.38 * math.sin(phase * 1.69)
-            previous += 0.035 * (filtered - previous)
-            filtered += 0.41 * (rng.uniform(-1, 1) - filtered)
-            pulse = (filtered - previous) * grit + ring * math.exp(-age / 0.009)
-            samples[i + offset] += (
-                weight * min(1, i / 38) * math.exp(-age / decay) * pulse
-            )
+        k = 1 - math.exp(-math.tau * cutoff / RATE)
+        smooth = body = rumble = 0.0
+        for i in range(min(len(samples) - offset, int(decay * RATE * 7))):
+            smooth += k * (rng.uniform(-1, 1) - smooth)
+            body += k * (smooth - body)
+            rumble += 0.017 * (body - rumble)
+            envelope = min(1, i / 28) * math.exp(-i / (RATE * decay))
+            samples[offset + i] += weight * (body - rumble) * envelope
 
+    crumble(0, 1, 890 + variant * 80, 0.019)
+    crumble(0.002, 0.29, 2780, 0.005)
     if breaking:
-        impact(0, 0.85, 177, 0.027, 2.2)
-        impact(0.012, 0.49, 295, 0.022, 2.9)
-        for i in range(12):
-            impact(
-                0.018 + i * rng.uniform(0.007, 0.016),
-                rng.uniform(0.07, 0.29),
-                rng.uniform(435, 1180),
-                rng.uniform(0.004, 0.012),
-                2.4,
+        crumble(0.009, 0.9, 630, 0.027)
+        crumble(0.021, 0.67, 1420, 0.017)
+        for i in range(9):
+            crumble(
+                0.026 + 0.011 * i + rng.uniform(-0.004, 0.004),
+                0.34 - i * 0.031,
+                rng.uniform(1400, 3650),
+                rng.uniform(0.004, 0.01),
             )
     else:
-        impact(0, 0.86, 309, 0.019, 1.8)
-        impact(0.002, 0.29, 1186, 0.018, 0.32)
-        impact(0.013, 0.22, 507, 0.01, 2.8)
-        impact(0.038, 0.12, 791, 0.013, 1.5)
+        crumble(0.018, 0.33, 1750, 0.009)
+        crumble(0.034, 0.18, 1170, 0.008)
     for i in range(300):
         samples[-1 - i] *= i / 300
     peak = max(map(abs, samples))
-    return struct.pack(f"<{len(samples)}h", *(round(s * 14500 / peak) for s in samples))
+    rms = math.sqrt(sum(x * x for x in samples) / len(samples))
+    gain = min(11800 / peak, 1040 / rms)
+    return struct.pack(f"<{len(samples)}h", *(round(s * gain) for s in samples))
 
 
 def main():

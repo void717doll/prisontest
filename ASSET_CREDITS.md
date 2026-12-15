@@ -1,7 +1,9 @@
 # grayscale demo credits
 
-- [Gear and mine materials](tools/draw_gear.py) generates 24 grayscale
-  textures from geometry and shaded surfaces. The game adds tier colors.
+- [Gear and mine materials](tools/draw_gear.py) generates 24
+  textures from geometry and shaded surfaces. The game tints the grayscale
+  metal and leaves the wooden pickaxe handle brown.
+- [Menu lettering](src/ui_lettering.hpp) draws original 6×8 pixel glyphs.
 - [Block art](tools/generate_block_art.py) draws the mining fracture.
 - [Environment art](tools/generate_environment_art.py) draws 21 tiles for
   each of the 17 quarry themes. The demo keeps the saved theme IDs and

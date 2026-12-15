@@ -53,12 +53,14 @@ class Tile:
 
 
 def tools():
-    t = Tile()
-    t.stroke(40, (1, 15), (11, 5))
-    t.stroke(69, (0, 15), (11, 4))
-    t.stroke(100, (4, 11), (9, 6))
+    handle = Image.new("RGBA", (16, 16))
+    wood = ImageDraw.Draw(handle)
+    wood.line((1, 15, 11, 5), "#502b18")
+    wood.line((0, 15, 11, 4), "#91532a")
+    wood.line((4, 11, 9, 6), "#ae6937")
     for i in (1, 4, 8):
-        t.stroke(134, (i, 15 - i), (i + 1, 15 - i))
+        wood.line((i, 15 - i, i + 1, 15 - i), "#c18a50")
+    t = Tile()
     t.plate(
         137,
         52,
@@ -75,7 +77,8 @@ def tools():
     t.stroke(227, (6, 2), (8, 2), (10, 4))
     t.stroke(61, (8, 5), (10, 7))
     t.stroke(168, (9, 5), (10, 6))
-    t.save("pickaxe")
+    handle.alpha_composite(t.image.convert("RGBA"))
+    handle.save(ROOT / "prisontest_pickaxe.png")
 
     t = Tile()
     t.plate(126, 63, (1, 10), (5, 6), (10, 6), (14, 9), (9, 8), (6, 8))

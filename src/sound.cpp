@@ -77,8 +77,9 @@ void SoundManager::play(MiningSound sound, float volume) {
     const auto& sample = sounds_[family * 3 + nextSample_[family]++ % 3];
     if (sample.empty())
         return;
+    const bool rapid = lastPlay_[family] && now - lastPlay_[family] < 180;
     lastPlay_[family] = now;
-    float gain = sound == MiningSound::Break ? 1.f : .35f;
+    const float gain = sound == MiningSound::Break ? (rapid ? .68f : 1.f) : .35f;
     SDL_LockAudioDevice(device_);
     voices_[nextVoice_++ % voices_.size()] = {&sample, 0,
                                               int(std::clamp(volume, 0.f, 1.f) * gain * SDL_MIX_MAXVOLUME)};

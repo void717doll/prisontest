@@ -379,10 +379,19 @@ struct Renderer::Impl {
         auto found = textures.find(key);
         if (found != textures.end())
             return found->second;
-        Image im = texture("textures/" + path).image;
+        const Image& base = texture("textures/" + path).image;
+        Image im = base;
         tint(im, c, amount, true);
         if (enchanted)
             tint(im, glint, 32.f / 255);
+        if (id == "pickaxe") {
+            // Only the grayscale metal takes the tier color and enchantment glint.
+            for (std::size_t p = 0; p < base.pixels.size(); p += 4) {
+                const auto* rgb = base.pixels.data() + p;
+                if (rgb[0] != rgb[1] || rgb[1] != rgb[2])
+                    std::copy_n(rgb, 3, im.pixels.data() + p);
+            }
+        }
         GLuint tex = upload(im);
         return textures.emplace(key, Texture{tex, std::move(im)}).first->second;
     }
@@ -922,19 +931,21 @@ void Renderer::selection(Cell c, float progress) {
     glDisable(GL_CULL_FACE);
     color({0, 0, 0, .65f});
     glLineWidth(1);
-    float x = c.x - .502f, y = c.y - .502f, z = c.z - .502f;
+    float x = c.x - .5f, y = c.y - .5f, z = c.z - .5f;
+    glDepthFunc(GL_LEQUAL);
     glBegin(GL_LINES);
     for (int axis = 0; axis < 3; ++axis)
         for (int a = 0; a < 2; ++a)
             for (int b = 0; b < 2; ++b) {
                 float v[3] = {x, y, z};
-                v[(axis + 1) % 3] += a * 1.004f;
-                v[(axis + 2) % 3] += b * 1.004f;
+                v[(axis + 1) % 3] += a;
+                v[(axis + 2) % 3] += b;
                 glVertex3fv(v);
-                v[axis] += 1.004f;
+                v[axis] += 1.f;
                 glVertex3fv(v);
             }
     glEnd();
+    glDepthFunc(GL_LESS);
     if (progress <= 0)
         return;
     glEnable(GL_TEXTURE_2D);
@@ -942,15 +953,15 @@ void Renderer::selection(Cell c, float progress) {
     glBindTexture(GL_TEXTURE_2D, crack.id);
     color({1, 1, 1, std::clamp(progress, 0.f, 1.f)});
     glEnable(GL_POLYGON_OFFSET_FILL);
-    glPolygonOffset(-1, -1);
+    glPolygonOffset(0, -1);
     glBegin(GL_QUADS);
     for (int axis = 0; axis < 3; ++axis)
         for (int side = 0; side < 2; ++side)
             for (int i = 0; i < 4; ++i) {
                 float v[3] = {x, y, z};
-                v[axis] += side * 1.004f;
-                v[(axis + 1) % 3] += (i == 1 || i == 2) * 1.004f;
-                v[(axis + 2) % 3] += (i >= 2) * 1.004f;
+                v[axis] += side;
+                v[(axis + 1) % 3] += (i == 1 || i == 2);
+                v[(axis + 2) % 3] += (i >= 2);
                 glTexCoord2f(i == 1 || i == 2 ? 1 : 0, i >= 2 ? 1 : 0);
                 glVertex3fv(v);
             }

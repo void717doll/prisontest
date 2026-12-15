@@ -82,7 +82,7 @@ equip a matching set of parts and use `/parts` to prestige your pickaxe.
 prestige consumes the parts and adds a permanent 1% to money, tokens and EXP.
 
 crystal boosts range from 1–10% at tier 1 to 460–700% at tier 10.
-crafting can raise them further. equipped boosts cap at +10,000% per type.
+crafting can raise them further. matching crystals in unlocked slots stack at their full value.
 enable **Crystal tiers** under **Display** to see tiers on your pickaxe.
 
 `/combinecrystals` combines selected crystals and dust four at a time

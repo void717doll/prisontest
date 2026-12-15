@@ -434,7 +434,7 @@ void crystalBoosts(const prison::Data& data) {
                   {"crystal", 5, 85, 125},   {"crystal", 6, 120, 180},
                   {"crystal", 7, 175, 265},  {"crystal", 8, 250, 380},
                   {"crystal", 9, 345, 525},  {"crystal", 10, 460, 700},
-                  {"crystal", 11, 595, 905}, {"pick_part", 4, 20, 35},
+                  {"crystal", 11, 595, 905}, {"crystal", 100, 92710, 139300}, {"pick_part", 4, 20, 35},
                   {"pick_part", 10, 106, 143}};
     for (const auto& range : ranges) {
         for (bool granted : {false, true}) {
@@ -485,10 +485,17 @@ void crystalBoosts(const prison::Data& data) {
         game.state["equipped_crystals"][slot] = crystal;
     check(std::abs(game.boost("money") - 99) < 1e-9 && game.boost("tokens") == 1,
           "fourteen matching t10 crystals apply their full bonus only to their boost type");
-    for (auto& equipped : game.state["equipped_crystals"])
+    for (auto& equipped : game.state["equipped_crystals"]) {
+        equipped["tier"] = 100;
         equipped["boost"] = 1000;
-    check(std::abs(game.boost("money") - 101) < 1e-9,
-          "higher crafted tiers respect the combined ten thousand percent cap");
+    }
+    check(std::abs(game.boost("money") - 14001) < 1e-9, "fourteen tier 100 crystals stack");
+    game.state["total_prestige"] = 100;
+    game.state["equipped_crystals"][0]["boost_type"] = "token";
+    game.loadSnapshot(game.snapshot());
+    check(std::abs(game.boost("token") - 11011) < 1e-9 &&
+              std::abs(game.boost("money") - 143011) < 1e-9 && game.boost("xp") == 11,
+          "prestige 100 keeps saved tier 100 rolls and applies them only to matching payouts");
 }
 } // namespace
 int main(int argc, char** argv) {

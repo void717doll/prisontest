@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "ui_lettering.hpp"
 #include <iomanip>
 #include <sstream>
 
@@ -268,10 +269,16 @@ void UI::Impl::centered(float y, const std::string& text, int size) {
 
 void UI::Impl::button(Rect box, const std::string& text, std::function<void()> callback, bool enabled) {
     const bool hover = enabled && box.contains(mouseX, mouseY) && visible(box);
-    draw.rect(box, dim(background, hover ? 1.55f : 1.2f));
-    draw.border(box, enabled ? outline : dim(outline, 0.6f));
-    draw.text(box.x + (box.w - draw.textWidth(text, 15)) * 0.5f, box.y + (box.h - 18) * 0.5f, text,
-              enabled ? foreground : dim(foreground, 0.5f), 15);
+    const bool pressed = hover && leftDown;
+    const float lip = enabled && !pressed ? 3 : 1;
+    draw.rect(box, dim(background, .48f));
+    Rect face{box.x, box.y + (pressed ? 2 : 0), box.w, box.h - 3};
+    draw.rect(face, dim(background, !enabled ? .85f : hover ? 1.65f : 1.27f));
+    draw.border(face, hover ? brass : dim(outline, enabled ? .85f : .5f));
+    if (enabled && !pressed)
+        draw.rect({face.x + 1, face.y + 1, face.w - 2, 1}, dim(outline, .67f));
+    draw.text(box.x + (box.w - draw.textWidth(text, 15)) * .5f, box.y + (box.h - 16) * .5f - lip + 1,
+              text, enabled ? foreground : dim(foreground, .52f), 15);
     if (enabled)
         region(box, std::move(callback));
 }
@@ -294,7 +301,8 @@ void UI::Impl::slider(Rect box, const std::string& title, const std::string& key
     draw.rect(box, dim(background, 0.8f));
     draw.border(box, outline);
     float width = float((value - minimum) / (maximum - minimum)) * (box.w - 8);
-    draw.rect({box.x + 4, box.y + box.h - 6, width, 2}, foreground);
+    draw.rect({box.x + 4, box.y + box.h - 7, width, 3}, brass);
+    draw.rect({box.x + 2 + width, box.y + box.h - 9, 4, 7}, foreground);
     std::string text = title + ": " + number(value * displayScale) + suffix;
     draw.text(box.x + (box.w - draw.textWidth(text, 15)) * 0.5f, box.y + 7, text, foreground, 15);
     region(box, [this, box, key, minimum, maximum] {
@@ -350,10 +358,13 @@ Rect UI::Impl::panel(const std::string& title, float width, float height) {
         box.y = 16;
     else
         draw.rect({0, 0, draw.width(), draw.height()}, {0, 0, 0, 0.4f});
-    draw.rect({box.x + 4, box.y + 4, box.w, box.h}, {0, 0, 0, 0.28f});
+    draw.rect({box.x - 3, box.y - 3, box.w + 6, box.h + 10}, {0, 0, 0, .58f});
     draw.rect(box, background);
+    draw.rect({box.x, box.y, box.w, 48}, dim(background, .7f));
+    draw.rect({box.x, box.y + 47, box.w, 1}, dim(outline, .65f));
     draw.border(box, outline);
-    label(box.x + 18, box.y + 17, title, 19);
+    draw.rect({box.x + 15, box.y + 16, 4, 16}, brass);
+    lettering::heading(draw, box.x + 28, box.y + 16, title, foreground, box.w - 126);
     button({box.x + box.w - 84, box.y + 10, 70, 32}, parents.empty() ? "Done" : "Back",
            [this] { back(); });
     return box;
@@ -383,8 +394,9 @@ Color UI::Impl::itemColor(const Json& item) const {
 }
 
 void UI::Impl::slot(Rect box, const std::string& container, int index, const Json& value, bool active) {
-    draw.rect(box, dim(background, 0.35f));
-    draw.border(box, dim(outline, 0.6f));
+    draw.rect(box, dim(background, value.isObject() ? .66f : .42f));
+    draw.border(box, dim(outline, .56f));
+    draw.rect({box.x + 1, box.y + 1, box.w - 2, 2}, {0, 0, 0, .35f});
     bool selected = selectedContainer == container && selectedIndex == index;
     if (page == "pet_food" && container == "inventory")
         selected = petFoodSelection.count(index) != 0;
@@ -393,7 +405,7 @@ void UI::Impl::slot(Rect box, const std::string& container, int index, const Jso
     else if (page == "combinecrystals" && container == "inventory")
         selected = crystalSelection.count(index) != 0;
     if (active && (selected || box.contains(mouseX, mouseY)))
-        draw.border(box, foreground, selected ? 2 : 1);
+        draw.border(box, selected ? brass : foreground, selected ? 2 : 1);
     draw.item({box.x + 4, box.y + 4, box.w - 8, box.h - 8}, value,
               game.state.get("parts_prestige", 0).asInt(), glint);
     if (active && visible(box))

@@ -3,8 +3,10 @@
 #include "prison/world.hpp"
 #include "prison/save.hpp"
 #include "ui_internal.hpp"
+#include "ui_lettering.hpp"
 #include <array>
 #include <cctype>
+#include <charconv>
 #include <iomanip>
 
 namespace prison {
@@ -25,12 +27,46 @@ void UI::Impl::title() {
     draw.image({(draw.width() - logoWidth) * 0.5f, std::max(35.f, draw.height() * 0.12f), logoWidth,
                 logoWidth * 101 / 512},
                "ui/prisontest_header.png");
-    const float x = (draw.width() - 300) * 0.5f;
-    float y = std::max(210.f, draw.height() * 0.42f);
-    pageButton({x, y, 300, 38}, "Singleplayer", "worlds");
-    pageButton({x, y + 48, 300, 38}, "Settings", "settings");
-    pageButton({x, y + 96, 300, 38}, "Credits", "credits");
-    button({x, y + 144, 300, 38}, "Quit", [this] { action("quit"); });
+    const float x = (draw.width() - 300) * .5f;
+    const float y = std::max(210.f, draw.height() * .42f);
+    struct Entry {
+        const char* label;
+        const char* page;
+        unsigned char icon[7];
+    };
+    static constexpr Entry entries[] = {
+        {"Singleplayer", "worlds", {64, 112, 124, 127, 124, 112, 64}},
+        {"Settings", "settings", {16, 127, 16, 0, 4, 127, 4}},
+        {"Credits", "credits", {62, 107, 107, 62, 8, 8, 62}},
+        {"Quit", "", {8, 42, 73, 73, 65, 34, 28}},
+    };
+    for (int i = 0; i < 4; ++i) {
+        const auto& entry = entries[i];
+        const Rect hit{x, y + 48 * i, 300, 40};
+        const bool hover = hit.contains(mouseX, mouseY);
+        const float top = hit.y + (hover && leftDown ? 3 : 0);
+        const Color ink = i == 0 ? Color{.16f, .12f, .08f, 1} : hover ? brass : foreground;
+        draw.rect({x - 2, hit.y - 2, 304, 45}, {0, 0, 0, .7f});
+        draw.rect({x, top, 300, 38}, i == 0 ? dim(brass, hover ? 1.14f : 1) : dim(background, hover ? 1.7f : 1.25f));
+        draw.border({x, top, 300, 38}, hover || i == 0 ? brass : outline);
+        draw.rect({x + 1, top + 1, 298, 2}, {1, 1, 1, .14f});
+        draw.rect({x + 1, top + 35, 298, 3}, {0, 0, 0, .26f});
+        draw.rect({x + 45, top + 6, 2, 25}, {0, 0, 0, .29f});
+        for (int row = 0; row < 7; ++row)
+            for (int col = 0; col < 7; ++col)
+                if (entry.icon[row] & (64 >> col))
+                    draw.rect({x + 16 + 2 * col, top + 12 + 2 * row, 2, 2}, ink);
+        lettering::heading(draw, x + 64, top + 11, entry.label, ink, 227);
+        if (hover)
+            for (int j = -2; j <= 2; ++j)
+                draw.rect({x + 280 - std::abs(j) * 2, top + 18 + j * 2, 4, 2}, ink);
+        region(hit, [this, dest = entry.page] {
+            if (*dest)
+                setPage(dest, true);
+            else
+                action("quit");
+        });
+    }
     draw.text(12, draw.height() - 25, "prisontest " PRISON_VERSION, foreground, 13);
 }
 
@@ -147,7 +183,7 @@ void UI::Impl::importWorld() {
 void UI::Impl::pause() {
     Rect box = panel("Game Paused", 370, 400);
     float x = box.x + 28, y = box.y + 67, width = box.w - 56;
-    label(x, box.y + 40, fitWorldText(ctx.worldName, width, 14), 14);
+    label(x, box.y + 49, fitWorldText(ctx.worldName, width, 14), 14);
     pageButton({x, y, width, 38}, "Back to Game", "");
     pageButton({x, y + 48, width, 38}, "Settings", "settings");
     pageButton({x, y + 96, width, 38}, "Help", "help");
@@ -308,7 +344,7 @@ void UI::Impl::settings() {
         Rect area{left, y, tabWidth, 36};
         button(area, tab, [this, tab] { settingsTab = tab; });
         if (settingsTab == tab)
-            draw.rect({left, y + 33, tabWidth, 3}, foreground);
+            draw.rect({left, y + 33, tabWidth, 3}, brass);
         left += tabWidth + 8;
     }
     y += 62;
@@ -320,12 +356,17 @@ void UI::Impl::settings() {
             label(x, top + 5, title, 17);
             paragraph(x, top + 32, width - 130, description, 14);
             const bool on = ctx.playing && game.state[group][key] == true;
-            button({x + width - 100, top, 100, 36}, on ? "On" : "Off", [this, group, key, on] {
+            const Rect control{x + width - 100, top, 100, 36};
+            button(control, "", [this, group, key, on] {
                 game.state[group][key] = !on;
                 if (!on && settingsTab == "Auto Combine")
                     game.autoCombine();
                 action("save");
             }, ctx.playing);
+            const Color ink = ctx.playing ? foreground : dim(foreground, .5f);
+            draw.text(control.x + 12, top + 8, on ? "On" : "Off", ink, 15);
+            draw.rect({control.x + 50, top + 9, 38, 16}, on ? brass : dim(outline, .7f));
+            draw.rect({control.x + (on ? 72 : 52), top + 11, 14, 12}, on ? Color{.15f, .12f, .08f, 1} : ink);
         };
         if (settingsTab == "Auto Combine") {
             worldToggle(y + 46, "settings", "auto_combine_multipliers", "Multipliers",
@@ -736,11 +777,10 @@ void UI::Impl::storage() {
     }
     if (page.rfind("pouch:", 0) == 0) {
         int index = -1;
-        try {
-            index = std::stoi(page.substr(6));
-        } catch (const std::exception&) {
-        }
-        if (index <= 0 || index >= int(game.state["inventory_slots"].size()) ||
+        const auto end = page.data() + page.size();
+        const auto parsed = std::from_chars(page.data() + 6, end, index);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || index <= 0 ||
+            index >= int(game.state["inventory_slots"].size()) ||
             game.state["inventory_slots"][index].get("id", "") != "pouch") {
             setPage("inventory");
             return;
@@ -822,14 +862,20 @@ void UI::Impl::more() {
     const float step = (box.h - 286) / 6;
     for (int i = 0; i < 3; ++i) {
         const float left = x + i * column;
-        label(left, box.y + 115, headings[i], 17);
+        static constexpr const char* icons[] = {"textures/prisontest_ore.png",
+                                                "textures/prisontest_pickaxe.png",
+                                                "textures/prisontest_robot.png"};
+        draw.image({left + 3, box.y + 112, 24, 24}, icons[i]);
+        lettering::heading(draw, left + 34, box.y + 116, headings[i], brass, column - 48);
         draw.rect({left, box.y + 140, column - 12, 1}, outline);
         float y = box.y + 145;
         for (const auto& entry : entries[i]) {
             Rect link{left, y, column - 12, step};
-            if (link.contains(mouseX, mouseY))
+            if (link.contains(mouseX, mouseY)) {
                 draw.rect(link, dim(background, 1.55f));
-            label(left + 4, y + (step - 17) / 2, entry.first, 15);
+                draw.rect({left, y + 3, 3, step - 6}, brass);
+            }
+            label(left + 9, y + (step - 17) / 2, entry.first, 15);
             region(link, [this, destination = entry.second] { setPage(destination, true); });
             y += step;
         }

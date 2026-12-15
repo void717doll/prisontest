@@ -895,7 +895,7 @@ int run(const Options& options) {
                                std::clamp(game.enchantLevel("speed"), 0, 5) * .20;
                 if (efficiency > 0)
                     power += double(efficiency) * efficiency + 1;
-                double duration = power <= 1 ? .7 : std::max(.005, .28 / power);
+                double duration = power <= 1 ? .48 : std::max(.005, .28 / power);
                 if (game.inShaft())
                     duration = std::max(.08, duration) * game.state["shaft"]["floor"]["dig_scale"].asDouble();
                 damage += dt / duration;
@@ -943,7 +943,7 @@ int run(const Options& options) {
             renderer.begin(gui, mine.skyColor());
             renderer.world(mine, eye, yaw, pitch,
                            std::clamp(ctx.settings.get("fov", 72).asFloat(), 50.f, 120.f));
-            if (input && bossTarget < 0 && hit.mineable)
+            if (input && bossTarget < 0 && hit.mineable && mine.solid(hit.cell))
                 renderer.selection(hit.cell, damage);
             renderer.boss(game.state["boss"], bossTarget, damage);
             for (const auto& bomb : bombs.projectiles())
