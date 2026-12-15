@@ -962,6 +962,12 @@ void feedbackAndMultipliers(Fixture& f) {
     f.paint("autominer-paused-ten-bps");
     f.game.state["autominer_active"] = true;
     f.paint("autominer-ten-bps");
+    Value egg = item("pet_egg");
+    egg["ready"] = true;
+    f.game.state["pet_data"]["hatchery"].append(egg);
+    egg["ready"] = false;
+    f.game.state["pet_data"]["hatchery"].append(egg);
+    f.paint("scoreboard-extras");
 
     f.context.playing = false;
     f.open("import");
@@ -1137,9 +1143,13 @@ void itemTooltips(Fixture& f) {
     f.fresh();
     check(f.game.command("/test max").ok, "tooltip fixture gets max pickaxe");
     f.open("inventory");
+    f.motion({5, 5});
+    const auto noTooltip = f.pixels();
     f.motion(inventorySlot(0, 400));
     f.paint("max-pick-tooltip");
     const auto unscrolled = f.pixels();
+    check(std::equal(noTooltip.begin(), noTooltip.begin() + 108 * 1280 * 4, unscrolled.begin()),
+          "long item tooltips leave space for the held name and hotbar");
     f.context.settings["show_crystal_tiers"] = true;
     check(f.pixels() != unscrolled, "crystal tier setting changes the displayed pickaxe tooltip");
     f.paint("pickaxe-crystal-tiers");
@@ -1608,6 +1618,8 @@ void rendererChecks(Fixture& f) {
         return f.readPixels();
     };
     auto first = held(pickaxe);
+    if (!f.screenshots.empty())
+        f.renderer.screenshot(f.screenshots / "held-pickaxe.png");
     check(f.renderer.stats().heldUploads == 1, "held geometry must upload on first use");
     check(first == held(pickaxe) && f.renderer.stats().heldUploads == 0,
           "cached held geometry must preserve the image without another upload");

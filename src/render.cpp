@@ -657,13 +657,6 @@ struct Renderer::Impl {
             auto append = [&](const std::array<Vertex, 4>& corners) {
                 vertices.insert(vertices.end(), corners.begin(), corners.end());
             };
-            for (int side = 0; side < 2; ++side) {
-                float z = side == 0 ? depth : -depth, shade = side == 0 ? 1.f : .78f;
-                append({{{-.5f, .5f, z, 0, 0, shade, shade, shade},
-                         {.5f, .5f, z, 1, 0, shade, shade, shade},
-                         {.5f, -.5f, z, 1, 1, shade, shade, shade},
-                         {-.5f, -.5f, z, 0, 1, shade, shade, shade}}});
-            }
             auto opaque = [&](int x, int y) {
                 return x >= 0 && y >= 0 && x < im.width && y < im.height &&
                        im.pixels[(y * im.width + x) * 4 + 3] >= 128;
@@ -675,6 +668,15 @@ struct Renderer::Impl {
                     float x0 = x / float(im.width) - .5f, x1 = (x + 1) / float(im.width) - .5f,
                           y1 = .5f - y / float(im.height), y0 = .5f - (y + 1) / float(im.height);
                     float u = (x + .5f) / im.width, v = (y + .5f) / im.height;
+                    // Cap each solid texel on the same edges as its walls. A single
+                    // alpha-tested quad can sample outside those edges at an angle.
+                    for (float z : {depth, -depth}) {
+                        const float light = z > 0 ? 1.f : .78f;
+                        append({{{x0, y1, z, u, v, light, light, light},
+                                 {x1, y1, z, u, v, light, light, light},
+                                 {x1, y0, z, u, v, light, light, light},
+                                 {x0, y0, z, u, v, light, light, light}}});
+                    }
                     for (int side = 0; side < 4; ++side) {
                         if (opaque(x + (side == 0   ? -1
                                         : side == 1 ? 1

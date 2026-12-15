@@ -154,54 +154,49 @@ void UI::Impl::hud() {
     }
     const bool scoreboard = game.state["settings"].get("show_scoreboard", true).asBool();
     if (scoreboard || editing) {
-        Json multiplierNote;
-        multiplierNote["id"] = "multiplier";
-        const Color multiplierColor = itemColor(multiplierNote);
+        struct Stat {
+            std::string label, value;
+            Color tint;
+        };
+        std::vector<Stat> stats;
+        stats.reserve(6);
+        stats.push_back({"Blocks mined", blockCount(game.state.get("blocks_mined", 0).asDouble()), foreground});
+        stats.push_back({"Playtime", clockText(game.state.get("playtime_seconds", 0).asDouble()), foreground});
+        const Json& pet = game.state["pet_data"]["active_pet"];
+        if (pet.isObject())
+            stats.push_back({"Pet", pet.get("mood", "Joyful").asString() + " " +
+                                        pet.get("pet_type", "Rabbit").asString(), itemColor(pet)});
+        const Json& eggs = game.state["pet_data"]["hatchery"];
+        if (!eggs.empty()) {
+            const unsigned ready = std::count_if(eggs.begin(), eggs.end(), [](const Json& egg) {
+                return egg.get("ready", false).asBool();
+            });
+            std::string status;
+            if (ready < eggs.size())
+                status = std::to_string(eggs.size() - ready) + " hatching";
+            if (ready)
+                status += (status.empty() ? "" : " / ") + std::to_string(ready) + " ready";
+            stats.push_back({"Hatchery", status, ready ? Color{.3f, .9f, .3f, 1} : brass});
+        }
         const auto multiplier = game.activeMultiplier("money");
-        LoreLine multi{{"Multi: ", foreground}};
         if (multiplier.remaining > 0) {
-            multi.push_back({clockText(multiplier.remaining), multiplierColor});
-            multi.push_back({" (", {1, 1, 1, 1}});
-            multi.push_back({number(multiplier.amount, 2) + "x", multiplierColor});
-            multi.push_back({")", {1, 1, 1, 1}});
+            Json note;
+            note["id"] = "multiplier";
+            stats.push_back({"Multi", number(multiplier.amount, 2) + "x  " + clockText(multiplier.remaining),
+                             itemColor(note)});
         }
         const double bankedTime = game.state.get("autominer_time", 0).asDouble();
-        Json autominerNote;
-        autominerNote["id"] = "automine_time";
-        const Color autominerColor = itemColor(autominerNote);
-        LoreLine autominer{{"Autominer: ", foreground}};
         if (bankedTime > 0) {
-            autominer.push_back({clockText(bankedTime), autominerColor});
-            autominer.push_back({" (", {1, 1, 1, 1}});
-            autominer.push_back({std::to_string(std::clamp(game.state.get("autominer_bps", 3).asInt(), 1, 10)) +
-                                    " BPS", autominerColor});
-            autominer.push_back({")", {1, 1, 1, 1}});
+            Json note;
+            note["id"] = "automine_time";
+            const int speed = std::clamp(game.state.get("autominer_bps", 3).asInt(), 1, 10);
+            stats.push_back({"Autominer", std::to_string(speed) + " BPS  " + clockText(bankedTime),
+                             itemColor(note)});
         }
-        const std::string blocks = blockCount(game.state.get("blocks_mined", 0).asDouble());
-        const Json& pet = game.state["pet_data"]["active_pet"];
-        const std::string petName = pet.isObject() ? pet.get("mood", "Joyful").asString() + " " +
-                                                       pet.get("pet_type", "Rabbit").asString()
-                                                 : "None";
-        const Json& eggs = game.state["pet_data"]["hatchery"];
-        int ready = 0;
-        for (const auto& egg : eggs)
-            if (egg.get("ready", false).asBool())
-                ++ready;
-        LoreLine hatchery{{"Hatchery: ", foreground},
-                          {std::to_string(eggs.size() - ready), {1, 0.8f, 0.2f, 1}},
-                          {" hatching", foreground}};
-        if (ready > 0) {
-            hatchery.push_back({" (", foreground});
-            hatchery.push_back({std::to_string(ready), {0.3f, 0.9f, 0.3f, 1}});
-            hatchery.push_back({" ready)", foreground});
-        }
-        const float scoreWidth = std::max({240.f, draw.textWidth("Blocks mined  " + blocks, 14) + 38,
-                                           loreWidth(multi, 14) + 24,
-                                           loreWidth(autominer, 14) + 24,
-                                           draw.textWidth("Pet  " + petName, 14) + 38,
-                                           loreWidth(hatchery, 14) + 24});
-        const int extra = pet.isObject() + !eggs.empty() + (multiplier.remaining > 0) + (bankedTime > 0);
-        Rect score = hudRect("scoreboard", {width - scoreWidth - 15, 55, scoreWidth, 226.f + extra * 21});
+        float scoreWidth = 240;
+        for (const auto& stat : stats)
+            scoreWidth = std::max(scoreWidth, 49 + draw.textWidth(stat.label, 14) + draw.textWidth(stat.value, 14));
+        Rect score = hudRect("scoreboard", {width - scoreWidth - 15, 55, scoreWidth, 184.f + stats.size() * 21});
         Color color = dim(background, .4f);
         color.a = ctx.settings.get("scoreboard_opacity", .75).asFloat();
         chrome::cut(draw, score, color, 5);
@@ -234,20 +229,8 @@ void UI::Impl::hud() {
         row("Points", compact(game.state.get("points", 0).asDouble()), brass);
         draw.rect({left, y, right - left, 1}, header);
         y += 6;
-        row("Blocks mined", blocks, foreground);
-        row("Playtime", clockText(game.state.get("playtime_seconds", 0).asDouble()), foreground);
-        if (pet.isObject())
-            row("Pet", petName, itemColor(pet));
-        if (!eggs.empty()) {
-            loreLine(left, y, hatchery, 14);
-            y += 21;
-        }
-        if (multiplier.remaining > 0) {
-            loreLine(left, y, multi, 14);
-            y += 21;
-        }
-        if (bankedTime > 0)
-            loreLine(left, y, autominer, 14);
+        for (const auto& stat : stats)
+            row(stat.label, stat.value, stat.tint);
     }
     const Rect timers = bossBars();
     tutorialHud(timers);
@@ -272,7 +255,10 @@ void UI::Impl::hud() {
     const Json& held = game.state["inventory_slots"][selected];
     if (held.isObject()) {
         const auto name = itemTitle(game, held, foreground);
-        loreLine((width - loreWidth(name, 15)) / 2, height - 89, name, 15);
+        const float textWidth = loreWidth(name, 15);
+        const float x = std::clamp(tray.x + (tray.w - textWidth) / 2, 8.f, std::max(8.f, width - textWidth - 8));
+        const float y = tray.y >= 40 ? tray.y - 35 : tray.y + tray.h + 16;
+        loreLine(x, y, name, 15);
     }
     if (ctx.settings.get("show_fps", false).asBool()) {
         std::string text = number(ctx.fps) + " FPS";
@@ -406,15 +392,36 @@ void UI::Impl::tooltip() {
     for (const auto& line : lines)
         height += rowHeight(line);
     float x = std::min(mouseX + 16, draw.width() - width - 8);
-    const float anchor = std::clamp(mouseY + 17, 8.f, std::max(8.f, draw.height() - height - 8));
-    const float y = std::clamp(anchor + tooltipScroll, 36.f - height, draw.height() - 36.f);
-    tooltipScroll = y - anchor;
-    draw.rect({x + 3, y + 4, width, height}, {0, 0, 0, .45f});
-    chrome::well(draw, {x, y, width, height}, dim(background, .47f), outline);
-    draw.rect({x, y + 4, 3, height - 8}, itemColor(hovered->item));
-    const float clipTop = std::max(y, 0.f);
-    draw.clip({x + 5, clipTop, width - 10, std::min(y + height, draw.height()) - clipTop});
-    float lineY = y + 8;
+    float top = 8, bottom = draw.height() - 8;
+    for (const auto& [id, box] : hudBoxes) {
+        if (id != "hotbar" || box.x > x + width + 12 || box.x + box.w < x - 12)
+            continue;
+        // Reserve the slot frame, held item name and a gap on the larger side.
+        if (box.y >= (draw.height() - box.h) / 2)
+            bottom = box.y - 56;
+        else
+            top = box.y + box.h + (box.y < 46 ? 52 : 20);
+    }
+    const float visibleHeight = std::min(height, bottom - top);
+    const float overflow = height - visibleHeight;
+    const float anchor = std::clamp(mouseY + 17, top, bottom - visibleHeight);
+    float y = anchor;
+    if (overflow > 0)
+        tooltipScroll = std::clamp(tooltipScroll, -overflow, 0.f);
+    else {
+        y = std::clamp(anchor + tooltipScroll, top, bottom - height);
+        tooltipScroll = y - anchor;
+    }
+    draw.rect({x + 3, y + 4, width, visibleHeight}, {0, 0, 0, .45f});
+    chrome::well(draw, {x, y, width, visibleHeight}, dim(background, .47f), outline);
+    draw.rect({x, y + 4, 3, visibleHeight - 8}, itemColor(hovered->item));
+    if (overflow > 0) {
+        const float track = visibleHeight - 12;
+        const float thumb = std::max(12.f, track * visibleHeight / height);
+        draw.rect({x + width - 6, y + 6 - tooltipScroll * (track - thumb) / overflow, 3, thumb}, outline);
+    }
+    draw.clip({x + 5, y + 6, width - 12, visibleHeight - 12});
+    float lineY = y + 8 + (overflow > 0 ? tooltipScroll : 0);
     for (const auto& line : lines) {
         loreLine(x + 11, lineY, line, 16);
         lineY += rowHeight(line);
