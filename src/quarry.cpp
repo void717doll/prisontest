@@ -1,4 +1,6 @@
 #include "prison/quarry.hpp"
+#include <array>
+#include <map>
 
 namespace prison {
 const std::vector<QuarryCategory>& quarryCategories() {
@@ -9,71 +11,60 @@ const std::vector<QuarryCategory>& quarryCategories() {
 }
 
 const std::vector<QuarryChoice>& quarryChoices(const std::string& category) {
-    static const std::vector<QuarryChoice> themes = {
-        {"classic", "Classic quarry", 0}, {"sakura", "Sakura grove", 1},
-        {"coral", "Coral grove", 3}, {"crystal", "Crystal grove", 5},
-        {"frost", "Frost grove", 8}, {"mushroom", "Mushroom grove", 12},
-        {"bamboo", "Bamboo grove", 20}, {"desert", "Desert quarry", 30},
-        {"volcanic", "Volcanic grove", 40}, {"willow", "Willow grove", 50},
-        {"cursed", "Cursed grove", 75}, {"golden", "Golden grove", 100},
-        {"birch", "Birch grove", 125}, {"jungle", "Jungle grove", 150},
-        {"redwood", "Redwood grove", 200}, {"baobab", "Baobab grove", 250},
-        {"emerald", "Emerald grove", 300}};
-    static const std::vector<QuarryChoice> paths = {
-        {"classic", "Stone paving", 0}, {"sakura", "Bamboo floor", 1},
-        {"coral", "Coral sandstone", 3}, {"crystal", "Crystal stone", 5},
-        {"frost", "Snow bricks", 8}, {"mushroom", "Mushroom paving", 12},
-        {"bamboo", "Bamboo mosaic", 20}, {"desert", "Chiseled desert stone", 30},
-        {"volcanic", "Volcanic rock", 40}, {"willow", "Willow boards", 50},
-        {"cursed", "Cursed bricks", 75}, {"golden", "Golden boards", 100},
-        {"birch", "White sandstone", 125}, {"jungle", "Mossy cobble", 150},
-        {"redwood", "Redwood boards", 200}, {"baobab", "Baobab boards", 250},
-        {"emerald", "Mineral stone", 300}};
-    static const std::vector<QuarryChoice> lamps = {
-        {"classic", "Warm lamps", 0}, {"sakura", "Glowstone", 1},
-        {"coral", "Coral lamps", 3}, {"crystal", "Crystal lamps", 5},
-        {"frost", "Frost lamps", 8}, {"mushroom", "Mushroom lamps", 12},
-        {"bamboo", "Pyrite lanterns", 20}, {"desert", "Amber lamps", 30},
-        {"volcanic", "Ember lamps", 40}, {"willow", "Emerald lamps", 50},
-        {"cursed", "Weeping lamps", 75}, {"golden", "Polished pyrite", 100},
-        {"birch", "Frosted lamps", 125}, {"jungle", "Jungle lanterns", 150},
-        {"redwood", "Amber lanterns", 200}, {"baobab", "Savanna lanterns", 250},
-        {"emerald", "Emerald crystals", 300}};
-    static const std::vector<QuarryChoice> flowers = {
-        {"classic", "Meadow flowers", 0}, {"sakura", "Sakura blossoms", 1},
-        {"coral", "Coral blooms", 3}, {"crystal", "Crystal lilies", 5},
-        {"frost", "Frost plants", 8}, {"mushroom", "Glow mushrooms", 12},
-        {"bamboo", "Lotus flowers", 20}, {"desert", "Desert plants", 30},
-        {"volcanic", "Firethorn flowers", 40}, {"willow", "Willow lotus", 50},
-        {"cursed", "Cursed blooms", 75}, {"golden", "Golden meadow", 100},
-        {"birch", "White flowers", 125}, {"jungle", "Jungle blooms", 150},
-        {"redwood", "Red shrubs", 200}, {"baobab", "Savanna plants", 250},
-        {"emerald", "Glowing roots", 300}};
-    static const std::vector<QuarryChoice> banners = {
-        {"classic", "Rank banners", 0}, {"sakura", "Blue marble", 1},
-        {"coral", "Carved coral", 3}, {"crystal", "Carved crystal", 5},
-        {"frost", "Frozen crystal", 8}, {"mushroom", "Spotted mushroom", 12},
-        {"bamboo", "Bamboo bundles", 20}, {"desert", "Desert engraving", 30},
-        {"volcanic", "Ember crystal", 40}, {"willow", "Willow rings", 50},
-        {"cursed", "Cursed carvings", 75}, {"golden", "Golden spirals", 100},
-        {"birch", "Birch rings", 125}, {"jungle", "Banana rings", 150},
-        {"redwood", "Redwood rings", 200}, {"baobab", "Baobab rings", 250},
-        {"emerald", "Ancient emerald", 300}};
+    static const auto choices = [] {
+        struct Set {
+            const char* id;
+            int prestige, rebirth;
+            std::array<const char*, 5> labels;
+        };
+        const Set sets[] = {
+            {"classic", 0, 0,
+             {"Classic quarry", "Stone paving", "Warm lamps", "Meadow flowers", "Rank banners"}},
+            {"sakura", 1, 0,
+             {"Sakura grove", "Bamboo floor", "Glowstone", "Sakura blossoms", "Blue marble"}},
+            {"coral", 5, 0,
+             {"Coral grove", "Coral sandstone", "Coral lamps", "Coral blooms", "Carved coral"}},
+            {"crystal", 10, 0,
+             {"Crystal grove", "Crystal stone", "Crystal lamps", "Crystal lilies", "Carved crystal"}},
+            {"frost", 25, 0,
+             {"Frost grove", "Snow bricks", "Frost lamps", "Frost plants", "Frozen crystal"}},
+            {"mushroom", 50, 0,
+             {"Mushroom grove", "Mushroom paving", "Mushroom lamps", "Glow mushrooms", "Spotted mushroom"}},
+            {"bamboo", 100, 0,
+             {"Bamboo grove", "Bamboo mosaic", "Pyrite lanterns", "Lotus flowers", "Bamboo bundles"}},
+            {"volcanic", 0, 1,
+             {"Volcanic grove", "Volcanic rock", "Ember lamps", "Firethorn flowers", "Ember crystal"}},
+            {"desert", 500, 0,
+             {"Desert quarry", "Chiseled desert stone", "Amber lamps", "Desert plants", "Desert engraving"}},
+            {"willow", 0, 10,
+             {"Willow grove", "Willow boards", "Emerald lamps", "Willow lotus", "Willow rings"}},
+            {"cursed", 0, 50,
+             {"Cursed grove", "Cursed bricks", "Weeping lamps", "Cursed blooms", "Cursed carvings"}},
+            {"golden", 0, 100,
+             {"Golden grove", "Golden boards", "Polished pyrite", "Golden meadow", "Golden spirals"}},
+            {"birch", 0, 150,
+             {"Birch grove", "White sandstone", "Frosted lamps", "White flowers", "Birch rings"}},
+            {"jungle", 0, 200,
+             {"Jungle grove", "Mossy cobble", "Jungle lanterns", "Jungle blooms", "Banana rings"}},
+            {"redwood", 0, 250,
+             {"Redwood grove", "Redwood boards", "Amber lanterns", "Red shrubs", "Redwood rings"}},
+            {"baobab", 0, 300,
+             {"Baobab grove", "Baobab boards", "Savanna lanterns", "Savanna plants", "Baobab rings"}},
+            {"emerald", 0, 500,
+             {"Emerald grove", "Mineral stone", "Emerald crystals", "Glowing roots", "Ancient emerald"}},
+        };
+        std::map<std::string, std::vector<QuarryChoice>> result;
+        for (const auto& set : sets)
+            for (size_t i = 0; i < quarryCategories().size(); ++i)
+                result[quarryCategories()[i].id].push_back({set.id, set.labels.at(i), set.prestige, set.rebirth});
+        return result;
+    }();
     static const std::vector<QuarryChoice> empty;
-    if (category == "theme")
-        return themes;
-    if (category == "path")
-        return paths;
-    if (category == "lamps")
-        return lamps;
-    if (category == "flowers")
-        return flowers;
-    if (category == "banner")
-        return banners;
-    return empty;
+    const auto it = choices.find(category);
+    return it == choices.end() ? empty : it->second;
 }
 
-Json sanitizeQuarryStyle(const Json& saved, std::int64_t totalPrestige) {
+Json sanitizeQuarryStyle(const Json& saved, std::int64_t totalPrestige, std::int64_t rebirths) {
     Json style(::Json::objectValue);
     for (const auto& category : quarryCategories()) {
         style[category.id] = "classic";
@@ -81,7 +72,7 @@ Json sanitizeQuarryStyle(const Json& saved, std::int64_t totalPrestige) {
             continue;
         const auto id = saved[category.id].asString();
         for (const auto& choice : quarryChoices(category.id))
-            if (choice.id == id && choice.prestige <= totalPrestige) {
+            if (choice.id == id && choice.unlocked(totalPrestige, rebirths)) {
                 style[category.id] = id;
                 break;
             }

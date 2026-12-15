@@ -1461,6 +1461,9 @@ void discoveryViews(Fixture& f) {
 }
 
 void quarryArt(Fixture& f) {
+    f.open("quarry");
+    f.paint("quarry-unlocks");
+    f.open("");
     Mine mine(f.game.data);
     mine.reset(0, 0, 72);
     while (mine.resetting() || mine.pendingChunks())

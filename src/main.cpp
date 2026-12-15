@@ -119,8 +119,8 @@ void finishReset(Mine& mine) {
         mine.step(2048, 4);
 }
 void configureMine(Mine& mine, Game& game) {
-    game.state["quarry_style"] =
-        sanitizeQuarryStyle(game.state["quarry_style"], game.state["total_prestige"].asInt64());
+    game.state["quarry_style"] = sanitizeQuarryStyle(
+        game.state["quarry_style"], game.state["total_prestige"].asInt64(), game.state["rebirth"].asInt64());
     mine.configure(game.mineOptions());
     mine.setQuarryStyle(game.state["quarry_style"]);
 }

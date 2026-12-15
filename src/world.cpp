@@ -239,7 +239,8 @@ void Mine::configure(const Json& input) {
             }
 }
 void Mine::setQuarryStyle(const Json& style) {
-    const auto next = sanitizeQuarryStyle(style, std::numeric_limits<std::int64_t>::max());
+    constexpr auto unlimited = std::numeric_limits<std::int64_t>::max();
+    const auto next = sanitizeQuarryStyle(style, unlimited, unlimited);
     if (quarryStyle_ == next)
         return;
     quarryStyle_ = next;

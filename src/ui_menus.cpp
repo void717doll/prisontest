@@ -1061,8 +1061,9 @@ void UI::Impl::quarry() {
     Rect box = panel("Quarry Styles", 690, 490);
     const float x = box.x + 24, width = box.w - 48;
     const auto prestige = game.state["total_prestige"].asInt64();
-    const auto style = sanitizeQuarryStyle(game.state["quarry_style"], prestige);
-    label(x, box.y + 62, "Total prestige: " + blockCount(prestige), 14);
+    const auto rebirths = game.state["rebirth"].asInt64();
+    const auto style = sanitizeQuarryStyle(game.state["quarry_style"], prestige, rebirths);
+    label(x, box.y + 62, "Total prestige " + blockCount(prestige) + "    Rebirth " + blockCount(rebirths), 14);
     const float categoryWidth = 138;
     const auto& categories = quarryCategories();
     for (unsigned i = 0; i < categories.size(); ++i) {
@@ -1080,18 +1081,20 @@ void UI::Impl::quarry() {
     float y = list.y - scroll;
     for (const auto& choice : quarryChoices(quarryCategory)) {
         const bool current = style[quarryCategory] == choice.id;
-        const bool unlocked = prestige >= choice.prestige;
+        const bool unlocked = choice.unlocked(prestige, rebirths);
         label(list.x, y + 3, choice.label, 16);
-        label(list.x, y + 29,
-              choice.prestige == 0 ? "Available from the start"
-                                   : "Prestige " + blockCount(choice.prestige), 12);
+        const auto requirement = choice.rebirth ? "Rebirth " + blockCount(choice.rebirth)
+                               : choice.prestige ? "P" + blockCount(choice.prestige)
+                                                 : "Starter";
+        label(list.x, y + 29, requirement, 12);
         button({list.x + list.w - 90, y + 3, 82, 34},
                current ? "Selected" : unlocked ? "Use" : "Locked",
                [this, category = quarryCategory, choice] {
                    const auto total = game.state["total_prestige"].asInt64();
-                   if (total < choice.prestige)
+                   const auto count = game.state["rebirth"].asInt64();
+                   if (!choice.unlocked(total, count))
                        return;
-                   auto next = sanitizeQuarryStyle(game.state["quarry_style"], total);
+                   auto next = sanitizeQuarryStyle(game.state["quarry_style"], total, count);
                    next[category] = choice.id;
                    game.state["quarry_style"] = next;
                    action("quarry_style");

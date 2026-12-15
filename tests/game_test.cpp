@@ -1,4 +1,5 @@
 #include "prison/game.hpp"
+#include "prison/quarry.hpp"
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -22,6 +23,33 @@ prison::Json equipped(const char* id, const char* kind, double boost, int tier =
     value["count"] = 1;
     value["identified"] = true;
     return value;
+}
+
+void quarryUnlocks(const prison::Data& data) {
+    prison::Game game(data);
+    check(!game.command("/quarry").ok, "quarry styles are menu only");
+    for (const auto& category : prison::quarryCategories()) {
+        for (const auto& choice : prison::quarryChoices(category.id)) {
+            prison::Json style;
+            style[category.id] = choice.id;
+            auto selected = [&](int total, int rebirths) {
+                return prison::sanitizeQuarryStyle(style, total, rebirths)[category.id].asString();
+            };
+            check(selected(choice.prestige, choice.rebirth) == choice.id, "style locked at milestone");
+            if (choice.prestige)
+                check(selected(choice.prestige - 1, 0) == "classic", "early prestige unlock");
+            if (choice.rebirth)
+                check(selected(100000, choice.rebirth - 1) == "classic", "prestige bypassed rebirth lock");
+        }
+    }
+    game.state["rebirth"] = 10;
+    game.state["quarry_style"]["theme"] = "willow";
+    game.state["quarry_style"]["path"] = "desert";
+    game.state["quarry_style"]["lamps"] = "cursed";
+    game.loadSnapshot(game.snapshot());
+    const auto& style = game.state["quarry_style"];
+    check(style["theme"] == "willow" && style["path"] == "desert" && style["lamps"] == "classic",
+          "saved styles respect total prestige and rebirth milestones independently");
 }
 
 void mineBombDrops(const prison::Data& source) {
@@ -833,6 +861,7 @@ int main(int argc, char** argv) {
         retiredContent(data);
         nativeEconomy(data);
         tutorial(data);
+        quarryUnlocks(data);
         mineBombDrops(data);
         rampage(data);
         pickaxePrestige(data);

@@ -56,8 +56,9 @@ entrance and hold left click on the bright spot. you have three minutes.
 a win earns points and a crystal. if your inventory fills up, use
 `/boss claim` after making room.
 
-`/quarry` changes the surroundings without refilling your mine. prestige
-opens more choices for paths, lamps, flowers and banners.
+open **More → Quarry Styles** to change the surroundings, paths, lamps,
+flowers and banners without refilling the mine. each set unlocks at the
+listed total prestige or rebirth. total prestige carries across rebirths.
 
 ## equipment and pets
 

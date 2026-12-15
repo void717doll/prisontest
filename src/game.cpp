@@ -949,8 +949,8 @@ void Game::loadSnapshot(const Json& snapshot) {
             state["pet_data"]["hatchery"].append(egg);
         }
     state["cleaner_settings"] = filterProfile(snapshot["cleaner_settings"]);
-    state["quarry_style"] = sanitizeQuarryStyle(snapshot["quarry_style"],
-                                               static_cast<std::int64_t>(state["total_prestige"].asDouble()));
+    state["quarry_style"] = sanitizeQuarryStyle(snapshot["quarry_style"], state["total_prestige"].asInt64(),
+                                               state["rebirth"].asInt64());
     state["autominer_unlocked_bps"] = std::clamp(
         integer(snapshot, "autominer_unlocked_bps", std::max(3, integer(snapshot, "autominer_bps", 3))), 3,
         10);
