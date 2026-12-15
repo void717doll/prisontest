@@ -9,8 +9,9 @@
 - [Environment art](tools/generate_environment_art.py) draws 21 tiles for
   each of the 17 quarry themes. The demo keeps the saved theme IDs and
   palettes. All three tools start with empty grids.
-- The title uses the game’s pixel lettering. OpenAI ImageGen created the
-  desktop pickaxe icon, lift shaft backdrop and milestone medal.
+- The title uses the game’s pixel lettering. The [desktop icon](tools/generate_icon.mjs)
+  draws grayscale prison bars locally with Node 22 and ffmpeg.
+- OpenAI ImageGen created the lift shaft backdrop and milestone medal.
 - [Mining sounds](sounds/README.md) explains how the six new effects are
   synthesized. No recordings are used in the demo.
 - DejaVu Sans and DejaVu Sans Bold retain their [license](fonts/LICENSE-DejaVu.txt).
