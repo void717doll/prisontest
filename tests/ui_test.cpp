@@ -301,6 +301,16 @@ void enchants(Fixture& f) {
     check(f.ui.menu() == "enchant_detail", "meeting the level requirement enables the card");
 }
 
+void checkPartHead(const Data& data) {
+    const auto head = loadImage(data.root / "textures/prisontest_pick_part_head.png");
+    check(head.width == 16 && head.height == 16, "pickaxe head uses the item pixel grid");
+    auto visible = [&](int x, int y) { return head.pixels[4 * (y * head.width + x) + 3] != 0; };
+    for (int y = 0; y < head.height; ++y)
+        for (int x = 0; x < head.width / 2; ++x)
+            check(visible(x, y) == visible(head.width - 1 - x, y), "pickaxe head tips must be mirrored");
+    check(visible(7, 4) && visible(0, 10) && !visible(7, 10), "head arches upward over the binding");
+}
+
 void inventory(Fixture& f) {
     f.fresh();
     std::vector<ActionSound> cues;
@@ -344,6 +354,14 @@ void inventory(Fixture& f) {
     f.click(inventorySlot(2, 500), SDL_BUTTON_RIGHT);
     check(f.game.state["equipped_parts"]["head"] == part, "part right-click equips correct slot and tier");
     check(f.game.state["inventory_slots"][2].isNull(), "equipped part removed from original slot");
+    checkPartHead(f.game.data);
+    for (const auto* slot : {"binding", "rod"}) {
+        part["slot"] = slot;
+        part["uid"] = std::string("ui-test-") + slot;
+        f.game.state["inventory_slots"][2] = part;
+        f.click(inventorySlot(2, 500), SDL_BUTTON_RIGHT);
+        check(f.game.state["equipped_parts"][slot] == part, "each part equips in its own slot");
+    }
     f.paint("parts");
 
     Value pet = item("pet");
