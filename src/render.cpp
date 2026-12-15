@@ -913,7 +913,7 @@ void Renderer::clip(Rect r) {
 void Renderer::unclip() {
     p->uiClipped = false;
 }
-void Renderer::world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov, float skyTime) {
+void Renderer::world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov) {
     p->flushUi();
     if (p->atlasStyle != mine.quarryStyle())
         p->makeAtlas(mine.quarryStyle());
@@ -928,8 +928,6 @@ void Renderer::world(const Mine& mine, Vec3 eye, float yaw, float pitch, float f
     perspective(fov, float(p->w) / p->h);
     glRotatef(-pitch * 180 / 3.14159265f, 1, 0, 0);
     glRotatef(-yaw * 180 / 3.14159265f, 0, 1, 0);
-    if (skyTime >= 0)
-        drawSky(mine.quarryStyle()["theme"].asString(), skyTime);
     glTranslatef(-eye.x, -eye.y, -eye.z);
     p->bindTerrain(mine);
     glEnableClientState(GL_VERTEX_ARRAY);

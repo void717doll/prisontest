@@ -5,7 +5,6 @@
 namespace prison {
 class Mine;
 void drawTitan(const Json& state, Vec3 origin);
-void drawSky(const std::string& theme, float seconds);
 void drawYardLife(const Mine& mine, Vec3 eye, float seconds);
 class PetCompanion;
 struct Image {
@@ -47,7 +46,7 @@ class Renderer {
     void item(Rect box, const Json& value, int partsPrestige = 0, Color glint = {.71f, .42f, 1, 1});
     void clip(Rect box);
     void unclip();
-    void world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov, float skyTime = -1);
+    void world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov);
     void selection(Cell cell, float progress);
     void boss(const Json& state, Vec3 origin);
     void companion(const PetCompanion& companion, const Json& pet, float yaw, float pitch);

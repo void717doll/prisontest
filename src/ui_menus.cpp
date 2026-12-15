@@ -427,11 +427,22 @@ void UI::Impl::settings() {
         toggle({right, y + 248, half, 36}, "Crystal tiers", "show_crystal_tiers");
         toggle({x, y + 292, half, 36}, "Pet companion", "show_pet_companion");
         hints.push_back({{x, y + 292, half, 36}, "Your pet keeps its boost when hidden."});
-        toggle({right, y + 292, half, 36}, "Sky Effects", "sky_effects");
-        const float third = (width - 24) / 3;
-        pageButton({x, y + 350, third, 36}, "Item Viewer", "itemviewer");
-        button({x + third + 12, y + 350, third, 36}, "Edit HUD", [this] { setPage("hud", true); }, ctx.playing);
-        pageButton({x + 2 * (third + 12), y + 350, third, 36}, "Theme", "theme");
+        button({right, y + 292, half, 36}, "Edit HUD", [this] { setPage("hud", true); }, ctx.playing);
+        label(x, y + 345, "Seasonal Overlay", 15);
+        int index = 0;
+        for (const auto& [id, name] : {std::pair{"off", "Off"}, {"halloween", "Halloween"},
+                                      {"christmas", "Christmas"}}) {
+            Rect tab{right - 135 + index++ * 153, y + 336, 147, 36};
+            button(tab, name, [this, season = id] {
+                game.state["quarry_style"]["season"] = season;
+                action("quarry_style");
+                action("save");
+            }, ctx.playing);
+            if (ctx.playing && game.state["quarry_style"]["season"] == id)
+                chrome::selectedTab(draw, tab, brass);
+        }
+        pageButton({x, y + 380, half, 36}, "Item Viewer", "itemviewer");
+        pageButton({right, y + 380, half, 36}, "Theme", "theme");
     } else if (settingsTab == "Sound") {
         slider({x, y, width, 42}, "Master volume", "master_volume", 0, 1, "%", 100);
         button({x, y + 58, half, 36}, "Mute", [this] {
@@ -1067,7 +1078,6 @@ void UI::Impl::quarry() {
     const auto rebirths = game.state["rebirth"].asInt64();
     const auto style = sanitizeQuarryStyle(game.state["quarry_style"], prestige, rebirths);
     label(x, box.y + 62, "Total prestige " + blockCount(prestige) + "    Rebirth " + blockCount(rebirths), 14);
-    toggle({box.x + box.w - 242, box.y + 53, 218, 36}, "Sky Effects", "sky_effects");
     const float categoryWidth = 138;
     const auto& categories = quarryCategories();
     for (unsigned i = 0; i < categories.size(); ++i) {
@@ -1080,7 +1090,7 @@ void UI::Impl::quarry() {
         if (quarryCategory == category.id)
             chrome::selectedTab(draw, tab, brass);
     }
-    Rect list{x + categoryWidth + 20, box.y + 103, width - categoryWidth - 20, box.h - 168};
+    Rect list{x + categoryWidth + 20, box.y + 103, width - categoryWidth - 20, box.h - 124};
     beginScroll(list);
     float y = list.y - scroll;
     for (const auto& choice : quarryChoices(quarryCategory)) {
@@ -1107,20 +1117,6 @@ void UI::Impl::quarry() {
         y += 70;
     }
     endScroll(y);
-    const float bottom = box.y + box.h - 50;
-    label(x, bottom + 8, "Seasonal Overlay", 15);
-    int index = 0;
-    for (const auto& [id, name] : {std::pair{"off", "Off"}, {"halloween", "Halloween"},
-                                  {"christmas", "Christmas"}}) {
-        Rect tab{list.x + index++ * 162, bottom, 154, 34};
-        button(tab, name, [this, season = id] {
-            game.state["quarry_style"]["season"] = season;
-            action("quarry_style");
-            action("save");
-        });
-        if (style["season"] == id)
-            chrome::selectedTab(draw, tab, brass);
-    }
 }
 
 void UI::Impl::mineUpgrades() {

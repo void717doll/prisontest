@@ -921,14 +921,13 @@ int run(const Options& options) {
             SDL_GetWindowSize(window.get(), &ww, &wh);
             gui = std::min(gui, std::min(ww / 760.f, wh / 600.f));
             renderer.begin(gui, mine.skyColor());
-            const bool outdoors = !game.inShaft();
-            if (outdoors && input)
-                yardTime += dt;
-            const bool sky = outdoors && ctx.settings["sky_effects"].asBool();
             renderer.world(mine, eye, yaw, pitch,
-                           std::clamp(ctx.settings.get("fov", 72).asFloat(), 50.f, 120.f), sky ? yardTime : -1);
-            if (outdoors)
+                           std::clamp(ctx.settings.get("fov", 72).asFloat(), 50.f, 120.f));
+            if (!game.inShaft()) {
+                if (input)
+                    yardTime += dt;
                 drawYardLife(mine, eye, yardTime);
+            }
             if (input && hit.mineable && mine.solid(hit.cell))
                 renderer.selection(hit.cell, damage);
             renderer.boss(game.state["boss"], mine.bossOrigin());
