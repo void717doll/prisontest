@@ -31,12 +31,7 @@ Rect UI::Impl::bossBars() {
     };
     std::vector<Bar> bars;
     const auto& boss = game.state["boss"];
-    if (boss.get("active", false).asBool())
-        bars.push_back({boss["label"].asString() + " · " + bossWeakName(boss) + " · " +
-                            boss["health"].asString() + "/" + boss["maximum"].asString() + " · " +
-                            clockText(std::ceil(boss["remaining"].asDouble())),
-                        boss["health"].asDouble() / std::max(1.0, boss["maximum"].asDouble()),
-                        hexColor(boss["color"].asString())});
+    const bool fighting = boss.get("active", false).asBool();
     const double rushTime = game.state.get("_rush_remaining", 0).asDouble();
     if (rushTime > 0)
         bars.push_back({std::string(RushLabels[game.state["_rush_kind"].asInt()]) + " · " +
@@ -78,10 +73,10 @@ Rect UI::Impl::bossBars() {
                         remaining / std::max(1.0, game.data.enchants["effects"][id]["duration"].asDouble()),
                         hexColor(def["color"].asString())});
     }
-    if (bars.empty())
+    if (bars.empty() && !fighting)
         return {};
 
-    float width = std::min(364.f, draw.width() - 32);
+    float width = std::min(fighting ? 398.f : 364.f, draw.width() - 32);
     float x = std::floor((draw.width() - width) / 2);
     for (const auto& [name, box] : hudBoxes) {
         if (name != "scoreboard" || box.x >= x + width || box.x + box.w <= x)
@@ -92,10 +87,36 @@ Rect UI::Impl::bossBars() {
             x = left >= right ? (box.x - width) / 2 : box.x + box.w + (right + 24 - width) / 2;
         }
     }
-    const float spacing = std::min(39.f, (draw.height() * .5f - 20) / bars.size());
-    const bool compact = spacing < 34;
     Rect bounds{x, 9, width, 0};
-    float y = 9;
+    float y = bounds.y;
+    if (fighting) {
+        const auto tint = hexColor(boss["color"].asString());
+        const auto hp = boss["health"].asString() + " / " + boss["maximum"].asString() + " HP";
+        const auto time = clockText(std::ceil(boss["remaining"].asDouble()));
+        const auto fraction = boss["health"].asDouble() / std::max(1.0, boss["maximum"].asDouble());
+        const float right = x + width - 12;
+        const int font = width < 320 ? 13 : 16;
+        chrome::cut(draw, {x, y, width, 65}, {.045f, .04f, .075f, .94f}, 5);
+        draw.text(x + 12, y + 5, boss["label"].asString(), tint, font);
+        draw.text(right - draw.textWidth(hp, 13), y + 7, hp, foreground, 13);
+        // Each third ends at a change of weak spot.
+        chrome::well(draw, {x + 10, y + 26, width - 20, 16}, dim(tint, .22f), dim(tint, .68f));
+        const float track = width - 26;
+        const float fill = std::round(track * std::clamp(fraction, 0.0, 1.0));
+        draw.rect({x + 13, y + 30, fill, 9}, tint);
+        draw.rect({x + 13, y + 30, fill, 2}, chrome::mix(tint, foreground, .6f));
+        for (int i = 1; i < 3; ++i)
+            draw.rect({x + 12 + std::round(track * i / 3), y + 29, 3, 11}, chrome::ink);
+        draw.text(x + 12, y + 44, "Weak spot", foreground, 13);
+        draw.text(x + 91, y + 44, bossWeakName(boss), brass, 13);
+        draw.text(right - draw.textWidth(time, 13), y + 44, time, foreground, 13);
+        bounds.h = 65;
+        y += 70;
+    }
+    if (bars.empty())
+        return bounds;
+    const float spacing = std::min(39.f, (draw.height() * .5f - y - 11) / bars.size());
+    const bool compact = spacing < 34;
     for (const auto& bar : bars) {
         const auto title = namedText(bar.title, foreground);
         int font = compact ? 12 : 13;
@@ -104,13 +125,17 @@ Rect UI::Impl::bossBars() {
         const float textX = x + (width - loreWidth(title, font)) / 2;
         draw.text(textX + 1, y + 1, plainName(bar.title), {0, 0, 0, 1}, font);
         loreLine(textX, y, title, font);
-        Rect track{x, y + (compact ? 15 : 18), width, compact ? 7.f : 10.f};
-        draw.rect(track, {0.06f, 0.025f, .08f, .95f});
-        draw.rect({x + 2, track.y + 2, float((width - 4) * std::clamp(bar.fraction, 0.0, 1.0)), track.h - 4},
-                  bar.color);
-        draw.border(track, dim(bar.color, .45f), 1);
-        for (int i = 1; i < 20; ++i)
-            draw.rect({x + 2 + (width - 4) * i / 20, track.y + 2, 1, track.h - 4}, {0, 0, 0, .4f});
+        if (spacing < 24) {
+            bounds.h = y + font + 1 - bounds.y;
+            y += spacing;
+            continue;
+        }
+        Rect track{x, y + (compact ? 15 : 18), width, compact ? 8.f : 11.f};
+        chrome::cut(draw, track, chrome::ink);
+        draw.rect({x + 2, track.y + 2, width - 4, track.h - 4}, dim(bar.color, .22f));
+        const float fill = std::round((width - 4) * std::clamp(bar.fraction, 0.0, 1.0));
+        draw.rect({x + 2, track.y + 2, fill, track.h - 4}, bar.color);
+        draw.rect({x + 2, track.y + 2, fill, 1}, chrome::mix(bar.color, foreground, .6f));
         bounds.h = track.y + track.h - bounds.y;
         y += spacing;
     }
@@ -170,36 +195,32 @@ void UI::Impl::hud() {
             hatchery.push_back({std::to_string(ready), {0.3f, 0.9f, 0.3f, 1}});
             hatchery.push_back({" ready)", foreground});
         }
-        const float scoreWidth = std::max({240.f, draw.textWidth("Blocks Mined: " + blocks, 14) + 24,
+        const float scoreWidth = std::max({240.f, draw.textWidth("Blocks mined  " + blocks, 14) + 38,
                                            loreWidth(multi, 14) + 24,
                                            loreWidth(autominer, 14) + 24,
-                                           draw.textWidth("Pet: " + petName, 14) + 24,
+                                           draw.textWidth("Pet  " + petName, 14) + 38,
                                            loreWidth(hatchery, 14) + 24});
         const int extra = pet.isObject() + !eggs.empty() + (multiplier.remaining > 0) + (bankedTime > 0);
-        Rect score = hudRect("scoreboard", {width - scoreWidth - 15, 55, scoreWidth, 230.f + extra * 21});
+        Rect score = hudRect("scoreboard", {width - scoreWidth - 15, 55, scoreWidth, 226.f + extra * 21});
         Color color = dim(background, .4f);
         color.a = ctx.settings.get("scoreboard_opacity", .75).asFloat();
-        draw.rect(score, color);
+        chrome::cut(draw, score, color, 5);
         const float left = score.x + 12, right = score.x + score.w - 12;
-        float y = score.y + 10;
+        const Color header{.28f, .29f, .39f, color.a * .52f};
+        chrome::cut(draw, {score.x, score.y, score.w, 34}, header, 5);
         const auto rank = "Rank " + game.state.get("rank_name", "A").asString();
         const auto prestige = "P" + number(game.state.get("prestige_level", 0).asDouble());
-        draw.text(left, y, rank, brass, 16);
-        draw.text(right - draw.textWidth(prestige, 16), y, prestige, brass, 16);
-        y += 23;
+        draw.image({left, score.y + 6, 22, 22}, "textures/prisontest_pickaxe.png");
+        draw.text(left + 29, score.y + 7, rank, brass, 17);
+        draw.text(right - draw.textWidth(prestige, 16), score.y + 8, prestige, brass, 16);
         const auto next = nextRankText(game);
-        draw.text(left, y, "Next", foreground, 14);
-        loreLine(right - loreWidth(next, 14), y, next, 14);
-        y += 22;
-        const int index = game.state.get("rank_index", 0).asInt();
+        draw.text(left, score.y + 39, "Next", foreground, 14);
+        loreLine(right - loreWidth(next, 14), score.y + 39, next, 14);
         const double cash = game.state.get("money", 0).asDouble();
-        const double cost = index < 25 ? game.rankCost(index + 1) : game.prestigeCost();
-        const float fraction = std::clamp(cash / std::max(1.0, cost), 0.0, 1.0);
-        draw.rect({left, y, right - left, 4}, dim(outline, .7f));
-        draw.rect({left, y, (right - left) * fraction, 4}, brass);
-        y += 13;
+        float y = score.y + 64;
         auto row = [&](const std::string& caption, const std::string& value, Color tint) {
-            draw.text(left, y, caption, foreground, 14);
+            chrome::cut(draw, {left, y + 6, 6, 6}, tint, 1);
+            draw.text(left + 13, y, caption, foreground, 14);
             draw.text(right - draw.textWidth(value, 14), y, value, tint, 14);
             y += 21;
         };
@@ -208,7 +229,7 @@ void UI::Impl::hud() {
             row(game.currencyName(wallet), compact(game.state.get(wallet, 0).asDouble()),
                 currencyColor(game.data, wallet));
         row("Points", compact(game.state.get("points", 0).asDouble()), brass);
-        draw.rect({left, y, right - left, 1}, dim(outline, .65f));
+        draw.rect({left, y, right - left, 1}, header);
         y += 6;
         row("Blocks mined", blocks, foreground);
         row("Playtime", clockText(game.state.get("playtime_seconds", 0).asDouble()), foreground);
@@ -269,27 +290,21 @@ void UI::Impl::hud() {
         draw.text(width - draw.textWidth(text, 13) - 12, height - 25, text, foreground, 13);
     }
     if (ctx.settings.get("show_inventory_icon", true).asBool()) {
-        int occupied = 0;
-        for (const auto& item : game.state["inventory_slots"])
-            if (item.isObject())
-                ++occupied;
-        const int capacity = int(game.state["inventory_slots"].size());
+        const auto& slots = game.state["inventory_slots"];
+        const bool full = std::all_of(slots.begin(), slots.end(), [](const Json& slot) { return slot.isObject(); });
         const bool pouch = held.get("id", "") == "pouch";
-        Rect counter = hudRect("inventory", {width - 110, height - 104, 98, pouch ? 68.f : 32.f});
-        draw.image({counter.x, counter.y, 28, 28},
-                   occupied >= capacity ? "textures/inventory_pack_full.png" : "textures/inventory_pack.png",
-                   occupied >= capacity ? Color{1, .38f, .32f, 1} : Color{1, 1, 1, 1});
-        label(counter.x + 34, counter.y + 6, std::to_string(occupied) + "/" + std::to_string(capacity), 14);
+        const Rect pack = hudRect("inventory", {width - 44, height - 104, 28, pouch ? 64.f : 28.f});
+        draw.image({pack.x, pack.y, 28, 28},
+                   full ? "textures/inventory_pack_full.png" : "textures/inventory_pack.png",
+                   full ? Color{1, .38f, .32f, 1} : Color{1, 1, 1, 1});
         if (pouch) {
-            occupied = 0;
-            for (const auto& item : held["items"])
-                if (item.isObject())
-                    ++occupied;
-            const int pouchCapacity = held.get("slots", 18).asInt();
-            draw.item({counter.x, counter.y + 36, 28, 28}, held);
-            draw.text(counter.x + 34, counter.y + 42,
-                      std::to_string(occupied) + "/" + std::to_string(pouchCapacity),
-                      occupied >= pouchCapacity ? Color{.93f, .54f, .48f, 1} : foreground, 14);
+            draw.item({pack.x, pack.y + 36, 28, 28}, held);
+            const auto& contents = held["items"];
+            const int used = std::count_if(contents.begin(), contents.end(), [](const Json& item) {
+                return item.isObject();
+            });
+            if (used >= held.get("slots", 18).asInt())
+                draw.border({pack.x, pack.y + 36, 28, 28}, {1, .38f, .32f, 1}, 2);
         }
     }
     chat();

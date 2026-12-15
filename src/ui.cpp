@@ -293,8 +293,7 @@ void UI::Impl::toggle(Rect box, const std::string& title, const std::string& key
         face.y += 3;
     const float y = face.y + (face.h - 18) * .5f - 1;
     draw.text(face.x + 14, y, title, foreground, 15);
-    draw.text(face.x + face.w - 87, y, enabled ? "On" : "Off", enabled ? brass : foreground, 15);
-    chrome::lever(draw, face, enabled, true, brass, foreground, outline);
+    chrome::lever(draw, face, enabled, true, outline);
     region(box, [this, key] {
         ctx.settings[key] = !ctx.settings.get(key, false).asBool();
         settingsChanged();
@@ -485,12 +484,9 @@ void UI::Impl::inventory(Rect box) {
     const float y = box.y + box.h - 4 * size - 32;
     const float gridWidth = size * 9 - 2;
     const Json& items = game.state["inventory_slots"];
-    const auto occupied = std::count_if(items.begin(), items.end(), [](const Json& value) { return value.isObject(); });
-    const auto count = std::to_string(occupied) + " / " + std::to_string(items.size());
     draw.image({x, y - 29, 22, 22}, "textures/inventory_pack.png");
     label(x + 25, y - 26, "Inventory", 15);
-    draw.rect({x + 109, y - 16, gridWidth - 172, 1}, dim(outline, .7f));
-    draw.text(x + gridWidth - draw.textWidth(count, 14), y - 25, count, brass, 14);
+    draw.rect({x + 109, y - 16, gridWidth - 109, 1}, dim(outline, .7f));
     draw.rect({x - 3, y - 3, gridWidth + 6, size * 3 + 4}, dim(background, .29f));
     draw.rect({x - 3, y + 3 * size + 2, gridWidth + 6, size + 4}, dim(outline, .65f));
     for (int row = 0; row < 4; ++row)

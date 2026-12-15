@@ -384,9 +384,10 @@ void UI::Impl::settings() {
                     game.autoCombine();
                 action("save");
             }, ctx.playing);
-            const Color ink = ctx.playing ? foreground : dim(foreground, .5f);
-            draw.text(control.x + 12, top + 8, on ? "On" : "Off", ink, 15);
-            chrome::lever(draw, control, on, ctx.playing, brass, foreground, outline);
+            Rect face = control;
+            if (ctx.playing && leftDown && control.contains(mouseX, mouseY) && control.contains(downX, downY))
+                face.y += 3;
+            chrome::lever(draw, face, on, ctx.playing, outline);
         };
         if (settingsTab == "Auto Combine") {
             worldToggle(y + 46, "settings", "auto_combine_multipliers", "Multipliers",

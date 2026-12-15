@@ -1417,13 +1417,7 @@ std::vector<std::string> Game::itemLore(const Json& item) const {
                                    "Equip in /pets", "Inventory: right-click to equip.",
                                    "Held: right-click to convert into food."});
     } else if (name == "pouch") {
-        int stored = 0;
-        for (const auto& row : item["items"])
-            if (row.isObject())
-                ++stored;
         lines.push_back("Right Click to Open");
-        lines.push_back("Stored: " + std::to_string(stored) + "/" +
-                        std::to_string(item.get("slots", 18).asInt()));
     } else if (name == "automine_time") {
         lines.push_back("Duration: " + durationText(item.get("duration", 3600).asDouble()));
     } else if (name == "multiplier") {

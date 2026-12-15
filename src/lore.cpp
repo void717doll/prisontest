@@ -323,8 +323,6 @@ std::vector<LoreLine> itemLoreLines(const Game& game, const Json& item, Color fo
         else if (id == "multiplier" &&
                  (line.rfind("Duration: ", 0) == 0 || line.rfind("Multiplier: ", 0) == 0))
             lines[i] = splitValue(line, line.substr(0, line.find(':') + 2), foreground, hexColor("#8fd6ff"));
-        else if (id == "pouch" && line.rfind("Stored: ", 0) == 0)
-            lines[i] = splitValue(line, "Stored: ", foreground, itemNameColor(game, item, foreground));
         else if (id == "pet" && line.rfind("Mutation: ", 0) == 0)
             lines[i] = splitValue(line, "Mutation: ", foreground,
                                   hexColor(game.petMutation(item).get("color", "#ffffff").asString()));

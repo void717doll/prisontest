@@ -1270,6 +1270,9 @@ void bossViews(Fixture& f) {
     f.game.state["boss"]["health"] = 60;
     check(top() != full, "boss health bar and weakspot update during the fight");
     f.paint("boss-half-health");
+    f.game.state["boss"]["health"] = 20;
+    f.paint("boss-final-phase");
+    f.game.state["boss"]["health"] = 60;
 
     f.ui.apply(f.game.command("/boss"));
     f.paint("boss-menu");
@@ -1327,6 +1330,15 @@ void bossViews(Fixture& f) {
 }
 
 void savedHud(Fixture& f) {
+    f.fresh();
+    const auto pack = f.pixels();
+    f.game.state["inventory_slots"][10] = item("crystal");
+    check(pack == f.pixels(), "partial backpack occupancy does not add a counter");
+    for (int i = 1; i < 36; ++i)
+        f.game.state["inventory_slots"][i] = item("crystal");
+    const auto full = f.pixels();
+    f.game.state["inventory_slots"][10] = Value();
+    check(full != f.pixels(), "the pack still warns when every slot is full");
     f.fresh();
     f.context.settings["hud"]["hotbar"]["x"] = "invalid";
     f.context.settings["hud"]["hotbar"]["y"] = Value(::Json::objectValue);

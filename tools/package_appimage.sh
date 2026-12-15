@@ -24,5 +24,5 @@ APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 \
     "$tool" --appimage-extract-and-run --appdir "$app_dir" \
     --executable "$app_dir/usr/bin/prisontest" \
     --desktop-file "$app_dir/usr/share/applications/prisontest.desktop" \
-    --icon-file "$app_dir/usr/share/icons/hicolor/16x16/apps/prisontest.png" \
+    --icon-file "$app_dir/usr/share/icons/hicolor/512x512/apps/prisontest.png" \
     --output appimage

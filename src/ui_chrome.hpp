@@ -56,14 +56,25 @@ inline void plate(Renderer& d, Rect box, Color fill, Color edge, bool hover = fa
     }
 }
 
-inline void lever(Renderer& d, Rect box, bool on, bool enabled, Color brass, Color foreground, Color edge) {
-    const float x = box.x + box.w - 52, y = box.y + (box.h - 18) / 2 - 1;
-    well(d, {x, y, 40, 18}, on ? brass : mix(ink, edge, .4f), edge);
-    const float thumb = x + (on ? 21 : 2);
-    d.rect({thumb, y + 1, 17, 15}, ink);
-    d.rect({thumb + 2, y + 2, 13, 11}, enabled ? foreground : edge);
-    d.rect({thumb + 7, y + 4, 3, 7}, edge);
+inline void lever(Renderer& d, Rect box, bool on, bool enabled, Color edge) {
+    const float x = box.x + box.w - 53, y = box.y + (box.h - 20) / 2 - 1;
+    const Color mint{.48f, 1.f, .68f, 1};
+    const Color label = enabled ? (on ? mint : steel) : edge;
+    const std::string state = on ? "On" : "Off";
+    d.text(x - 11 - d.textWidth(state, 15), y, state, label, 15);
+    cut(d, {x, y, 42, 20}, ink);
+    cut(d, {x + 2, y + 2, 38, 16}, on ? Color{.09f, .56f, .33f, 1} : mix(ink, edge, .5f), 1);
+    const float thumb = x + (on ? 23 : 3);
+    cut(d, {thumb, y + 3, 16, 14}, enabled ? steel : edge, 1);
+    d.rect({thumb + 1, y + 15, 14, 2}, edge);
+    if (on) {
+        for (int i = 0; i < 3; ++i)
+            d.rect({x + 5 + i * 2, y + 8 + i * 2, 3, 3}, mint);
+        for (int i = 1; i <= 4; ++i)
+            d.rect({x + 9 + i * 2, y + 12 - i * 2, 3, 3}, mint);
+    }
 }
+
 // Recess the active choice and give it a brass rail with two retaining clips.
 inline void selectedTab(Renderer& draw, Rect box, Color accent) {
     draw.rect({box.x + 3, box.y + 3, box.w - 6, box.h - 6},
