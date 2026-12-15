@@ -54,6 +54,7 @@ struct MiningReward {
     double money = 0, tokens = 0, xp = 0;
     Json context;
     std::vector<Proc> procs;
+    std::string bossMessage;
     bool ok = true;
 };
 struct Data {

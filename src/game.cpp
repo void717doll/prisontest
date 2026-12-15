@@ -1545,6 +1545,8 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
         finderDrops(*this, false, 1, captured);
     }
     if (manual && source == "manual") {
+        if (state["boss"]["active"].asBool() && !blockId.empty())
+            reward.bossMessage = mineBossBlock();
         advanceRampage();
         if (field(state, "_rush_remaining") == 0) {
             const int mined = integer(state, "_rush_blocks") + 1;

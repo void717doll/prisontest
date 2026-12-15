@@ -147,12 +147,12 @@
           "id": "bosses",
           "title": "mine bosses",
           "body": [
-            "bosses rarely awaken at the mine entrance while manually mining with a level 1000+ pickaxe. open /boss or /bosses and choose Go to Boss to reach an active encounter.",
-            "hold left click with your pickaxe aimed at the bright body part. the weak spot changes from one arm to the other, then the head. the boss bar shows health, the target and the three minutes left to finish.",
+            "with a level 1000+ pickaxe, mining can awaken a boss on the platform above the middle of the mine. use /boss to view it.",
+            "you have three minutes. each block you break directly with your pickaxe anywhere in the mine deals 1 damage. enchant clears and mine bombs do not count.",
             "Stone Titan is available first, Crystal Colossus at 25 total prestige and Ember Titan at 100. each victory awards points and one crystal; /boss shows their rewards. if inventory is full, free a slot and choose Collect Crystal or use /boss claim.",
             "encounters have a 30-minute cooldown. the fight and its timers save with the world. entering a challenge shaft, changing mine regions or starting the autominer ends an active encounter."
           ],
-          "keywords": ["boss", "bosses", "titan", "colossus", "weak spot", "points", "crystal"]
+          "keywords": ["boss", "bosses", "titan", "colossus", "pickaxe", "points", "crystal"]
         },
         {
           "id": "contracts",
@@ -645,7 +645,7 @@
     {
       "command": "boss",
       "category": "Mining",
-      "description": "view mine bosses, reach an active encounter or collect a waiting crystal.",
+      "description": "view mine bosses, check blocks remaining or collect a waiting crystal.",
       "usage": "/boss [claim]",
       "aliases": ["bosses"]
     },

@@ -47,9 +47,8 @@ class Game {
     Json captureRewardContext() const;
     double rampageBonus() const;
     void loadBoss();
-    bool spawnBoss(Vec3 position, bool development = false);
+    bool spawnBoss(bool development = false);
     bool tickBoss(double seconds);
-    Result strikeBoss(int part);
     Result claimBossReward();
     MiningReward mineBlock(const std::string& blockId, bool allowProcs = true, bool manual = true,
                            const std::string& source = "manual", const Json& context = Json());
@@ -144,6 +143,7 @@ class Game {
     std::vector<std::string> itemLore(const Json& item) const;
 
   private:
+    std::string mineBossBlock();
     void advanceRampage();
     void loadDailyRewards();
     Result developmentCommand(const std::string& name, const std::vector<std::string>& args);

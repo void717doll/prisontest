@@ -15,8 +15,8 @@ bool validPosition(Vec3 point) {
 void Mine::setBoss(const Json& boss) {
     bossBoxes_.clear();
     if (boss.get("active", false).asBool())
-        for (const auto& part : bossParts(boss))
-            bossBoxes_.push_back({part.low, part.high});
+        for (const auto& part : bossParts())
+            bossBoxes_.push_back({bossOrigin() + part.low * BossScale, bossOrigin() + part.high * BossScale});
 }
 
 bool Mine::solidAt(Vec3 p) const {

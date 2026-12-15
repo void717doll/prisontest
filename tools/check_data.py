@@ -76,7 +76,6 @@ def check(root):
     require(numeric(bosses["chance"]) and 0 < bosses["chance"] <= 1, "bosses: invalid spawn chance")
     require(numeric(bosses["duration"], 1) and numeric(bosses["cooldown"], bosses["duration"]),
             "bosses: invalid encounter timers")
-    require(numeric(bosses["strike_seconds"], .1), "bosses: invalid strike cooldown")
     variants = bosses["variants"]
     require(len(variants) > 0, "bosses: missing variants")
     unique(variants, "id", "bosses")
@@ -86,9 +85,10 @@ def check(root):
     for row in variants:
         require(isinstance(row["label"], str) and row["label"] and
                 re.fullmatch(r"#[0-9a-fA-F]{6}", row["color"]), "bosses: invalid name or color")
-        require(type(row["health"]) is int and 1 <= row["health"] <= 10000 and
-                row["health"] * bosses["strike_seconds"] < bosses["duration"],
-                "bosses: fight cannot finish within its duration")
+        require(
+            type(row["health"]) is int and 1 <= row["health"] <= 10000,
+            "bosses: invalid block target",
+        )
         require(type(row["points"]) is int and 1 <= row["points"] <= 100 and
                 type(row["crystal_tier"]) is int and 1 <= row["crystal_tier"] <= 10,
                 "bosses: invalid reward")

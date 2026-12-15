@@ -1,7 +1,6 @@
 #include "ui_internal.hpp"
 #include "ui_chrome.hpp"
 #include "ui_lettering.hpp"
-#include "prison/bosses.hpp"
 #include <array>
 
 namespace prison {
@@ -102,25 +101,21 @@ Rect UI::Impl::bossBars() {
     float y = bounds.y;
     if (fighting) {
         const auto tint = hexColor(boss["color"].asString());
-        const auto hp = boss["health"].asString() + " / " + boss["maximum"].asString() + " HP";
+        const auto reward = "+" + boss["points"].asString() + " pts · T" + boss["crystal_tier"].asString() + " crystal";
         const auto time = clockText(std::ceil(boss["remaining"].asDouble()));
         const auto fraction = boss["health"].asDouble() / std::max(1.0, boss["maximum"].asDouble());
         const float right = x + width - 12;
         const int font = width < 320 ? 13 : 16;
         chrome::cut(draw, {x, y, width, 65}, {.045f, .04f, .075f, .94f}, 5);
         draw.text(x + 12, y + 5, boss["label"].asString(), tint, font);
-        draw.text(right - draw.textWidth(hp, 13), y + 7, hp, foreground, 13);
-        // Each third ends at a change of weak spot.
+        draw.text(right - draw.textWidth(time, 13), y + 7, time, foreground, 13);
         chrome::well(draw, {x + 10, y + 26, width - 20, 16}, dim(tint, .22f), dim(tint, .68f));
         const float track = width - 26;
         const float fill = std::round(track * std::clamp(fraction, 0.0, 1.0));
         draw.rect({x + 13, y + 30, fill, 9}, tint);
         draw.rect({x + 13, y + 30, fill, 2}, chrome::mix(tint, foreground, .6f));
-        for (int i = 1; i < 3; ++i)
-            draw.rect({x + 12 + std::round(track * i / 3), y + 29, 3, 11}, chrome::ink);
-        draw.text(x + 12, y + 44, "Weak spot", foreground, 13);
-        draw.text(x + 91, y + 44, bossWeakName(boss), brass, 13);
-        draw.text(right - draw.textWidth(time, 13), y + 44, time, foreground, 13);
+        draw.text(x + 12, y + 44, boss["health"].asString() + " blocks left", brass, 13);
+        draw.text(right - draw.textWidth(reward, 13), y + 44, reward, foreground, 13);
         bounds.h = 65;
         y += 70;
     }

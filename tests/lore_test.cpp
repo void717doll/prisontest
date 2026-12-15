@@ -79,6 +79,7 @@ int main(int argc, char** argv) {
         const double price = finalRank.prestigeCost();
         finalRank.state["money"] = price - 1;
         const auto quote = nextRankText(finalRank);
+        check(same(quote[0].color, white), "next prestige matches the white sidebar prestige");
         check(plain(quote) == "P2 [" + compact(price) + "]" && same(quote[2].color, hexColor("#ff5555")),
               "rank Z shows the next prestige with its unaffordable price");
         finalRank.state["money"] = price;

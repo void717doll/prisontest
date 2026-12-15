@@ -223,14 +223,21 @@ def equipment():
     t.stroke(157, (5, 8), (8, 8))
     t.save("paper")
 
-    t = Tile()
-    t.plate(85, 35, (2, 6), (9, 2), (14, 7), (14, 9), (7, 14), (2, 9))
-    t.stroke(205, (7, 12), (13, 8))
-    t.plate(107, 48, (2, 6), (9, 2), (14, 6), (7, 11))
-    t.stroke(54, (4, 5), (9, 9))
-    t.stroke(214, (8, 5), (8, 7))
-    t.stroke(231, (7, 6), (9, 6))
-    t.save("enchant_book")
+    # Violet leather, a raised spine and a ribbon between the pages.
+    book = Image.new("RGBA", (16, 16))
+    pen = ImageDraw.Draw(book)
+    pen.polygon([(1, 7), (8, 1), (14, 6), (14, 9), (8, 15), (1, 11)], "#291336")
+    pen.line([(2, 10), (8, 14), (14, 8)], "#643383")
+    pen.line([(3, 9), (8, 13), (14, 7)], "#aa8a91", 2)
+    pen.line([(4, 10), (8, 12), (14, 6)], "#ffeccb")
+    pen.polygon([(1, 7), (8, 1), (14, 5), (8, 11)], "#502663")
+    pen.line([(1, 7), (8, 1), (14, 5)], "#9453bc")
+    pen.line([(2, 8), (8, 2)], "#723c98")
+    pen.line([(3, 8), (9, 3)], "#39194e")
+    pen.line([(10, 10), (10, 13)], "#b54c82")
+    pen.line([(8, 5), (8, 7)], "#eac5ff")
+    pen.line([(7, 6), (9, 6)], "#f9e4ff")
+    book.save(ROOT / "prisontest_enchant_book.png")
 
 
 def companions():
@@ -264,19 +271,38 @@ def companions():
     t.stroke(198, (3, 9), (12, 9))
     t.save("pets_food")
 
-    t = Tile(82)
-    for x, y in ((1, 3), (6, 1), (12, 5), (4, 8), (10, 10), (2, 13), (13, 14)):
-        t.stroke(97, (x, y), (x + 1, y + 1), (x + 2, y))
-        t.stroke(68, (x, y + 1), (x + 1, y + 2))
+    t = Tile(160)
+    for x, y in ((1, 2), (8, 1), (12, 5), (4, 7), (9, 10), (1, 12), (13, 13)):
+        t.stroke(179, (x, y), (x + 1, y + 1), (x + 2, y))
+        t.stroke(133, (x, y + 1), (x + 1, y + 2), (x + 2, y + 1))
     t.save("pets_fur")
-    for x in (1, 10):
-        t.plate(136, 44, (x, 0), (x + 4, 0), (x + 3, 3), (x + 1, 3))
-        t.box(43, 18, x, 5, 5, 5)
-        t.box(23, 5, x + 1, 6, 3, 3)
-        t.stroke(221, (x + 1, 6), (x + 2, 6))
-    t.plate(170, 49, (5, 9), (10, 9), (12, 12), (10, 14), (5, 14), (3, 12))
-    t.box(39, 20, 6, 10, 4, 2)
-    t.stroke(87, (7, 12), (8, 12))
+
+    # Mirrored ears and cheeks frame a pale muzzle. Keep the eye glints on the left.
+    shades = dict(d=91, s=128, m=160, l=190, w=245, k=24, c=224)
+    face = (
+        "ddddsmmm",
+        "dlsdsmml",
+        "dssdmmlm",
+        "sddmmlmm",
+        "mmlmmmms",
+        "mmdssdms",
+        "mskkkkml",
+        "mskkkkml",
+        "mskkkkml",
+        "lmsssmcc",
+        "mllmccww",
+        "mmmccckk",
+        "smmccwck",
+        "ssmmckkc",
+        "dssmmccc",
+        "ddssssss",
+    )
+    for y, row in enumerate(face):
+        for x, shade in enumerate(row):
+            t.pen.point([(x, y), (15 - x, y)], (shades[shade], 255))
+    for x in (2, 10):
+        t.stroke(255, (x, 6), (x + 1, 6))
+        t.stroke(91, (x + 2, 8), (x + 3, 8))
     t.save("pets_pet")
 
 

@@ -1,4 +1,3 @@
-#include "prison/bosses.hpp"
 #include "prison/quarry.hpp"
 #include "prison/world.hpp"
 #include "prison/save.hpp"
@@ -13,6 +12,12 @@
 namespace prison {
 namespace {
 const std::array<std::string, 5> filterActions = {"keep", "void", "salvage", "vault", "apply"};
+
+void enchantBook(Renderer& draw, Rect box, Color glint) {
+    Json book;
+    book["id"] = "enchant_book";
+    draw.item(box, book, 0, glint);
+}
 
 bool validColor(const std::string& value) {
     if (value.size() != 7 || value[0] != '#')
@@ -332,7 +337,7 @@ void UI::Impl::settings() {
     if (page == "itemviewer") {
         slider({x, y, width, 38}, "Hand View", "hand_fov", 35, 110);
         slider({x, y + 50, width, 38}, "Item Size", "held_item_scale", 0.5, 2, "%", 100);
-        slider({x, y + 100, width, 38}, "Tool Angle", "tool_angle", 0, 180);
+        slider({x, y + 100, width, 38}, "Tool Rotation", "tool_angle", 0, 180);
         toggle({x, y + 150, width, 38}, "Left Hand", "left_handed");
         return;
     }
@@ -465,7 +470,7 @@ void UI::Impl::tool() {
         const char* page;
         const char* icon;
     } actions[] = {
-        {"Enchants", "enchants", "textures/prisontest_enchant_book.png"},
+        {"Enchants", "enchants", nullptr},
         {"Crystals", "crystals", "textures/prisontest_crystal.png"},
         {"Parts", "parts", "textures/prisontest_pick_part.png"},
         {"More", "more", nullptr},
@@ -473,7 +478,9 @@ void UI::Impl::tool() {
     for (int i = 0; i < 4; ++i) {
         const Rect key{box.x + 20 + (i % 2) * (width + 12), box.y + 153 + (i / 2) * 46, width, 36};
         pageButton(key, actions[i].label, actions[i].page);
-        if (actions[i].icon) {
+        if (i == 0) {
+            enchantBook(draw, {key.x + 9, key.y + 4, 26, 26}, glint);
+        } else if (actions[i].icon) {
             draw.image({key.x + 9, key.y + 4, 26, 26}, actions[i].icon);
         } else {
             for (int cell = 0; cell < 9; ++cell)
@@ -529,13 +536,7 @@ void UI::Impl::enchants() {
                 setPage("enchant_detail", true);
             },
             enabled);
-        Color iconTint = maxed         ? hexColor("#f5d58b")
-                         : locked      ? hexColor("#797982")
-                         : !affordable ? hexColor("#cd8e8e")
-                                       : Color{};
-        chrome::well(draw, {card.x + 7, card.y + 9, 34, 34}, dim(background, .6f),
-                     enabled ? currencyColor(game.data, enchantCategory) : outline);
-        draw.image({card.x + 10, card.y + 12, 28, 28}, "textures/prisontest_enchant_book.png", iconTint);
+        enchantBook(draw, {card.x + 8, card.y + 12, 32, 32}, glint);
         draw.text(card.x + 47, card.y + 7, def.get("label", key).asString(),
                   enabled ? foreground : dim(foreground, .6f), 14);
         draw.text(card.x + 47, card.y + 30,
@@ -1150,15 +1151,13 @@ void UI::Impl::bosses() {
     label(x, box.y + 63, "Defeated: " + blockCount(boss.get("defeated", 0).asInt()), 15);
     if (active) {
         label(x, box.y + 100,
-              boss["label"].asString() + " · " + boss["health"].asString() + "/" +
-                  boss["maximum"].asString(),
+              boss["label"].asString() + " · " + boss["points"].asString() + " points · T" +
+                  boss["crystal_tier"].asString() + " crystal",
               18);
         label(x, box.y + 132,
-              bossWeakName(boss) + " exposed · " + clockText(std::ceil(boss["remaining"].asDouble())) +
-                  " left",
+              boss["health"].asString() + " blocks left · " + clockText(std::ceil(boss["remaining"].asDouble())),
               15);
-        paragraph(x, box.y + 163, width,
-                  "Hold your pickaxe on the bright body part. The weak spot changes as health falls.", 14);
+        paragraph(x, box.y + 163, width, "Each block you break with your pickaxe deals 1 damage.", 14);
     } else if (pending > 0) {
         label(x, box.y + 100, "T" + std::to_string(pending) + " crystal waiting", 18);
         paragraph(x, box.y + 135, width,
@@ -1166,7 +1165,7 @@ void UI::Impl::bosses() {
     } else {
         paragraph(x, box.y + 100, width,
                   "Mine by hand with a level " + blockCount(cfg["required_pickaxe_level"].asInt()) +
-                      "+ pickaxe to awaken a boss at the entrance.", 15);
+                      "+ pickaxe to awaken a boss above the mine.", 15);
         label(x, box.y + 159,
               boss.get("cooldown", 0).asDouble() > 0
                   ? "Next encounter possible in " + clockText(std::ceil(boss["cooldown"].asDouble()))
@@ -1187,7 +1186,7 @@ void UI::Impl::bosses() {
     endScroll(y);
     const Rect control{x, box.y + box.h - 63, width, 37};
     if (active) {
-        button(control, "Go to Boss", [this] {
+        button(control, "View Boss", [this] {
             action("mine_entry", "boss");
             setPage("");
         });

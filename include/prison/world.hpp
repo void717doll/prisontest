@@ -139,6 +139,9 @@ class Mine {
     const Json& definition(Cell cell) const;
     bool solid(Cell cell) const;
     bool solidAt(Vec3 point) const;
+    Vec3 bossOrigin() const {
+        return {(minimum_.x + maximum_.x) * .5f, maximum_.y + 4.5f, (minimum_.z + maximum_.z) * .5f};
+    }
     void setBoss(const Json& boss);
     bool inside(Cell cell) const;
     std::string dig(Cell cell);

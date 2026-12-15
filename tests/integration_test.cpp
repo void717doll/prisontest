@@ -427,14 +427,14 @@ void delayedRewards(const Data& data) {
     check(mine.remaining() == fresh && game.state["blocks_mined"].asInt() == 6,
           "stale projectile damaged or rewarded a new mine generation");
     game.state["devmode"] = true;
-    check(game.spawnBoss(mine.spawn() + Vec3{0, -.5f, -1.5f}, true), "bomb collision boss spawns");
+    check(game.spawnBoss(true), "bomb collision boss spawns");
     mine.setBoss(game.state["boss"]);
     const auto health = game.state["boss"]["health"];
-    check(bombs.launch(mine, game, mine.spawn() + Vec3{0, 1.62f, 0}, {0, 0, -1}, 1).ok,
-          "bomb launches toward the boss");
-    bombs.tick(mine, game, .1);
-    check(bombs.projectiles().empty() && game.state["boss"]["health"] == health,
-          "bombs must explode on the boss body without bypassing weak spot damage");
+    check(bombs.launch(mine, game, {5, 2, 0}, {0, -1, 0}, 1).ok, "bomb launches during encounter");
+    for (int frame = 0; frame < 150; ++frame)
+        bombs.tick(mine, game, .02);
+    check(mine.remaining() < fresh && game.state["boss"]["health"] == health,
+          "blocks removed by a mine bomb cannot damage the boss");
     bombs.clear();
     game.state["boss"]["active"] = false;
     mine.setBoss(game.state["boss"]);

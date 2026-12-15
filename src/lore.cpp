@@ -195,11 +195,11 @@ LoreLine miningSummaryText(const Data& data, const Json& summary) {
 
 LoreLine nextRankText(const Game& game) {
     const int rank = game.state.get("rank_index", 0).asInt();
-    const Color prestigeColor{.2f, .8f, 1, 1}, white{1, 1, 1, 1};
+    const Color white{1, 1, 1, 1};
     const bool prestige = rank >= static_cast<int>(game.data.ranks.size()) - 1;
     const auto target = prestige ? "P" + std::to_string(game.nextPrestigeLevel()) : std::string(1, char('B' + rank));
     const double cost = prestige ? game.prestigeCost() : game.rankCost(rank + 1);
-    return {{target, prestige ? prestigeColor : rankColor(game.data, rank + 1)},
+    return {{target, prestige ? white : rankColor(game.data, rank + 1)},
             {" [", white},
             {compact(cost), hexColor(game.state.get("money", 0).asDouble() >= cost ? "#55ff55" : "#ff5555")},
             {"]", white}};

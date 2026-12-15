@@ -25,7 +25,6 @@
     "chance": 0.00002,
     "duration": 180,
     "cooldown": 1800,
-    "strike_seconds": 0.25,
     "variants": [
       {"id": "stone", "label": "Stone Titan", "color": "#bda586", "prestige": 0, "health": 120, "points": 3, "crystal_tier": 1},
       {"id": "crystal", "label": "Crystal Colossus", "color": "#80c7d9", "prestige": 25, "health": 180, "points": 5, "crystal_tier": 2},

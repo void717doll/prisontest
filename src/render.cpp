@@ -125,6 +125,20 @@ void tint(Image& i, Color c, float amount, bool preserveShadows = false) {
         }
     }
 }
+// Gray 160 is the chosen fur color. Reserve the ends of the ramp for facial details.
+void dyePet(Image& image, Color color) {
+    const float dye[] = {color.r, color.g, color.b};
+    for (size_t p = 0; p < image.pixels.size(); p += 4) {
+        const float gray = image.pixels[p];
+        if (gray <= 32 || gray >= 224)
+            continue;
+        for (int k = 0; k < 3; ++k) {
+            const float base = dye[k] * 255;
+            const float shade = gray <= 160 ? base * gray / 160 : base + (255 - base) * (gray - 160) / 95;
+            image.pixels[p + k] = static_cast<unsigned char>(shade);
+        }
+    }
+}
 void perspective(float fov, float aspect, float nearPlane = .05f, float farPlane = 160) {
     float top = nearPlane * std::tan(fov * 3.14159265f / 360);
     glMatrixMode(GL_PROJECTION);
@@ -337,7 +351,7 @@ struct Renderer::Impl {
                     c = hexColor(row["color"].asString());
             if (id == "pet")
                 c = hexColor(item.get("pet_color", "").asString(), c);
-            amount = (id == "pet" ? 70.f : 90.f) / 255;
+            amount = id == "pet" ? 0.f : 90.f / 255;
         } else if (id == "robot") {
             path = "prisontest_robot.png";
             const auto kind = item.get("boost_type", "money").asString();
@@ -366,8 +380,6 @@ struct Renderer::Impl {
             amount = .42f;
         } else if (id == "enchant_book") {
             path = "prisontest_enchant_book.png";
-            c = hexColor("#9948da");
-            amount = .52f;
             enchanted = true;
         } else if (id == "multiplier" || id == "automine_time") {
             c = hexColor(id == "multiplier" ? "#4bbcff" : "#ff5a5a");
@@ -382,7 +394,10 @@ struct Renderer::Impl {
             return found->second;
         const Image& base = texture("textures/" + path).image;
         Image im = base;
-        tint(im, c, amount, true);
+        if (id == "pet")
+            dyePet(im, c);
+        else if (amount > 0)
+            tint(im, c, amount, true);
         if (enchanted)
             tint(im, glint, 32.f / 255);
         if (id == "pickaxe") {
@@ -1038,61 +1053,14 @@ void Renderer::companion(const PetCompanion& companion, const Json& pet, float y
     glDisable(GL_ALPHA_TEST);
 }
 
-void Renderer::boss(const Json& state, int targetedPart, float progress) {
+void Renderer::boss(const Json& state, Vec3 origin) {
     if (!state.get("active", false).asBool())
         return;
-    const auto parts = bossParts(state);
-    const int weak = bossWeakPart(state);
-    const Color body = hexColor(state.get("color", "#bda586").asString());
-    const Color exposed{.5f + body.r * .5f, .5f + body.g * .5f, .5f + body.b * .5f, 1};
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, p->texture("textures/prisontest_stone.png").id);
-    auto box = [](const BossPart& part, Color tint) {
-        const float low[] = {part.low.x, part.low.y, part.low.z};
-        const float high[] = {part.high.x, part.high.y, part.high.z};
-        for (int axis = 0; axis < 3; ++axis)
-            for (int side = 0; side < 2; ++side) {
-                const float shade = axis == 1 ? (side ? 1.f : .55f) : axis == 0 ? .75f : .9f;
-                color({tint.r * shade, tint.g * shade, tint.b * shade, tint.a});
-                for (int i = 0; i < 4; ++i) {
-                    float vertex[] = {low[0], low[1], low[2]};
-                    vertex[axis] = side ? high[axis] : low[axis];
-                    const int u = (axis + 1) % 3, v = (axis + 2) % 3;
-                    if (i == 1 || i == 2)
-                        vertex[u] = high[u];
-                    if (i >= 2)
-                        vertex[v] = high[v];
-                    glTexCoord2f(i == 1 || i == 2 ? 1 : 0, i >= 2 ? 1 : 0);
-                    glVertex3fv(vertex);
-                }
-            }
-    };
-    glBegin(GL_QUADS);
-    for (int i = 0; i < int(parts.size()); ++i)
-        box(parts[i], i == weak ? exposed : Color{body.r * .62f, body.g * .62f, body.b * .62f, 1});
-    glEnd();
-    glDisable(GL_TEXTURE_2D);
-    glBegin(GL_QUADS);
-    const auto& head = parts[3];
-    for (int side = 0; side < 2; ++side) {
-        const float x = head.low.x + .18f + side * .56f;
-        for (float z : {head.low.z - .012f, head.high.z})
-            box({{x, head.low.y + .55f, z}, {x + .24f, head.low.y + .72f, z + .012f}}, exposed);
-    }
-    glEnd();
-    if (targetedPart == weak && progress > 0) {
-        glEnable(GL_TEXTURE_2D);
-        glBindTexture(GL_TEXTURE_2D, p->texture("textures/mining_crack.png").id);
-        glEnable(GL_BLEND);
-        glEnable(GL_POLYGON_OFFSET_FILL);
-        glPolygonOffset(-1, -1);
-        glBegin(GL_QUADS);
-        box(parts[weak], {1, 1, 1, std::clamp(progress, 0.f, 1.f)});
-        glEnd();
-        glDisable(GL_POLYGON_OFFSET_FILL);
-    }
+    drawTitan(state, origin);
 }
 
 void Renderer::billboard(Vec3 position, float size, const std::string& path, float yaw, float pitch) {

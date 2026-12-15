@@ -1,4 +1,3 @@
-#include "prison/bosses.hpp"
 #include "prison/quarry.hpp"
 #include "prison/ui.hpp"
 #include "prison/world.hpp"
@@ -207,6 +206,18 @@ void enchants(Fixture& f) {
     f.open("enchants");
     check(f.ui.capturesInput(), "enchant menu must own input");
     Rect grid = panel(690, 540);
+    const auto cards = f.pixels();
+    f.renderer.begin(1);
+    f.renderer.beginUI();
+    const Rect book{grid.x + 28, grid.y + 153, 32, 32};
+    f.renderer.item(book, item("enchant_book"), 0, hexColor(f.context.settings["glint"].asString()));
+    const auto inventoryBook = f.readPixels();
+    for (int y = 11; y < 18; ++y)
+        for (int x = 11; x < 20; ++x) {
+            const int offset = ((799 - int(book.y) - y) * 1280 + int(book.x) + x) * 4;
+            check(std::equal(cards.begin() + offset, cards.begin() + offset + 3, inventoryBook.begin() + offset),
+                  "enchant menu and inventory books must share their cover and glint");
+        }
     f.click({grid.x + 60, grid.y + 168});
     check(f.ui.menu() == "enchant_detail", "enchant card opens its detail");
     Rect detail = panel(565, 515);
@@ -1317,7 +1328,7 @@ void bossViews(Fixture& f) {
     mine.reset(0, 0, 72);
     while (mine.resetting() || mine.pendingChunks())
         mine.step();
-    check(f.game.spawnBoss(mine.spawn() + Vec3{0, -.5f, -1.5f}, true), "spawn visible boss fixture");
+    check(f.game.spawnBoss(true), "spawn visible boss fixture");
     const auto full = top();
     check(full != idle, "active boss has a health bar above the mine");
     f.paint("boss-health");
@@ -1328,7 +1339,7 @@ void bossViews(Fixture& f) {
     f.paint("boss-moved");
     f.context.settings["hud"].removeMember("bossbar");
     f.game.state["boss"]["health"] = 60;
-    check(top() != full, "boss health bar and weakspot update during the fight");
+    check(top() != full, "boss health bar and remaining blocks update during the fight");
     f.paint("boss-half-health");
     f.game.state["boss"]["health"] = 20;
     f.paint("boss-final-phase");
@@ -1342,15 +1353,27 @@ void bossViews(Fixture& f) {
     f.click(control);
     check(!f.ui.capturesInput() && f.action("mine_entry", "boss"), "go to boss requests a clear combat view");
 
-    const Vec3 eye = mine.spawn() + Vec3{0, 1.62f, 3};
-    const Vec3 direction = mine.spawn() + Vec3{0, 1.125f, -1.5f} - eye;
+    const Vec3 eye = mine.bossOrigin() + Vec3{1.4f, 2.1f, 8};
+    const Vec3 direction = mine.bossOrigin() + Vec3{0, 2.4f, 0} - eye;
     const float yaw = std::atan2(-direction.x, -direction.z);
     const float pitch = std::atan2(direction.y, std::hypot(direction.x, direction.z));
     f.renderer.begin(1);
     f.renderer.world(mine, eye, yaw, pitch, 72);
     const auto scenery = f.readPixels();
-    f.renderer.boss(f.game.state["boss"], bossWeakPart(f.game.state["boss"]), .5f);
+    f.renderer.boss(f.game.state["boss"], mine.bossOrigin());
     check(f.readPixels() != scenery, "boss model is visible in the mine");
+    if (!f.screenshots.empty()) {
+        for (auto variant : f.game.data.balance["bosses"]["variants"]) {
+            f.renderer.begin(1);
+            f.renderer.world(mine, eye, yaw, pitch, 72);
+            variant["active"] = true;
+            f.renderer.boss(variant, mine.bossOrigin());
+            f.renderer.screenshot(f.screenshots / ("boss-" + variant["id"].asString() + ".png"));
+        }
+        f.renderer.begin(1);
+        f.renderer.world(mine, mine.spawn() + Vec3{0, 1.62f, 0}, 0, .1f, 72);
+        f.renderer.boss(f.game.state["boss"], mine.bossOrigin());
+    }
     f.renderer.beginUI();
     f.ui.draw();
     if (!f.screenshots.empty())
@@ -1724,6 +1747,26 @@ void rendererChecks(Fixture& f) {
     auto pet = item("pet");
     pet["pet_type"] = "sheep";
     pet["tier_id"] = "common";
+    f.renderer.begin(1);
+    f.renderer.beginUI();
+    float petX = 0;
+    for (const auto* dye : {"#ed635a", "#459aff", "#71ea5b", "#a875ee", "#ffeea3", "#ffffff"}) {
+        auto dyed = pet;
+        dyed["pet_color"] = dye;
+        f.renderer.item({petX, 0, 200, 200}, dyed);
+        petX += 200;
+    }
+    const auto palette = f.readPixels();
+    if (!f.screenshots.empty())
+        f.renderer.screenshot(f.screenshots / "pet-colors.png");
+    constexpr int nextPet = 200 * 4;
+    const auto fur = ((799 - 50) * 1280 + 100) * 4;
+    check(palette[fur] > palette[fur + 2] && palette[fur + nextPet] < palette[fur + nextPet + 2],
+          "fur must follow the chosen red and blue pet colors");
+    const auto eye = ((799 - 94) * 1280 + 35) * 4;
+    check(palette[eye] > 150 && std::equal(palette.begin() + eye, palette.begin() + eye + 3,
+                                           palette.begin() + eye + nextPet),
+          "eye highlights must stay bright across pet colors");
     for (const auto& value : {pickaxe, pet, Value()})
         for (float angle : {30.f, 90.f})
             for (float swing : {0.f, .35f}) {

@@ -4,6 +4,7 @@
 #include <memory>
 namespace prison {
 class Mine;
+void drawTitan(const Json& state, Vec3 origin);
 void drawYardLife(const Mine& mine, Vec3 eye, float seconds);
 class PetCompanion;
 struct Image {
@@ -45,7 +46,7 @@ class Renderer {
     void unclip();
     void world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov);
     void selection(Cell cell, float progress);
-    void boss(const Json& state, int targetedPart, float progress);
+    void boss(const Json& state, Vec3 origin);
     void companion(const PetCompanion& companion, const Json& pet, float yaw, float pitch);
     void billboard(Vec3 position, float size, const std::string& path, float yaw, float pitch);
     void mineHologram(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov, int rank,

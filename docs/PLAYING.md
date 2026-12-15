@@ -51,8 +51,9 @@ you can have four mine bombs active at once. they explode on impact or when
 the fuse ends. lucky drops follow total prestige, from tier 1 at P0 and P1
 to tier 20 at P20 and above. rebirths keep this progress.
 
-at pickaxe level 1,000, mining can wake a boss. use `/boss` to reach the
-entrance and hold left click on the bright spot. you have three minutes.
+at pickaxe level 1,000, mining can wake a boss above the middle of the mine.
+each block you break directly with your pickaxe deals one damage. you have
+three minutes. mine anywhere in the quarry. enchant clears and bombs don't count.
 a win earns points and a crystal. if your inventory fills up, use
 `/boss claim` after making room.
 

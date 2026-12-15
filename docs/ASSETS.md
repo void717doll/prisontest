@@ -21,8 +21,10 @@ to add an asset, add its relative filename to `resources.txt` and rebuild.
 building or packaging fails if a listed file is missing. only listed runtime
 files are copied, along with the resource list, credits and packaged licenses.
 
-the mine and gear use 16×16 grayscale textures from `tools/draw_gear.py` (Pillow). quarry
-styles change the decor; the mine's bedrock walls and floor stay the same.
+`tools/draw_gear.py` (Pillow) draws the 16×16 gear and mine textures.
+the violet book cover takes the enchantment glint. pet fur uses gray 160
+for the chosen color. values up to 32 and from 224 keep facial details neutral.
+quarry styles change the decor. the bedrock walls and floor stay the same.
 
 the mining crack texture is drawn from `tools/generate_block_art.py` using only
 the Python standard library. quarry textures come from
