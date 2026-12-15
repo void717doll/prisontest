@@ -62,3 +62,4 @@ ui/milestone.png
 ui/prisontest_header.png
 ui/prisontest_icon.png
 ui/prisontest_menu_overlay.png
+ui/world.png

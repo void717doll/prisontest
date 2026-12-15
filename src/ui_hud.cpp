@@ -210,7 +210,10 @@ void UI::Impl::hud() {
         chrome::cut(draw, {score.x, score.y, score.w, 34}, header, 5);
         const auto rank = "Rank " + game.state.get("rank_name", "A").asString();
         const auto prestige = "P" + number(game.state.get("prestige_level", 0).asDouble());
-        draw.image({left, score.y + 6, 22, 22}, "textures/prisontest_pickaxe.png");
+        // Rank chevrons.
+        for (float top : {score.y + 9, score.y + 16})
+            for (int dx = -3; dx <= 3; ++dx)
+                draw.rect({left + 9 + dx * 3, top + std::abs(dx) * 2, 3, 4}, brass);
         draw.text(left + 29, score.y + 7, rank, brass, 17);
         draw.text(right - draw.textWidth(prestige, 16), score.y + 8, prestige, brass, 16);
         const auto next = nextRankText(game);

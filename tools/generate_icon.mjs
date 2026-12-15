@@ -16,7 +16,7 @@ function gate(n) {
             const inset = Math.min(y, n - y - 1);
             const bar = (x - unit) % (4 * unit);
             if (edge === 0) continue;
-            metal[k] = 1;
+            // Zero depth is the blue sky behind the ironwork.
             if (bar >= 0 && bar < 2 * unit) {
                 const u = (bar + .5) / unit - 1;
                 depth[k] = 2 + Math.sqrt(1 - u * u) * 2;
@@ -44,6 +44,7 @@ function gate(n) {
 }
 
 const images = new Map();
+const sky = [0x203554, 0x2b4f78, 0x386793, 0x477fa8, 0x5797bb];
 function png(size) {
     if (images.has(size)) return images.get(size);
     const n = size % 32 === 0 ? 32 : 16;
@@ -52,14 +53,23 @@ function png(size) {
         const x = Math.min(k % n, n - 1 - k % n);
         const y = Math.min(Math.floor(k / n), n - 1 - Math.floor(k / n));
         if (x + y < n / 8) return;
-        pixels.fill(v, 4 * k, 4 * k + 3);
+        if (v) {
+            pixels.fill(v, 4 * k, 4 * k + 3);
+        } else if (x && y) {
+            const band = Math.floor(k * sky.length / (n * n));
+            pixels.writeUIntBE(sky[band], 4 * k, 3);
+        }
         pixels[4 * k + 3] = 255;
     });
-    const data = execFileSync('ffmpeg', ['-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba',
-        '-s', n + 'x' + n, '-i', '-', '-vf', 'scale=' + size + ':' + size + ':flags=neighbor',
-        '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'png', '-'], { input: pixels });
+    const data = encode(pixels, n, size);
     images.set(size, data);
     return data;
+}
+
+function encode(pixels, n, size) {
+    return execFileSync('ffmpeg', ['-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba',
+        '-s', n + 'x' + n, '-i', '-', '-vf', 'scale=' + size + ':' + size + ':flags=neighbor',
+        '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'png', '-'], { input: pixels });
 }
 
 function icnsChunk(type, data) {
@@ -90,3 +100,27 @@ for (const [i, size] of sizes.entries()) {
 }
 writeFileSync(new URL('packaging/prisontest.ico', root), Buffer.concat([directory, ...sizes.map(png)]));
 writeFileSync(new URL('ui/prisontest_icon.png', root), png(512));
+
+// Shared by the World heading, save rows and empty save list.
+function globe() {
+    const pixels = Buffer.alloc(16 * 16 * 4);
+    const sea = [0x244476, 0x3269aa, 0x4299d5, 0x80d4f6];
+    const land = [0x29705e, 0x43a570, 0x85cc74, 0xc3eb90];
+    for (let y = 0; y < 16; ++y) {
+        for (let x = 0; x < 16; ++x) {
+            const dx = x - 7.5, dy = y - 7.5;
+            const radius = Math.hypot(dx, dy);
+            if (radius > 7.9) continue;
+            const west = (x + y < 10 && x < 7) || (x >= 3 && x <= 6 && y >= 6 && y < 9)
+                || (x >= 5 && x <= 7 && y >= 8 && y < 12) || (x === 5 && y === 12);
+            const east = (x >= 10 && y >= 3 && y < 7) || (x >= 9 && x < 13 && y >= 6 && y < 10)
+                || (x === 11 && y === 10);
+            const light = Math.sqrt(64 - radius * radius) - dx - dy;
+            const shade = light < 0 ? 0 : light < 5 ? 1 : light < 12 ? 2 : 3;
+            const color = radius > 7.1 ? 0x172e4c : (west || east ? land : sea)[shade];
+            pixels.writeUInt32BE(color * 256 + 255, 4 * (y * 16 + x));
+        }
+    }
+    return encode(pixels, 16, 16);
+}
+writeFileSync(new URL('ui/world.png', root), globe());

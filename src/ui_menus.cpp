@@ -160,7 +160,7 @@ void UI::Impl::worlds() {
         const bool hover = info.contains(mouseX, mouseY) && visible(info);
         chrome::well(draw, {list.x, y, list.w - 6, 57}, dim(background, hover ? 1.18f : .72f),
                      hover ? brass : outline);
-        draw.image({list.x + 9, y + 12, 32, 32}, "textures/prisontest_pickaxe.png");
+        draw.image({list.x + 9, y + 12, 32, 32}, "ui/world.png");
         draw.text(list.x + 50, y + 7, fitWorldText(name, width - 50, 17), hover ? brass : foreground, 17);
         draw.text(list.x + 50, y + 31, time, dim(foreground, .78f), 13);
         if (visible(info) && draw.textWidth(name, 17) > width - 50)
@@ -180,7 +180,7 @@ void UI::Impl::worlds() {
     if (ctx.worlds.empty()) {
         chrome::well(draw, list, dim(background, .7f), outline);
         const float middle = list.y + list.h / 2;
-        draw.image({list.x + list.w / 2 - 32, middle - 55, 64, 64}, "textures/prisontest_pickaxe.png");
+        draw.image({list.x + list.w / 2 - 32, middle - 55, 64, 64}, "ui/world.png");
         centered(middle + 24, "Create a world or import a save.", 16);
     }
     endScroll(y);
@@ -472,14 +472,25 @@ void UI::Impl::tool() {
     draw.rect({start + 3, box.y + 120, fill, 7}, brass);
     draw.rect({start + 3, box.y + 120, fill, 2}, dim(brass, 1.22f));
     const float width = (box.w - 52) / 2;
-    const char* names[] = {"Enchants", "Crystals", "Parts", "More"};
-    const char* pages[] = {"enchants", "crystals", "parts", "more"};
-    const char* icons[] = {"textures/prisontest_enchant_book.png", "textures/prisontest_crystal.png",
-                           "textures/prisontest_pick_part.png", "textures/inventory_pack.png"};
+    static constexpr struct {
+        const char* label;
+        const char* page;
+        const char* icon;
+    } actions[] = {
+        {"Enchants", "enchants", "textures/prisontest_enchant_book.png"},
+        {"Crystals", "crystals", "textures/prisontest_crystal.png"},
+        {"Parts", "parts", "textures/prisontest_pick_part.png"},
+        {"More", "more", nullptr},
+    };
     for (int i = 0; i < 4; ++i) {
         const Rect key{box.x + 20 + (i % 2) * (width + 12), box.y + 153 + (i / 2) * 46, width, 36};
-        pageButton(key, names[i], pages[i]);
-        draw.image({key.x + 9, key.y + 4, 26, 26}, icons[i]);
+        pageButton(key, actions[i].label, actions[i].page);
+        if (actions[i].icon) {
+            draw.image({key.x + 9, key.y + 4, 26, 26}, actions[i].icon);
+        } else {
+            for (int cell = 0; cell < 9; ++cell)
+                draw.rect({key.x + 12 + cell % 3 * 7, key.y + 7 + cell / 3 * 7, 5, 5}, brass);
+        }
     }
     inventory(box);
 }
@@ -885,9 +896,20 @@ void UI::Impl::more() {
                ready ? "Milestones · " + std::to_string(ready) + " ready" : "Milestones", "milestones");
     draw.image({x + 9, box.y + 61, 28, 28}, "ui/milestone.png");
     pageButton({x + width + 12, box.y + 54, width, 42}, "Daily rewards", "rewards");
-    draw.image({x + width + 21, box.y + 61, 28, 28}, "textures/prisontest_pouches_bag.png", brass);
+    const float dayX = x + width + 24, dayY = box.y + 63;
+    chrome::cut(draw, {dayX, dayY, 22, 21}, foreground);
+    draw.rect({dayX, dayY + 1, 22, 5}, hexColor("#d45255"));
+    for (float dx : {4.f, 15.f})
+        draw.rect({dayX + dx, dayY - 2, 3, 5}, chrome::ink);
+    for (int day = 0; day < 6; ++day)
+        draw.rect({dayX + 3 + day % 3 * 6, dayY + 9 + day / 3 * 5, 4, 3},
+                  day == 4 ? hexColor("#d45255") : chrome::ink);
 
-    const char* headings[] = {"Quarry", "Equipment", "World"};
+    static constexpr std::pair<const char*, const char*> headings[] = {
+        {"Quarry", "textures/prisontest_ore.png"},
+        {"Equipment", "textures/prisontest_pickaxe.png"},
+        {"World", "ui/world.png"},
+    };
     const std::pair<const char*, const char*> entries[][6] = {
         {{"Mines", "mines"}, {"Mine upgrades", "mine_upgrades"}, {"Quarry styles", "quarry"},
          {"Contracts", "contracts"}, {"Challenge shaft", "shaft"}, {"Bosses", "bosses"}},
@@ -898,13 +920,11 @@ void UI::Impl::more() {
     const float step = (box.h - 286) / 6;
     for (int i = 0; i < 3; ++i) {
         const float left = x + i * column;
-        static constexpr const char* icons[] = {"textures/prisontest_ore.png",
-                                                "textures/prisontest_pickaxe.png",
-                                                "textures/prisontest_robot.png"};
+        const auto& [title, icon] = headings[i];
         chrome::well(draw, {left, box.y + 106, column - 12, 45 + 6 * step},
                      dim(background, .68f), outline);
-        draw.image({left + 5, box.y + 112, 24, 24}, icons[i]);
-        lettering::heading(draw, left + 34, box.y + 116, headings[i], brass, column - 48);
+        draw.image({left + 5, box.y + 112, 24, 24}, icon);
+        lettering::heading(draw, left + 34, box.y + 116, title, brass, column - 48);
         draw.rect({left, box.y + 140, column - 12, 1}, outline);
         float y = box.y + 145;
         for (const auto& entry : entries[i]) {

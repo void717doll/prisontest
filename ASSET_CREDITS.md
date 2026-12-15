@@ -9,8 +9,8 @@
 - [Environment art](tools/generate_environment_art.py) draws 21 tiles for
   each of the 17 quarry themes. The demo keeps the saved theme IDs and
   palettes. All three tools start with empty grids.
-- The title uses the game’s pixel lettering. The [desktop icon](tools/generate_icon.mjs)
-  draws grayscale prison bars locally with Node 22 and ffmpeg.
+- The title uses the game’s pixel lettering. The [icon generator](tools/generate_icon.mjs)
+  draws the silver bars against a blue sky and the world globe with Node 22 and ffmpeg.
 - OpenAI ImageGen created the lift shaft backdrop and milestone medal.
 - [Mining sounds](sounds/README.md) explains how the six new effects are
   synthesized. No recordings are used in the demo.
