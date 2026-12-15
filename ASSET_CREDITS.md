@@ -10,7 +10,7 @@
   each of the 17 quarry themes. The demo keeps the saved theme IDs and
   palettes. All three tools start with empty grids.
 - The title uses the game’s pixel lettering. The [icon generator](tools/generate_icon.mjs)
-  draws the silver bars against a blue sky and the world globe with Node 22 and ffmpeg.
+  draws the transparent steel gate, brass lock and world globe with Node 22 and ffmpeg.
 - OpenAI ImageGen created the lift shaft backdrop and milestone medal.
 - [Game sounds](sounds/README.md) are synthesized locally from tones and
   filtered noise. The demo uses no recordings.

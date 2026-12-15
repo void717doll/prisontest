@@ -3,64 +3,72 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
-const palette = [12, 21, 33, 49, 68, 88, 110, 136, 163, 190, 218, 242];
+const images = new Map();
+const ink = 0x19191e;
 
-function gate(n) {
-    const depth = new Float32Array(n * n);
-    const metal = new Uint8Array(n * n);
-    const unit = n / 16;
-    for (let y = 0; y < n; ++y) {
-        for (let x = 0; x < n; ++x) {
-            const k = y * n + x;
-            const edge = Math.min(x, y, n - x - 1, n - y - 1);
-            const inset = Math.min(y, n - y - 1);
-            const bar = (x - unit) % (4 * unit);
-            if (edge === 0) continue;
-            // Zero depth is the blue sky behind the ironwork.
-            if (bar >= 0 && bar < 2 * unit) {
-                const u = (bar + .5) / unit - 1;
-                depth[k] = 2 + Math.sqrt(1 - u * u) * 2;
-                metal[k] = 7;
-            }
-            if (inset < 2.5 * unit) {
-                depth[k] = 5;
-                metal[k] = 6;
-                if (unit === 2 && inset >= 2 && inset <= 3 && bar >= 1 && bar <= 2) {
-                    depth[k] = 6;
-                    metal[k] = 8;
-                }
-            }
-        }
+function gate(x, y) {
+    // Four steel uprights. Leave the openings clear through to the desktop.
+    const u = Math.abs(x - 32);
+    const v = Math.abs(y - 32);
+    const rail = Math.abs(v - 22);
+    const bar = (x - 7) % 14;
+    let color = null;
+    if (bar >= 0 && bar < 8 && x < 57 && v < 22) {
+        const steel = [ink, 0xa4a4ac, 0xffffff, 0xe5e5eb, 0xc5c5ce, 0x92929f, 0x555563, ink];
+        color = steel[Math.floor(bar)];
+        if (y < 18 && bar >= 1 && bar < 7) color = 0x646474;
     }
-    // Light from above left. The rails cast a short shadow across the bars.
-    return metal.map((tone, k) => {
-        if (!tone) return 0;
-        const dx = depth[k + 1] - depth[k - 1];
-        const dy = depth[k + n] - depth[k - n];
-        const light = Math.round(2.7 * (dx + dy) / Math.hypot(dx, dy, 1));
-        const shade = depth[k - n] > depth[k] ? 1 : 0;
-        return palette[Math.max(0, Math.min(palette.length - 1, tone + light - shade))];
-    });
+    if (rail < 5 && u < 28 && u + rail < 31) {
+        const edge = Math.min(28 - u, 5 - rail, 31 - u - rail);
+        const row = y < 32 ? y - 5 : y - 49;
+        const metal = [ink, 0xf9f9ff, 0xd3d3dc, 0xb5b5c1, 0x9f9fac, 0x93939f, 0x868693, 0x585866, 0x444451, ink];
+        color = edge < 1 ? ink : metal[Math.floor(row)];
+        const bolt = Math.abs(u - 21);
+        if (bolt < 2 && rail < 2) color = rail < 1 && bolt < 1 ? 0xf3f3f7 : 0x45454e;
+    }
+    // A brass lock plate joins the central pair of bars.
+    if (u < 12 && v < 11 && u + v < 20) {
+        if (u >= 10 || v >= 9 || u + v >= 17) return ink;
+        if ((u < 4 && y >= 26 && y < 33 && u + Math.abs(y - 29.5) < 6) ||
+            (u < 2 && y >= 32 && y < 38)) return ink;
+        if (y < 25 || x < 24) return 0xfff2aa;
+        if (y >= 38 || x >= 40) return 0xab551b;
+        return x + y < 65 ? 0xffcd54 : 0xf29b32;
+    }
+    return color;
 }
 
-const images = new Map();
-const sky = [0x203554, 0x2b4f78, 0x386793, 0x477fa8, 0x5797bb];
+// At 16px the keyhole stem and steel highlights each need a full pixel.
+const smallGate = [
+    '................',
+    '.##############.',
+    '.+o++++++++++o+.',
+    '.##############.',
+    '..+o.+o..+o.+o..',
+    '..+o.#######+o..',
+    '..+o.#*****#+o..',
+    '..+o.#*###*#+o..',
+    '..+o.#**#==#+o..',
+    '..+o.#=====#+o..',
+    '..+o.#######+o..',
+    '..+o.+o..+o.+o..',
+    '.##############.',
+    '.+o++++++++++o+.',
+    '.oooooooooooooo.',
+    '................',
+];
+const swatch = { '.': null, '#': ink, '+': 0xe5e5eb, o: 0x737380, '*': 0xffcd54, '=': 0xf29b32 };
+
 function png(size) {
     if (images.has(size)) return images.get(size);
-    const n = size % 32 === 0 ? 32 : 16;
+    const n = Math.min(size, 64);
     const pixels = Buffer.alloc(n * n * 4);
-    gate(n).forEach((v, k) => {
-        const x = Math.min(k % n, n - 1 - k % n);
-        const y = Math.min(Math.floor(k / n), n - 1 - Math.floor(k / n));
-        if (x + y < n / 8) return;
-        if (v) {
-            pixels.fill(v, 4 * k, 4 * k + 3);
-        } else if (x && y) {
-            const band = Math.floor(k * sky.length / (n * n));
-            pixels.writeUIntBE(sky[band], 4 * k, 3);
+    for (let y = 0; y < n; ++y) {
+        for (let x = 0; x < n; ++x) {
+            const color = n === 16 ? swatch[smallGate[y][x]] : gate((x + .5) * 64 / n, (y + .5) * 64 / n);
+            if (color !== null) pixels.writeUInt32BE(color * 256 + 255, 4 * (y * n + x));
         }
-        pixels[4 * k + 3] = 255;
-    });
+    }
     const data = encode(pixels, n, size);
     images.set(size, data);
     return data;

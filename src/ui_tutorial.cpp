@@ -56,7 +56,7 @@ void UI::Impl::tutorialHud(Rect timers) {
         return;
     const float width = std::min(340.f, draw.width() * .43f);
     Rect box{14, 56, width, 96};
-    if (timers.x < box.x + box.w && timers.x + timers.w > box.x)
+    if (timers.y < box.y + box.h && timers.x < box.x + box.w && timers.x + timers.w > box.x)
         box.y = std::max(box.y, timers.y + timers.h + 10);
     Color shade = background;
     shade.a = .88f;

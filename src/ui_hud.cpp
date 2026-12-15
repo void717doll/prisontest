@@ -1,5 +1,6 @@
 #include "ui_internal.hpp"
 #include "ui_chrome.hpp"
+#include "ui_lettering.hpp"
 #include "prison/bosses.hpp"
 #include <array>
 
@@ -19,7 +20,8 @@ Rect UI::Impl::hudRect(const std::string& name, Rect fallback) {
 }
 
 Rect UI::Impl::bossBars() {
-    if (!ctx.playing || !page.empty())
+    const bool editing = page == "hud";
+    if (!ctx.playing || (!page.empty() && !editing))
         return {};
     Json multiplierNote;
     multiplierNote["id"] = "multiplier";
@@ -73,10 +75,10 @@ Rect UI::Impl::bossBars() {
                         remaining / std::max(1.0, game.data.enchants["effects"][id]["duration"].asDouble()),
                         hexColor(def["color"].asString())});
     }
-    if (bars.empty() && !fighting)
+    if (bars.empty() && !fighting && !editing)
         return {};
 
-    float width = std::min(fighting ? 398.f : 364.f, draw.width() - 32);
+    float width = std::min(398.f, draw.width() - 32);
     float x = std::floor((draw.width() - width) / 2);
     for (const auto& [name, box] : hudBoxes) {
         if (name != "scoreboard" || box.x >= x + width || box.x + box.w <= x)
@@ -87,8 +89,22 @@ Rect UI::Impl::bossBars() {
             x = left >= right ? (box.x - width) / 2 : box.x + box.w + (right + 24 - width) / 2;
         }
     }
-    Rect bounds{x, 9, width, 0};
+    const bool preview = editing && !fighting;
+    const float bossHeight = fighting || preview ? 65.f : 0.f;
+    const float spacing = bars.empty() ? 0 : std::min(39.f, (draw.height() * .5f - bossHeight - 25) / bars.size());
+    const float stackHeight = bossHeight + (bossHeight && !bars.empty() ? 5 : 0) + spacing * bars.size();
+    Rect bounds = hudRect("bossbar", {x, 9, width, stackHeight});
+    x = bounds.x;
     float y = bounds.y;
+    if (preview) {
+        chrome::cut(draw, {x, y, width, bossHeight}, chrome::ink, 5);
+        draw.text(x + 12, y + 9, "Boss bar", brass, 16);
+        const std::string hint = "Drag to move";
+        draw.text(x + width - 12 - draw.textWidth(hint, 14), y + 10, hint, foreground, 14);
+        chrome::well(draw, {x + 10, y + 34, width - 20, 18}, dim(brass, .24f), outline);
+        draw.rect({x + 13, y + 38, (width - 26) * .67f, 11}, brass);
+        y += 70;
+    }
     if (fighting) {
         const auto tint = hexColor(boss["color"].asString());
         const auto hp = boss["health"].asString() + " / " + boss["maximum"].asString() + " HP";
@@ -115,7 +131,6 @@ Rect UI::Impl::bossBars() {
     }
     if (bars.empty())
         return bounds;
-    const float spacing = std::min(39.f, (draw.height() * .5f - y - 11) / bars.size());
     const bool compact = spacing < 34;
     for (const auto& bar : bars) {
         const auto title = namedText(bar.title, foreground);
@@ -142,6 +157,97 @@ Rect UI::Impl::bossBars() {
     return bounds;
 }
 
+namespace {
+std::string hudTime(double seconds) {
+    const auto total = static_cast<std::int64_t>(std::clamp(seconds, 0.0, 9e15));
+    auto pair = [](int n) { return (n < 10 ? "0" : "") + std::to_string(n); };
+    return std::to_string(total / 3600) + ":" + pair(total / 60 % 60) + ":" + pair(total % 60);
+}
+} // namespace
+
+void UI::Impl::scoreboard() {
+    struct Row {
+        std::string label, value;
+        Color ink;
+    };
+    const Color white = chrome::mix(foreground, {1, 1, 1, 1}, .8f);
+    const Color muted = chrome::mix(foreground, chrome::steel, .55f);
+    const auto& state = game.state;
+    const double cash = state.get("money", 0).asDouble();
+    std::vector<Row> rows;
+    rows.reserve(11);
+    rows.push_back({"Money", compact(cash), hexColor("#86edaf")});
+    for (const char* wallet : {"tokens", "sapphires", "rubies"})
+        rows.push_back({game.currencyName(wallet), compact(state.get(wallet, 0).asDouble()),
+                        chrome::mix(currencyColor(game.data, wallet), white, .36f)});
+    rows.push_back({"Points", compact(state.get("points", 0).asDouble()), brass});
+    const auto wallets = rows.size();
+    rows.push_back({"Blocks mined", blockCount(state.get("blocks_mined", 0).asDouble()), white});
+    rows.push_back({"Playtime", hudTime(state.get("playtime_seconds", 0).asDouble()), white});
+    const auto& pet = state["pet_data"]["active_pet"];
+    if (pet.isObject())
+        rows.push_back({"Pet", pet.get("mood", "Joyful").asString() + " " +
+                                   pet.get("pet_type", "Rabbit").asString(), white});
+    const auto& eggs = state["pet_data"]["hatchery"];
+    if (!eggs.empty()) {
+        const unsigned ready = std::count_if(eggs.begin(), eggs.end(), [](const Json& egg) {
+            return egg.get("ready", false).asBool();
+        });
+        std::string status;
+        if (ready < eggs.size())
+            status = std::to_string(eggs.size() - ready) + " hatching";
+        if (ready)
+            status += (status.empty() ? "" : " / ") + std::to_string(ready) + " ready";
+        rows.push_back({"Hatchery", status, ready ? hexColor("#86edaf") : white});
+    }
+    const auto multi = game.activeMultiplier("money");
+    if (multi.remaining > 0) {
+        auto amount = number(multi.amount, 2);
+        while (amount.back() == '0')
+            amount.pop_back();
+        if (amount.back() == '.')
+            amount.pop_back();
+        rows.push_back({"Multi  " + amount + "x", hudTime(multi.remaining), white});
+    }
+    const double banked = state.get("autominer_time", 0).asDouble();
+    if (banked > 0) {
+        const int speed = std::clamp(state.get("autominer_bps", 3).asInt(), 1, 10);
+        rows.push_back({"Autominer  " + std::to_string(speed) + " BPS", hudTime(banked), white});
+    }
+
+    const auto rank = "Rank " + state.get("rank_name", "A").asString();
+    const auto prestige = "Prestige " + number(state.get("prestige_level", 0).asDouble());
+    const auto next = nextRankText(game);
+    float width = std::max(224.f, 136 + draw.textWidth(prestige, 14));
+    for (const auto& row : rows)
+        width = std::max(width, 48 + draw.textWidth(row.label, 14) + draw.textWidth(row.value, 14));
+    constexpr float step = 22;
+    const Rect box = hudRect("scoreboard", {draw.width() - width - 15, 55, width, 86 + rows.size() * step});
+    const float opacity = ctx.settings.get("scoreboard_opacity", .75).asFloat();
+    const float left = box.x + 14, right = box.x + width - 14;
+    Color panel = chrome::mix(chrome::ink, background, .24f);
+    panel.a = opacity;
+    chrome::cut(draw, box, panel, 4);
+    const Color rule{.64f, .72f, .83f, opacity * .4f};
+    draw.rect({left, box.y + 58, width - 28, 1}, rule);
+    lettering::heading(draw, left, box.y + 10, rank, brass, 94);
+    draw.text(right - draw.textWidth(prestige, 14), box.y + 10, prestige, white, 14);
+    draw.text(left, box.y + 33, "Next rank", muted, 14);
+    loreLine(right - loreWidth(next, 14), box.y + 33, next, 14);
+
+    float y = box.y + 64;
+    for (size_t i = 0; i < rows.size(); ++i) {
+        if (i == wallets) {
+            draw.rect({left, y + 1, width - 28, 1}, rule);
+            y += 8;
+        }
+        const auto& row = rows[i];
+        draw.text(left, y, row.label, muted, 14);
+        draw.text(right - draw.textWidth(row.value, 14), y, row.value, row.ink, 14);
+        y += step;
+    }
+}
+
 void UI::Impl::hud() {
     if (!ctx.playing)
         return;
@@ -152,86 +258,8 @@ void UI::Impl::hud() {
         draw.rect({width / 2 - 5, height / 2, 11, 1}, foreground);
         draw.rect({width / 2, height / 2 - 5, 1, 11}, foreground);
     }
-    const bool scoreboard = game.state["settings"].get("show_scoreboard", true).asBool();
-    if (scoreboard || editing) {
-        struct Stat {
-            std::string label, value;
-            Color tint;
-        };
-        std::vector<Stat> stats;
-        stats.reserve(6);
-        stats.push_back({"Blocks mined", blockCount(game.state.get("blocks_mined", 0).asDouble()), foreground});
-        stats.push_back({"Playtime", clockText(game.state.get("playtime_seconds", 0).asDouble()), foreground});
-        const Json& pet = game.state["pet_data"]["active_pet"];
-        if (pet.isObject())
-            stats.push_back({"Pet", pet.get("mood", "Joyful").asString() + " " +
-                                        pet.get("pet_type", "Rabbit").asString(), itemColor(pet)});
-        const Json& eggs = game.state["pet_data"]["hatchery"];
-        if (!eggs.empty()) {
-            const unsigned ready = std::count_if(eggs.begin(), eggs.end(), [](const Json& egg) {
-                return egg.get("ready", false).asBool();
-            });
-            std::string status;
-            if (ready < eggs.size())
-                status = std::to_string(eggs.size() - ready) + " hatching";
-            if (ready)
-                status += (status.empty() ? "" : " / ") + std::to_string(ready) + " ready";
-            stats.push_back({"Hatchery", status, ready ? Color{.3f, .9f, .3f, 1} : brass});
-        }
-        const auto multiplier = game.activeMultiplier("money");
-        if (multiplier.remaining > 0) {
-            Json note;
-            note["id"] = "multiplier";
-            stats.push_back({"Multi", number(multiplier.amount, 2) + "x  " + clockText(multiplier.remaining),
-                             itemColor(note)});
-        }
-        const double bankedTime = game.state.get("autominer_time", 0).asDouble();
-        if (bankedTime > 0) {
-            Json note;
-            note["id"] = "automine_time";
-            const int speed = std::clamp(game.state.get("autominer_bps", 3).asInt(), 1, 10);
-            stats.push_back({"Autominer", std::to_string(speed) + " BPS  " + clockText(bankedTime),
-                             itemColor(note)});
-        }
-        float scoreWidth = 240;
-        for (const auto& stat : stats)
-            scoreWidth = std::max(scoreWidth, 49 + draw.textWidth(stat.label, 14) + draw.textWidth(stat.value, 14));
-        Rect score = hudRect("scoreboard", {width - scoreWidth - 15, 55, scoreWidth, 184.f + stats.size() * 21});
-        Color color = dim(background, .4f);
-        color.a = ctx.settings.get("scoreboard_opacity", .75).asFloat();
-        chrome::cut(draw, score, color, 5);
-        const float left = score.x + 12, right = score.x + score.w - 12;
-        const Color header{.28f, .29f, .39f, color.a * .52f};
-        chrome::cut(draw, {score.x, score.y, score.w, 34}, header, 5);
-        const auto rank = "Rank " + game.state.get("rank_name", "A").asString();
-        const auto prestige = "P" + number(game.state.get("prestige_level", 0).asDouble());
-        // Rank chevrons.
-        for (float top : {score.y + 9, score.y + 16})
-            for (int dx = -3; dx <= 3; ++dx)
-                draw.rect({left + 9 + dx * 3, top + std::abs(dx) * 2, 3, 4}, brass);
-        draw.text(left + 29, score.y + 7, rank, brass, 17);
-        draw.text(right - draw.textWidth(prestige, 16), score.y + 8, prestige, brass, 16);
-        const auto next = nextRankText(game);
-        draw.text(left, score.y + 39, "Next", foreground, 14);
-        loreLine(right - loreWidth(next, 14), score.y + 39, next, 14);
-        const double cash = game.state.get("money", 0).asDouble();
-        float y = score.y + 64;
-        auto row = [&](const std::string& caption, const std::string& value, Color tint) {
-            chrome::cut(draw, {left, y + 6, 6, 6}, tint, 1);
-            draw.text(left + 13, y, caption, foreground, 14);
-            draw.text(right - draw.textWidth(value, 14), y, value, tint, 14);
-            y += 21;
-        };
-        row("Money", compact(cash), {.43f, .9f, .55f, 1});
-        for (const char* wallet : {"tokens", "sapphires", "rubies"})
-            row(game.currencyName(wallet), compact(game.state.get(wallet, 0).asDouble()),
-                currencyColor(game.data, wallet));
-        row("Points", compact(game.state.get("points", 0).asDouble()), brass);
-        draw.rect({left, y, right - left, 1}, header);
-        y += 6;
-        for (const auto& stat : stats)
-            row(stat.label, stat.value, stat.tint);
-    }
+    if (editing || game.state["settings"].get("show_scoreboard", true).asBool())
+        scoreboard();
     const Rect timers = bossBars();
     tutorialHud(timers);
     const float size = 46;
@@ -253,12 +281,17 @@ void UI::Impl::hud() {
             draw.text(box.x + 18, box.y + 14, std::to_string(i + 1), dim(outline, 1.18f), 13);
     }
     const Json& held = game.state["inventory_slots"][selected];
+    const float nameY = tray.y >= (ctx.resetting ? 70 : 40) ? tray.y - 35 : tray.y + tray.h + (ctx.resetting ? 46 : 16);
+    auto aboveHotbar = [&](float textWidth) {
+        return std::clamp(tray.x + (tray.w - textWidth) / 2, 8.f, std::max(8.f, width - textWidth - 8));
+    };
+    if (ctx.resetting) {
+        const std::string refill = "Refilling mine…";
+        draw.text(aboveHotbar(draw.textWidth(refill, 17)), nameY - 30, refill, brass, 17);
+    }
     if (held.isObject()) {
         const auto name = itemTitle(game, held, foreground);
-        const float textWidth = loreWidth(name, 15);
-        const float x = std::clamp(tray.x + (tray.w - textWidth) / 2, 8.f, std::max(8.f, width - textWidth - 8));
-        const float y = tray.y >= 40 ? tray.y - 35 : tray.y + tray.h + 16;
-        loreLine(x, y, name, 15);
+        loreLine(aboveHotbar(loreWidth(name, 15)), nameY, name, 15);
     }
     if (ctx.settings.get("show_fps", false).asBool()) {
         std::string text = number(ctx.fps) + " FPS";
@@ -284,12 +317,12 @@ void UI::Impl::hud() {
     }
     chat();
     if (editing) {
-        for (const auto& box : hudBoxes) {
-            draw.border(box.second, foreground, 2);
-            draw.text(box.second.x + 5, box.second.y + 3, box.first, foreground, 13);
+        for (const auto& [name, box] : hudBoxes) {
+            const bool hover = movingHud == name || box.contains(mouseX, mouseY);
+            draw.border(box, hover ? brass : foreground, hover ? 2 : 1);
         }
-        draw.rect({0, 0, width, 44}, background);
-        label(16, 12, "Edit HUD", 17);
+        chrome::cut(draw, {10, 6, 100, 31}, background);
+        label(18, 12, "Edit HUD", 17);
         button({width - 216, 6, 100, 31}, "Reset", [this] {
             ctx.settings["hud"] = Json(::Json::objectValue);
             settingsChanged();
@@ -299,8 +332,6 @@ void UI::Impl::hud() {
             settingsChanged();
         });
     }
-    if (ctx.resetting)
-        centered(18, "Refilling mine…", 16);
 }
 
 void UI::Impl::chat() {
@@ -398,9 +429,9 @@ void UI::Impl::tooltip() {
             continue;
         // Reserve the slot frame, held item name and a gap on the larger side.
         if (box.y >= (draw.height() - box.h) / 2)
-            bottom = box.y - 56;
+            bottom = box.y - (ctx.resetting ? 86 : 56);
         else
-            top = box.y + box.h + (box.y < 46 ? 52 : 20);
+            top = box.y + box.h + (ctx.resetting ? (box.y < 76 ? 82 : 20) : (box.y < 46 ? 52 : 20));
     }
     const float visibleHeight = std::min(height, bottom - top);
     const float overflow = height - visibleHeight;

@@ -748,6 +748,14 @@ void settings(Fixture& f) {
 
     f.key(SDLK_RSHIFT);
     check(f.ui.menu() == "hud" && f.ui.capturesInput(), "right shift opens hud editor and gates gameplay");
+    f.paint("hud-editor");
+    f.drag({640, 40}, {410, 230});
+    const Value moved = f.context.settings["hud"]["bossbar"];
+    check(moved["y"].asDouble() > .2 && f.action("settings"), "boss preview can be dragged without a fight");
+    saveSettings(settingsFile, f.context.settings);
+    f.context.settings = loadSettings(settingsFile);
+    std::filesystem::remove(settingsFile);
+    check(f.context.settings["hud"]["bossbar"] == moved, "boss bar position survives a reload");
     const Value hudBefore = f.context.settings["hud"];
     f.drag({640, 400}, {690, 440});
     check(f.context.settings["hud"] == hudBefore, "crosshair cannot be moved");
@@ -755,8 +763,13 @@ void settings(Fixture& f) {
     check(f.context.settings["hud"]["hotbar"].isObject(), "hotbar can be dragged");
     f.key(SDLK_RSHIFT);
     check(f.ui.menu().empty(), "right shift closes hud editor");
+    f.context.resetting = true;
+    f.paint("refilling");
+    f.context.resetting = false;
     f.key(SDLK_F8);
     check(f.ui.menu() == "hud", "documented F8 shortcut opens hud editor");
+    f.click({1114, 22});
+    check(f.context.settings["hud"]["bossbar"].isNull(), "reset restores default boss position");
     f.key(SDLK_F8);
     check(f.ui.menu().empty(), "F8 also closes hud editor");
 
@@ -1291,6 +1304,12 @@ void bossViews(Fixture& f) {
     const auto full = top();
     check(full != idle, "active boss has a health bar above the mine");
     f.paint("boss-health");
+    f.key(SDLK_F8);
+    f.drag({640, 40}, {420, 232});
+    f.key(SDLK_F8);
+    check(top() == idle, "moving the active boss bar clears its original position");
+    f.paint("boss-moved");
+    f.context.settings["hud"].removeMember("bossbar");
     f.game.state["boss"]["health"] = 60;
     check(top() != full, "boss health bar and weakspot update during the fight");
     f.paint("boss-half-health");

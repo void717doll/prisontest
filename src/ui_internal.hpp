@@ -173,6 +173,7 @@ struct UI::Impl {
     void devtools();
     Rect hudRect(const std::string& name, Rect fallback);
     Rect bossBars();
+    void scoreboard();
     void hud();
     void chat();
     void tooltip();
