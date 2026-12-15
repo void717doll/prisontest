@@ -2,19 +2,36 @@
 """draw the original quarry tiles; no source images are read."""
 
 import argparse
-from pathlib import Path
 import random
+from pathlib import Path
 
 from PIL import Image, ImageDraw
-
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = 32
 COLUMNS = 7
 TILES = (
-    "masonry", "paving", "timber", "metal", "lamp", "trim", "grass", "leaves",
-    "rock", "dirt", "timber_end", "grass_side", "tree", "tree_end",
-    "tuft_1", "tuft_2", "tuft_3", "flower_1", "flower_2", "flower_3", "banner",
+    "masonry",
+    "paving",
+    "timber",
+    "metal",
+    "lamp",
+    "trim",
+    "grass",
+    "leaves",
+    "rock",
+    "dirt",
+    "timber_end",
+    "grass_side",
+    "tree",
+    "tree_end",
+    "tuft_1",
+    "tuft_2",
+    "tuft_3",
+    "flower_1",
+    "flower_2",
+    "flower_3",
+    "banner",
 )
 
 # stone, timber, grass, leaves, soil, blossom, lamp; theme ids are saved in worlds.
@@ -40,302 +57,149 @@ PALETTES = {
 
 
 def color(value):
-    return tuple(int(value[index:index + 2], 16) for index in (0, 2, 4)) + (255,)
+    return tuple(int(value[index : index + 2], 16) for index in (0, 2, 4)) + (255,)
 
 
 def shade(value, amount):
-    return tuple(max(0, min(255, channel + amount)) for channel in value[:3]) + (value[3],)
+    return tuple(max(0, min(255, channel + amount)) for channel in value[:3]) + (
+        value[3],
+    )
 
 
-def tile(fill):
-    image = Image.new("RGBA", (SIZE, SIZE), fill)
-    return image, ImageDraw.Draw(image)
-
-
-def masonry(base, paving=False):
-    image, draw = tile(shade(base, -23))
-    width, height = (16, 16) if paving else (16, 8)
-    for row, y in enumerate(range(0, SIZE, height)):
-        offset = 8 if row % 2 else 0
-        for x in range(-offset, SIZE, width):
-            fill = shade(base, ((x + row * 11) % 13) - 6)
-            draw.rectangle((x + 1, y + 1, x + width - 1, y + height - 1), fill=fill)
-            draw.line((x + 2, y + 1, x + width - 2, y + 1), fill=shade(fill, 10))
-            draw.line((x + 1, y + 2, x + 1, y + height - 3), fill=shade(fill, 5))
-            draw.line((x + 3, y + height - 2, x + width - 2, y + height - 2), fill=shade(fill, -8))
-            if (row + x) % 3 == 0:
-                draw.line((x + 6, y + 4, x + 9, y + 4), fill=shade(fill, -6))
+def substrate(base, seed, grain=1):
+    """Wrap each stroke around the tile to break up repeating edges."""
+    image = Image.new("RGBA", (32, 32), base)
+    rnd = random.Random(seed)
+    for _ in range(88):
+        x, y = rnd.randrange(32), rnd.randrange(32)
+        value = shade(base, rnd.choice([-18, -10, -6, 7, 12]))
+        for _ in range(rnd.randint(3, 6) * grain):
+            image.putpixel((x, y), value)
+            y = (y + rnd.choice([0, 1, 1])) % 32
+            x = (x + rnd.choice([-1, 0, 0, 1])) % 32
     return image
 
 
-def timber(base, rings=False, bark=False, theme="classic"):
-    image, draw = tile(base)
-    if rings:
-        for radius in (14, 10, 6, 2):
-            draw.rounded_rectangle((15 - radius, 15 - radius, 16 + radius, 16 + radius),
-                                   radius=max(1, radius // 2), outline=shade(base, -15), width=1)
-        draw.line((22, 22, 28, 28), fill=shade(base, -25))
-        return image
-    if theme == "birch" and bark:
-        for y, x, width in ((3, 2, 6), (9, 17, 9), (16, 3, 10), (24, 19, 7), (29, 5, 4)):
-            draw.rectangle((x, y, x + width, y + 1), fill=shade(base, -65))
-            draw.line((x + 2, y + 2, x + width - 1, y + 2), fill=shade(base, -30))
-        return image
-    for x in range(0, SIZE, 8):
-        draw.line((x, 0, x, 31), fill=shade(base, -23))
-        draw.line((x + 1, 0, x + 1, 31), fill=shade(base, 9))
-        draw.line((x + 5, 0, x + 5, 10, x + 4, 14, x + 4, 25, x + 5, 31),
-                  fill=shade(base, -10))
-        if theme == "bamboo":
-            draw.line((x + 1, 9, x + 7, 9), fill=shade(base, -20))
-            draw.line((x + 1, 10, x + 7, 10), fill=shade(base, 15))
-            draw.line((x + 1, 26, x + 7, 26), fill=shade(base, -20))
-        elif not bark:
-            y = 10 if x % 16 else 25
-            draw.line((x, y, x + 7, y), fill=shade(base, -20))
-    if theme != "bamboo":
-        draw.ellipse((10, 13, 14, 20), outline=shade(base, -21))
-        draw.line((12, 15, 12, 18), fill=shade(base, -16))
+def panel(base, width, height, stagger=0):
+    image = substrate(base, width * height)
+    pen = ImageDraw.Draw(image)
+    for y in range(0, 32, height):
+        offset = stagger * ((y // height) % 2)
+        for x in range(-offset, 32, width):
+            pen.rectangle(
+                (x, y, x + width - 1, y + height - 1), outline=shade(base, -31)
+            )
+            pen.line(
+                (x + 1, y + height - 3, x + 1, y + 1, x + width - 3, y + 1),
+                fill=shade(base, 24),
+            )
+            pen.line(
+                (x + 3, y + height - 2, x + width - 2, y + height - 2),
+                fill=shade(base, -13),
+            )
+            pen.point((x + 1, y + 1), fill=shade(base, 45))
     return image
 
 
-def rock(base, seed, soil=False):
-    image, draw = tile(base)
-    rng = random.Random(seed)
-    for _ in range(16 if soil else 10):
-        x, y = rng.randrange(32), rng.randrange(32)
-        w, h = rng.randrange(3, 9), rng.randrange(2, 5)
-        points = [(x, y + 1), (x + 2, y), (x + w - 1, y), (x + w, y + h - 1),
-                  (x + w - 2, y + h), (x + 1, y + h)]
-        fill = shade(base, rng.choice((-8, -4, 4, 7)))
-        for dx in (-32, 0):
-            for dy in (-32, 0):
-                draw.polygon([(px + dx, py + dy) for px, py in points],
-                             fill=fill)
+def lamp(metal, glow):
+    image = panel(metal, 32, 32)
+    draw = ImageDraw.Draw(image)
+    for edge, value in [(4, -40), (6, 26), (7, -30)]:
+        draw.rectangle((edge, edge, 31 - edge, 31 - edge), fill=shade(metal, value))
+    for y in (9, 14, 19):
+        draw.rectangle((9, y, 22, y + 3), fill=shade(glow, -27))
+        draw.rectangle((10, y + 1, 21, y + 2), fill=shade(glow, 37))
+    for x in (3, 27):
+        for y in (3, 27):
+            draw.rectangle((x, y, x + 1, y + 1), fill=shade(metal, 54))
     return image
 
 
-def grass(base, seed):
-    image = rock(base, seed, True)
+def canopy(base, seed):
+    image = substrate(shade(base, -23), seed)
     draw = ImageDraw.Draw(image)
     rng = random.Random(seed)
-    for _ in range(25):
-        x, y = rng.randrange(32), rng.randrange(32)
-        draw.line((x, y, x + 1, y - 2), fill=shade(base, rng.choice((-11, 9))))
+    for row in range(-1, 7):
+        for col in range(-1, 6):
+            x, y = col * 7 + rng.randint(-2, 2), row * 5 + rng.randint(-1, 1)
+            leaf = shade(base, rng.randint(-17, 10))
+            draw.polygon(
+                [(x - 4, y), (x + 2, y - 3), (x + 5, y), (x, y + 4)], fill=leaf
+            )
+            draw.line((x - 3, y, x + 2, y - 3, x + 4, y - 1), fill=shade(leaf, 24))
+            draw.line((x, y + 3, x + 3, y + 1), fill=shade(leaf, -16))
     return image
 
 
-def leaves(base, theme):
-    image, draw = tile((0, 0, 0, 0))
-    for row, y in enumerate(range(-5, 36, 8)):
-        for x in range(-5 + (row % 2) * 4, 36, 8):
-            fill = shade(base, ((x % 32 + (y % 32) * 3) % 23) - 13)
-            if theme in ("crystal", "emerald"):
-                draw.polygon([(x, y + 5), (x + 4, y), (x + 9, y + 4), (x + 5, y + 10)],
-                             fill=shade(fill, -10))
-                draw.polygon([(x + 1, y + 5), (x + 4, y + 1), (x + 5, y + 8)], fill=shade(fill, 13))
-                if theme == "emerald":
-                    draw.line((x + 6, y + 2, x + 6, y + 7), fill=shade(fill, 22))
-            elif theme == "sakura":
-                for px, py in ((2, 3), (5, 1), (7, 5), (4, 7)):
-                    draw.ellipse((x + px - 2, y + py - 2, x + px + 2, y + py + 2), fill=fill)
-                draw.point((x + 4, y + 4), fill=shade(fill, 28))
-            elif theme == "mushroom":
-                draw.ellipse((x, y, x + 9, y + 8), fill=shade(fill, -12))
-                draw.ellipse((x + 1, y, x + 7, y + 6), fill=shade(fill, 5))
-                draw.rectangle((x + 3, y + 2, x + 4, y + 3), fill=shade(fill, 36))
-            elif theme == "coral":
-                draw.arc((x, y, x + 9, y + 9), 180, 360, fill=fill, width=3)
-                draw.line((x + 5, y + 9, x + 5, y + 2), fill=shade(fill, 15), width=2)
-            elif theme in ("classic", "redwood", "frost"):
-                draw.line((x + 4, y, x + 4, y + 9), fill=shade(fill, -15), width=2)
-                for off in (2, 5, 8):
-                    draw.line((x, y + off - 2, x + 4, y + off, x + 8, y + off - 2),
-                              fill=shade(fill, 12 if theme == "frost" else 3), width=2)
-                if theme == "redwood":
-                    draw.line((x + 3, y + 2, x + 6, y + 2), fill=shade(fill, 15))
-            elif theme in ("bamboo", "willow"):
-                draw.line((x + 4, y, x + 5, y + 10), fill=shade(fill, -10))
-                for off in (0, 4):
-                    draw.polygon([(x + 4, y + off + 3), (x, y + off), (x + 2, y + off + 5)], fill=fill)
-                    draw.polygon([(x + 5, y + off + 4), (x + 9, y + off + 1),
-                                  (x + 7, y + off + 7)], fill=shade(fill, 12))
-                if theme == "willow":
-                    draw.line((x + 7, y + 5, x + 7, y + 10), fill=shade(fill, 5))
-            elif theme == "jungle":
-                draw.polygon([(x + 4, y), (x + 8, y + 2), (x + 9, y + 7), (x + 5, y + 10),
-                              (x + 1, y + 7), (x, y + 2)], fill=fill)
-                draw.line((x + 4, y + 1, x + 5, y + 9), fill=shade(fill, 18))
-                for off in (3, 6):
-                    draw.line((x + 2, y + off - 1, x + 5, y + off, x + 8, y + off - 1),
-                              fill=shade(fill, 7))
-            elif theme in ("golden", "baobab", "desert"):
-                draw.polygon([(x + 4, y), (x + 6, y + 4), (x + 9, y + 2), (x + 7, y + 6),
-                              (x + 9, y + 8), (x + 5, y + 8), (x + 1, y + 9), (x + 2, y + 6),
-                              (x, y + 3), (x + 3, y + 4)], fill=fill)
-                draw.line((x + 4, y + 3, x + 5, y + 9), fill=shade(fill, 16))
-                if theme == "desert":
-                    draw.line((x + 1, y + 5, x + 7, y + 7), fill=shade(fill, -15))
-            elif theme == "cursed":
-                draw.line((x, y + 6, x + 4, y + 2, x + 8, y + 5, x + 4, y + 9),
-                          fill=shade(fill, -10), width=2)
-                draw.ellipse((x + 3, y + 3, x + 6, y + 6), fill=shade(fill, 24))
-            elif theme == "volcanic":
-                draw.polygon([(x, y + 2), (x + 5, y), (x + 8, y + 4), (x + 7, y + 8),
-                              (x + 2, y + 9)], fill=shade(fill, -14))
-                draw.line((x + 2, y + 1, x + 5, y + 5, x + 2, y + 8), fill=shade(fill, 26))
-            else:
-                draw.polygon([(x, y + 4), (x + 3, y), (x + 7, y + 1), (x + 9, y + 5),
-                              (x + 6, y + 9), (x + 1, y + 8)], fill=shade(fill, -10))
-                draw.line((x + 2, y + 2, x + 6, y + 6), fill=shade(fill, 12))
-                draw.line((x + 4, y + 3, x + 6, y + 3), fill=shade(fill, 5))
-    return image
-
-
-def plant(base, blossom, theme, variant, flowering):
-    image, draw = tile((0, 0, 0, 0))
-    stem = shade(base, -22)
-    if theme == "coral":
-        for x, y in ((9, 14 + variant), (19, 7 + variant * 2), (25, 20)):
-            fill = blossom if flowering else base
-            draw.line((x, 30, x, y), fill=fill, width=3)
-            draw.line((x, y + 9, x - 5, y + 5, x - 5, y + 1), fill=fill, width=3)
-            draw.line((x, y + 13, x + 5, y + 9, x + 5, y + 4), fill=shade(fill, -9), width=3)
-            draw.point((x, y), fill=shade(fill, 30))
-        return image
-    if flowering and theme in ("willow", "bamboo"):
-        x, y = 16, 15 + variant
-        draw.line((x, y + 3, x - 2, 30), fill=stem, width=2)
-        draw.polygon([(4, 26), (12, 24), (16, 28), (24, 26), (29, 30), (5, 30)], fill=base)
-        for points in ([(x - 9, y), (x - 5, y + 7), (x + 2, y + 6)],
-                       [(x + 9, y), (x + 5, y + 7), (x - 2, y + 6)],
-                       [(x, y - 7), (x - 4, y + 3), (x, y + 7), (x + 4, y + 3)]):
-            draw.polygon(points, fill=blossom)
-        draw.rectangle((x - 1, y + 3, x + 1, y + 5), fill=shade(blossom, 25))
-        return image
-    if flowering and theme in ("redwood", "volcanic", "baobab"):
-        for x, y in ((9, 18 + variant), (16, 9 + variant), (23, 15 + variant)):
-            draw.line((16, 30, x, y), fill=stem, width=2)
-            for off in (7, 12):
-                draw.polygon([(x, y + off), (x - 4, y + off - 3), (x - 2, y + off + 1)], fill=base)
-            draw.polygon([(x, y - 5), (x - 3, y), (x, y + 3), (x + 3, y)], fill=blossom)
-            draw.line((x, y - 2, x + 1, y + 1), fill=shade(blossom, 25))
-        return image
-    if flowering and theme in ("mushroom", "cursed"):
-        for x, y, radius in ((11, 16 - variant, 8), (23, 23, 5)):
-            draw.rectangle((x - 1, y, x + 1, 30), fill=shade(blossom, -8))
-            draw.polygon([(x - radius, y), (x - radius + 2, y - 5), (x - 2, y - 8),
-                          (x + 3, y - 8), (x + radius, y - 2), (x + radius, y + 1)], fill=blossom)
-            draw.line((x - radius + 1, y + 1, x + radius - 1, y + 1), fill=shade(blossom, -31))
-            draw.rectangle((x - 3, y - 5, x - 1, y - 4), fill=shade(blossom, 35))
-            draw.point((x + 3, y - 3), fill=shade(blossom, 35))
-        return image
-    if theme in ("crystal", "emerald") and flowering:
-        for x, y, radius in ((10, 13 + variant, 4), (18, 5 + variant * 2, 5), (25, 19, 3)):
-            draw.polygon([(x - radius, 30), (x - radius, y + 4), (x, y),
-                          (x + radius, y + 4), (x + radius - 1, 30)], fill=shade(blossom, -25))
-            draw.polygon([(x - radius + 1, 29), (x - radius + 1, y + 4), (x, y + 1),
-                          (x, 29)], fill=blossom)
-            draw.line((x, y + 1, x, 26), fill=shade(blossom, 35))
-        return image
-    if theme == "desert":
-        draw.rounded_rectangle((13, 7 + variant, 18, 31), radius=2, fill=base)
-        draw.line((14, 11 + variant, 14, 29), fill=shade(base, 14))
-        draw.line((10, 15, 10, 22, 15, 22), fill=base, width=3)
-        draw.line((22, 11, 22, 18, 18, 18), fill=shade(base, -10), width=3)
-        if flowering:
-            draw.rectangle((14, 5 + variant, 17, 8 + variant), fill=blossom)
-            draw.point((15, 6 + variant), fill=shade(blossom, 35))
-        return image
-    if flowering:
-        flowers = ((12, 11 + variant * 2, 4), (23, 19 - variant, 3))
-        for x, y, radius in flowers:
-            draw.line((x - 1, 30, x, y + 2), fill=stem, width=2)
-            draw.polygon([(x, y + 12), (x - 7, y + 8), (x - 5, y + 13)], fill=base)
-            draw.polygon([(x, y + 16), (x + 7, y + 10), (x + 6, y + 15)], fill=shade(base, 12))
-            for ox, oy in ((-radius, 0), (radius, 0), (0, -radius), (0, radius)):
-                draw.ellipse((x + ox - 2, y + oy - 2, x + ox + 2, y + oy + 2), fill=blossom)
-            draw.rectangle((x - 1, y - 1, x + 1, y + 1), fill=(237, 204, 118, 255))
-        return image
-    for x, tip_x, y in ((6, 3, 19), (11, 7, 10 + variant * 2), (16, 15, 7),
-                         (19, 24, 15 - variant), (25, 29, 22)):
-        draw.polygon([(x - 1, 31), (tip_x, y), (x + 2, 26), (x + 2, 31)], fill=base)
-        draw.line((x, 30, tip_x, y + 1), fill=shade(base, 17))
-        if theme in ("willow", "jungle", "bamboo"):
-            draw.polygon([(x, 24), (x - 5, 20), (x - 2, 25)], fill=shade(base, -8))
-            draw.polygon([(x, 19), (x + 5, 16), (x + 2, 21)], fill=shade(base, 8))
-    return image
-
-
-def lamp(base, glow, theme):
-    image, draw = tile(shade(base, -25))
-    draw.rectangle((2, 2, 29, 29), fill=shade(base, 7))
-    draw.rectangle((4, 4, 27, 27), fill=shade(glow, -30))
-    draw.rectangle((6, 6, 25, 25), fill=glow)
-    draw.line((7, 7, 24, 7), fill=shade(glow, 20))
-    for x in (11, 20):
-        draw.rectangle((x, 4, x + 1, 27), fill=shade(base, -15))
-    draw.rectangle((4, 15, 27, 16), fill=shade(base, -15))
-    for x, y in ((2, 2), (28, 2), (2, 28), (28, 28)):
-        draw.point((x, y), fill=shade(base, 30))
-    if theme in ("crystal", "emerald", "frost"):
-        draw.polygon([(16, 8), (21, 16), (16, 23), (11, 16)], fill=shade(glow, 22))
-    return image
-
-
-def banner(base, accent, theme):
-    image, draw = tile(shade(base, -15))
-    draw.rectangle((2, 2, 29, 29), outline=accent, width=1)
-    draw.rectangle((4, 4, 27, 27), outline=shade(base, 12), width=1)
-    if theme in ("mushroom", "coral"):
-        draw.ellipse((8, 7, 23, 20), fill=accent)
-        draw.rectangle((8, 17, 23, 22), fill=shade(base, -15))
-        draw.rectangle((14, 16, 17, 24), fill=accent)
-        draw.rectangle((12, 10, 14, 12), fill=shade(accent, 22))
-    elif theme in ("bamboo", "willow", "jungle", "redwood", "baobab", "birch"):
-        draw.line((16, 24, 16, 9), fill=accent, width=2)
-        for y in (12, 17, 22):
-            draw.line((9, y - 4, 16, y, 23, y - 4), fill=accent, width=2)
-    else:
-        draw.polygon([(16, 7), (24, 15), (16, 25), (7, 16)], outline=accent, width=2)
-        draw.polygon([(16, 11), (20, 15), (16, 20), (12, 16)], fill=shade(accent, -5))
+def sprig(base, bloom, variant, theme):
+    image = Image.new("RGBA", (32, 32))
+    draw = ImageDraw.Draw(image)
+    rng = random.Random(theme + str(variant))
+    for i, dx in enumerate([-12, 11, -6, 6, 0]):
+        x = 15 + dx
+        y = rng.randrange(14, 23) - variant * 2
+        tip = shade(base, 11 * i - 17)
+        draw.polygon([(14, 31), (x, y), (x + 2, y + 7), (18, 31)], fill=shade(tip, -18))
+        draw.line((x, y, 15, 30), fill=tip, width=2)
+    if bloom:
+        for x, y in [(15, 7), (8, 13), (22, 11)][: variant + 1]:
+            draw.line((x, y, 16, 30), fill=shade(base, 12), width=2)
+            for dx, dy in [(-3, 0), (0, 3), (3, 0), (0, -3)]:
+                draw.rectangle(
+                    (x + dx - 1, y + dy - 1, x + dx + 1, y + dy + 1),
+                    fill=shade(bloom, -dy * 6),
+                )
+            draw.rectangle((x - 1, y - 1, x + 1, y + 1), fill=shade(bloom, 59))
     return image
 
 
 def make_sheet(theme):
-    stone, wood, turf, leaf, soil, blossom, glow = [color(value) for value in PALETTES[theme]]
-    metal = (62, 67, 72, 255)
-    grass_top = grass(turf, 507)
-    grass_side = rock(soil, 180, True)
-    grass_overlay = Image.new("RGBA", (32, 32))
-    overlay_draw = ImageDraw.Draw(grass_overlay)
+    stone, wood, grass, leaf, soil, bloom, glow = map(color, PALETTES[theme])
+    metal = shade(stone, -21)
+    turf = substrate(grass, 91)
+    earth = substrate(soil, 88, 2)
+    bank = earth.copy()
     for x in range(32):
-        depth = (5, 6, 7, 7, 6, 5, 5, 6)[x % 8]
-        for y in range(depth):
-            grass_overlay.putpixel((x, y), grass_top.getpixel((x, y)))
-        overlay_draw.point((x, depth), fill=shade(turf, -18))
-    grass_side.alpha_composite(grass_overlay)
-    plates, draw = tile(metal)
-    draw.rectangle((0, 0, 31, 31), outline=shade(metal, -17))
-    draw.line((1, 30, 1, 1, 30, 1), fill=shade(metal, 10))
-    for x, y in ((3, 3), (28, 3), (3, 28), (28, 28)):
-        draw.rectangle((x, y, x + 1, y + 1), fill=shade(metal, 20))
-    boards_as_path = theme in ("sakura", "bamboo", "willow", "golden", "redwood", "baobab")
-    path = timber(wood, theme=theme) if boards_as_path else masonry(stone, paving=True)
+        depth = 5 + (x * 3 // 7 % 4)
+        bank.paste(turf.crop((x, 0, x + 1, depth)), (x, 0))
+    end = substrate(wood, 63)
+    for r in (2, 5, 9, 14):
+        ImageDraw.Draw(end).rectangle(
+            (15 - r, 16 - r, 15 + r, 16 + r), outline=shade(wood, -24)
+        )
+    boards = panel(wood, 8, 32)
+    path = (
+        panel(stone, 16, 16)
+        if theme in ("classic", "frost", "crystal", "desert")
+        else boards.transpose(Image.Transpose.ROTATE_90)
+    )
+    flag = Image.new("RGBA", (32, 32))
+    draw = ImageDraw.Draw(flag)
+    draw.polygon([(4, 2), (27, 2), (27, 24), (16, 31), (4, 24)], fill=metal)
+    draw.line((6, 3, 6, 23, 16, 29, 25, 23, 25, 3), fill=bloom, width=2)
+    for y in (8, 14):
+        draw.line((10, y + 5, 16, y, 22, y + 5), fill=glow, width=2)
+    draw.rectangle((1, 0, 30, 2), fill=wood)
     tiles = [
-        masonry(stone), path, timber(wood, theme=theme), plates, lamp(metal, glow, theme),
-        rock(shade(stone, -17), 921), grass_top, leaves(leaf, theme), rock(stone, 301),
-        rock(soil, 180, True), timber(wood, rings=True), grass_side,
-        timber(wood, bark=True, theme=theme), timber(wood, rings=True),
+        panel(stone, 16, 8, 8),
+        path,
+        boards,
+        panel(metal, 32, 32),
+        lamp(metal, glow),
+        panel(shade(stone, -15), 32, 8),
+        turf,
+        canopy(leaf, theme),
+        substrate(stone, 41),
+        earth,
+        end,
+        bank,
+        substrate(wood, 32, 4),
+        end,
     ]
-    for variant in range(3):
-        tiles.append(plant(turf, blossom, theme, variant, False))
-    for variant in range(3):
-        flower_color = shade(blossom, (0, 20, -16)[variant])
-        if theme == "classic":
-            flower_color = (color("d5918b"), color("dec174"), color("a694c0"))[variant]
-        tiles.append(plant(turf, flower_color, theme, variant, True))
-    tiles.append(banner(stone, glow, theme))
+    for flower in (None, bloom):
+        tiles.extend(sprig(grass, flower, n, theme) for n in range(3))
+    tiles.append(flag)
+    assert len(tiles) == len(TILES)
     sheet = Image.new("RGBA", (COLUMNS * SIZE, 3 * SIZE))
     for index, image in enumerate(tiles):
         sheet.paste(image, ((index % COLUMNS) * SIZE, (index // COLUMNS) * SIZE))
@@ -344,8 +208,14 @@ def make_sheet(theme):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="check bundled sheets against the drawing source")
-    parser.add_argument("--preview", type=Path, help="write a contact sheet for visual review")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="check bundled sheets against the drawing source",
+    )
+    parser.add_argument(
+        "--preview", type=Path, help="write a contact sheet for visual review"
+    )
     options = parser.parse_args()
     destination = ROOT / "textures/environment"
     if not options.check:
@@ -357,7 +227,11 @@ def main():
         path = destination / (theme + ".png")
         if options.check:
             with Image.open(path) as stored:
-                if stored.mode != "RGBA" or stored.size != sheet.size or stored.tobytes() != sheet.tobytes():
+                if (
+                    stored.mode != "RGBA"
+                    or stored.size != sheet.size
+                    or stored.tobytes() != sheet.tobytes()
+                ):
                     raise SystemExit("outdated environment sheet: " + str(path))
         else:
             sheet.save(path, optimize=True)
@@ -366,7 +240,10 @@ def main():
             preview.paste(sheet, (0, index * 112 + 14), sheet)
     if options.preview:
         preview.save(options.preview)
-    print("environment art: 17 original sheets, 21 tiles each" + (" checked" if options.check else " written"))
+    print(
+        "environment art: 17 original sheets, 21 tiles each"
+        + (" checked" if options.check else " written")
+    )
 
 
 if __name__ == "__main__":

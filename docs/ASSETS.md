@@ -8,20 +8,20 @@ or cache them.
 | --- | --- |
 | `ui/` | app icon, title and menu artwork |
 | `textures/` | blocks, quarry surroundings, items and mining effects |
-| `sounds/` | mining, movement and item sounds |
+| `sounds/` | pick strikes and stone breaks |
 | `fonts/` | interface fonts |
 | `data/` | gameplay tables and help pages |
 
 builds copy these files beside the executable, or into `Contents/Resources` in
 the macos app. installed linux and windows packages use `share/prisoncpp` beside
 `bin`. paths are resolved from the executable, so launching from another
-working directory works too. subdirectories such as `sounds/prison/` are kept.
+working directory works too. subdirectories such as `textures/environment/` are kept.
 
 to add an asset, add its relative filename to `resources.txt` and rebuild.
 building or packaging fails if a listed file is missing. only listed runtime
 files are copied, along with the resource list, credits and packaged licenses.
 
-the mine's stone, ore and bedrock use the previous reference textures. quarry
+the mine and gear use 16×16 grayscale textures from `tools/draw_gear.py` (Pillow). quarry
 styles change the decor; the mine's bedrock walls and floor stay the same.
 
 the mining crack texture is drawn from `tools/generate_block_art.py` using only
@@ -38,6 +38,7 @@ choices remain stable in world saves.
 regenerate the textures, or check that the checked-in files match their source:
 
 ```sh
+python3 tools/draw_gear.py
 python3 tools/generate_block_art.py
 python3 tools/generate_environment_art.py
 python3 tools/generate_block_art.py --check

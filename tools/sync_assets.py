@@ -4,14 +4,17 @@
 import argparse
 import json
 import os
-from pathlib import Path, PureWindowsPath
 import tempfile
-
+from pathlib import Path, PureWindowsPath
 
 MANIFEST = ".sync-manifest.json"
 SUPPORT_FILES = {
-    "ASSET_CREDITS.md", "resources.txt", "fonts/LICENSE-DejaVu.txt",
-    "sounds/README.md", "sounds/prison/README.md", "data/README.md", "VERSION",
+    "ASSET_CREDITS.md",
+    "resources.txt",
+    "fonts/LICENSE-DejaVu.txt",
+    "sounds/README.md",
+    "data/README.md",
+    "VERSION",
 }
 
 
@@ -19,8 +22,14 @@ def safe_path(root, relative):
     if not isinstance(relative, str) or not relative:
         raise ValueError("asset paths must be nonempty strings")
     path = Path(relative)
-    if (path.is_absolute() or PureWindowsPath(relative).drive or "\\" in relative
-            or ".." in path.parts or path == Path(".") or path.as_posix() != relative):
+    if (
+        path.is_absolute()
+        or PureWindowsPath(relative).drive
+        or "\\" in relative
+        or ".." in path.parts
+        or path == Path(".")
+        or path.as_posix() != relative
+    ):
         raise ValueError(f"invalid asset path: {relative}")
     target = root / path
     if target.resolve() != target:
@@ -30,7 +39,9 @@ def safe_path(root, relative):
     return target
 
 
-def plan_export(client: Path, destination: Path) -> tuple[dict[Path, bytes], list[Path]]:
+def plan_export(
+    client: Path, destination: Path
+) -> tuple[dict[Path, bytes], list[Path]]:
     """read and validate every source before returning absolute writes and removals."""
     client = client.resolve()
     destination = Path(os.path.abspath(destination))
@@ -48,7 +59,9 @@ def plan_export(client: Path, destination: Path) -> tuple[dict[Path, bytes], lis
     previous = set()
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), list):
+        if not isinstance(manifest, dict) or not isinstance(
+            manifest.get("files"), list
+        ):
             raise ValueError("invalid asset sync manifest")
         for relative in manifest["files"]:
             safe_path(destination, relative)
@@ -112,11 +125,17 @@ def apply_export(outputs: dict[Path, bytes], removed: list[Path], check=False) -
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--client", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument(
+        "--client", type=Path, default=Path(__file__).resolve().parents[1]
+    )
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    destination = args.assets if args.assets is not None else args.client.resolve().parent / "assets"
+    destination = (
+        args.assets
+        if args.assets is not None
+        else args.client.resolve().parent / "assets"
+    )
     try:
         outputs, removed = plan_export(args.client, destination)
         changed = apply_export(outputs, removed, check=args.check)

@@ -252,7 +252,8 @@ void UI::Impl::hud() {
         const bool pouch = held.get("id", "") == "pouch";
         Rect counter = hudRect("inventory", {width - 110, height - 104, 98, pouch ? 68.f : 32.f});
         draw.image({counter.x, counter.y, 28, 28},
-                   occupied >= capacity ? "textures/inventory_pack_full.png" : "textures/inventory_pack.png");
+                   occupied >= capacity ? "textures/inventory_pack_full.png" : "textures/inventory_pack.png",
+                   occupied >= capacity ? Color{1, .38f, .32f, 1} : Color{1, 1, 1, 1});
         label(counter.x + 34, counter.y + 6, std::to_string(occupied) + "/" + std::to_string(capacity), 14);
         if (pouch) {
             occupied = 0;

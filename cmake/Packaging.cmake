@@ -91,7 +91,6 @@ foreach(relative IN LISTS PRISON_RESOURCE_FILES)
 endforeach()
 install(FILES fonts/LICENSE-DejaVu.txt DESTINATION "${PRISON_DATA_DESTINATION}/fonts")
 install(FILES sounds/README.md DESTINATION "${PRISON_DATA_DESTINATION}/sounds")
-install(FILES sounds/prison/README.md DESTINATION "${PRISON_DATA_DESTINATION}/sounds/prison")
 install(FILES data/README.md DESTINATION "${PRISON_DATA_DESTINATION}/data")
 install(FILES packaging/licenses/jsoncpp-LICENSE DESTINATION "${PRISON_DATA_DESTINATION}/licenses")
 install(FILES "${PRISON_RESOURCE_ROOT}/ASSET_CREDITS.md" "${PRISON_RESOURCE_ROOT}/resources.txt"

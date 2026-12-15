@@ -114,15 +114,13 @@ std::vector<unsigned> codepoints(const std::string& s) {
 Color tier(int n) {
     return tierColor(n);
 }
-void tint(Image& i, Color c, float amount, bool neutralOnly = false) {
+void tint(Image& i, Color c, float amount, bool preserveShadows = false) {
     for (size_t p = 0; p < i.pixels.size(); p += 4) {
-        float mx = std::max({i.pixels[p], i.pixels[p + 1], i.pixels[p + 2]}),
-              mn = std::min({i.pixels[p], i.pixels[p + 1], i.pixels[p + 2]});
-        if (neutralOnly && mx > 0 && (mx - mn) / mx >= .18f)
-            continue;
+        // The item maps store gray values. Let the bevels take more dye than the recesses.
+        const float mix = preserveShadows ? amount * std::min(1.f, i.pixels[p] / 160.f) : amount;
         for (int k = 0; k < 3; ++k) {
             float v = k == 0 ? c.r : k == 1 ? c.g : c.b;
-            i.pixels[p + k] = static_cast<unsigned char>(i.pixels[p + k] * (1 - amount) + v * 255 * amount);
+            i.pixels[p + k] = static_cast<unsigned char>(i.pixels[p + k] * (1 - mix) + v * 255 * mix);
         }
     }
 }
@@ -311,13 +309,12 @@ struct Renderer::Impl {
         int n = item.get("tier", 1).isNumeric() ? item.get("tier", 1).asInt() : 1;
         Color c = {1, 1, 1, 1};
         float amount = 0;
-        bool neutral = false, enchanted = false;
+        bool enchanted = false;
         std::string path = "prisontest_paper.png";
         if (id == "pickaxe") {
             path = "prisontest_pickaxe.png";
             c = tier(prestige + 1);
             amount = 125.f / 255;
-            neutral = true;
             enchanted = item.get("enchanted", false).asBool();
         } else if (id == "crystal" || id == "crystal_dust" || id == "pick_part") {
             path = "prisontest_" + id + ".png";
@@ -348,22 +345,28 @@ struct Renderer::Impl {
             amount = 90.f / 255;
         } else if (id == "robot_fuel")
             path = "prisontest_robot_fuel.png";
-        else if (id == "pet_food")
+        else if (id == "pet_food") {
             path = "prisontest_pets_food.png";
-        else if (id == "minebomb")
+            c = hexColor("#cd792d");
+            amount = .45f;
+        } else if (id == "minebomb")
             path = "minebomb.png";
         else if (id == "liquid_xp") {
             path = "liquidxp.png";
-            c = hexColor("#5796a1");
+            c = hexColor("#80ec40");
             amount = 90.f / 255;
         } else if (id == "pouch") {
             path = "prisontest_pouches_bag.png";
             c = tier(item.get("tier", "small").asString() == "small" ? 1 : item["tier"] == "medium" ? 2 : 3);
             amount = 90.f / 255;
-        } else if (id == "rename_token")
+        } else if (id == "rename_token") {
             path = "prisontest_rename_token.png";
-        else if (id == "enchant_book") {
+            c = hexColor("#e4aa67");
+            amount = .42f;
+        } else if (id == "enchant_book") {
             path = "prisontest_enchant_book.png";
+            c = hexColor("#9948da");
+            amount = .52f;
             enchanted = true;
         } else if (id == "multiplier" || id == "automine_time") {
             c = hexColor(id == "multiplier" ? "#4bbcff" : "#ff5a5a");
@@ -377,7 +380,7 @@ struct Renderer::Impl {
         if (found != textures.end())
             return found->second;
         Image im = texture("textures/" + path).image;
-        tint(im, c, amount, neutral);
+        tint(im, c, amount, true);
         if (enchanted)
             tint(im, glint, 32.f / 255);
         GLuint tex = upload(im);
@@ -621,7 +624,7 @@ struct Renderer::Impl {
     void heldItem(const Texture& texture) {
         if (heldTexture != texture.id) {
             const auto& im = texture.image;
-            constexpr float depth = .0625f;
+            constexpr float depth = .05f;
             std::vector<Vertex> vertices;
             vertices.reserve(1024);
             auto append = [&](const std::array<Vertex, 4>& corners) {

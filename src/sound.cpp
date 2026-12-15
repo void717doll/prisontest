@@ -23,8 +23,8 @@ SoundManager::SoundManager(const std::filesystem::path& root) {
         SDL_AudioSpec src;
         Uint8* bytes = nullptr;
         Uint32 size = 0;
-        const char* family = i < 3 ? "default_dig_cracky" : "default_hard_footstep";
-        auto path = root / "sounds/prison" / (std::string(family) + "." + std::to_string(i % 3 + 1) + ".wav");
+        const char* family = i < 3 ? "pick_" : "shale_";
+        auto path = root / "sounds" / (std::string(family) + std::to_string(i % 3 + 1) + ".wav");
         if (!SDL_LoadWAV(path.u8string().c_str(), &src, &bytes, &size)) {
             std::cerr << "Sound unavailable: " << path << ": " << SDL_GetError() << '\n';
             continue;
