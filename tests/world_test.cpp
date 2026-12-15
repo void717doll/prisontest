@@ -38,6 +38,38 @@ void checkMetalBands(const Mine& mine) {
     check(found, "yard needs a thin metal band for texture coverage");
 }
 
+void checkMeadow(const Mine& mine) {
+    const auto& mesh = mine.shellMesh().vertices;
+    auto tile = [](const Vertex& v) {
+        return int(v.v * TerrainAtlasRows) * TerrainAtlasColumns + int(v.u * TerrainAtlasColumns);
+    };
+    std::vector<const Vertex*> grass;
+    bool slope = false, flowers = false;
+    for (size_t i = 0; i + 5 < mesh.size(); i += 6) {
+        const auto* face = &mesh[i];
+        if (tile(*face) == TerrainGrassTile) {
+            grass.push_back(face);
+            slope |= std::abs(face[0].y - face[2].y) > .1f;
+        }
+        if (tile(*face) < TerrainFlowerTile || tile(*face) >= TerrainFlowerTile + TerrainFlowerVariants)
+            continue;
+        flowers = true;
+        const float x = (face[0].x + face[1].x) / 2, z = (face[0].z + face[1].z) / 2;
+        const bool rooted = std::any_of(grass.begin(), grass.end(), [&](const Vertex* g) {
+            const float u = (x - g[0].x) / (g[2].x - g[0].x);
+            const float v = (z - g[0].z) / (g[2].z - g[0].z);
+            if (u < 0 || u > 1 || v < 0 || v > 1)
+                return false;
+            const float y = g[0].y * (1 - std::max(u, v)) + g[2].y * std::min(u, v) +
+                            g[u > v ? 5 : 1].y * std::abs(u - v);
+            return std::abs(face[0].y - y) < .001f;
+        });
+        check(rooted, "each flower stem must meet the grass surface");
+        i += 18; // Each sprig has four faces.
+    }
+    check(slope && flowers, "the mine exterior needs sloped grass and flowers");
+}
+
 void checkOreSiding(const Mine& mine) {
     const auto spawn = mine.spawn();
     const float z = mine.maximum().z + 4.f;
@@ -105,6 +137,7 @@ int main(int argc, char** argv) {
         check(mine.generation() == generation, "duplicate reset restarted generation");
         finish(mine);
         checkMetalBands(mine);
+        checkMeadow(mine);
         checkOreSiding(mine);
         check(mine.remaining() > 0, "empty initial mine");
         check(mine.width() == 25 && mine.depth() == 25 && mine.height() == 7, "source dimensions changed");

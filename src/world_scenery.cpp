@@ -143,12 +143,10 @@ void lightAndPlantWalkways(const Add& add, Plants& plants, Vec3 low, Vec3 high, 
     }
     auto planter = [&](float x, float z, int variant) {
         add({x - 1.4f, 1.5f, z - .5f}, {x + 1.4f, 2, z + .5f}, TerrainTrimTile);
-        for (int j = -1; j <= 1; ++j) {
-            const float mid = x + j * .9f;
-            const float top = 2.5f + random(170 + variant * 3 + j) * .45f;
-            add({mid - .45f, 2, z - .45f}, {mid + .45f, top, z + .45f}, TerrainLeavesTile);
-            if (j != 0)
-                plants.push_back({{mid, top, z}, .62f, TerrainFlowerTile + variant % TerrainFlowerVariants});
+        add({x - 1.35f, 2, z - .45f}, {x + 1.35f, 2.2f, z + .45f}, TerrainGrassTile);
+        for (int j = -2; j <= 2; ++j) {
+            const int tile = j % 2 ? TerrainTallGrassTile : TerrainFlowerTile + variant % TerrainFlowerVariants;
+            plants.push_back({{x + j * .52f, 2.2f, z}, .82f + random(170 + variant * 5 + j) * .4f, tile});
         }
     };
     for (float x : {spawn.x - 4.8f, spawn.x + 4.8f})
@@ -231,88 +229,8 @@ void Mine::buildScenery() {
     gantry(add, minX, maxX, minZ, maxZ, centre);
     oreDepot(add, centre, spawn_.z + 2.6f);
     oreSiding(add, centre + 6, std::min(centre + 16, right - 3), maxZ + 3.5f);
-    buildSurroundings(left, right, back, front);
-}
-
-void Mine::buildSurroundings(float left, float right, float back, float front) {
-    auto add = [&](Vec3 low, Vec3 high, int tile) { shell_.push_back({low, high, tile}); };
-    constexpr float SceneryWidth = 14;
-    const float outerLeft = left - SceneryWidth, outerRight = right + SceneryWidth;
-    const float outerBack = back - SceneryWidth, outerFront = front + SceneryWidth;
-    auto ground = [&](float x1, float z1, float x2, float z2) {
-        add({x1, -3.5f, z1}, {x2, -.5f, z2}, TerrainDirtTile);
-        add({x1, -.5f, z1}, {x2, .5f, z2}, TerrainGrassTile);
-    };
-    ground(outerLeft, outerBack, left, outerFront);
-    ground(right, outerBack, outerRight, outerFront);
-    ground(left, outerBack, right, back);
-    ground(left, front, right, outerFront);
-
-    const float tower = spawn_.x - 5, bucket = tower + 7;
-    hoist(add, tower, bucket, back - 5);
-    auto crown = [&](Vec3 p, float half, float height) {
-        add(p - Vec3{half, 0, half}, p + Vec3{half, height, half}, TerrainLeavesTile);
-    };
-    // Offset the tree line behind groups of low, flowering shrubs along the fence.
-    auto grove = [&](Vec3 origin, Vec3 along, Vec3 outward, float length, int seed) {
-        const int count = int(std::ceil(length / 6.1f));
-        for (int i = 0; i < count; ++i, seed += 16) {
-            const Vec3 base = origin + along * ((i + .35f + random(seed) * .3f) * length / count);
-            const bool nearHoist = outward.z < 0 && base.x > tower - 8 && base.x < bucket + 4;
-            const bool nearLogs = outward.x != 0 && base.z > front - 7;
-            const float depth = nearHoist || nearLogs ? 10.5f : 4 + (i % 2) * 3 + random(seed + 1) * 2.5f;
-            const Vec3 trunk = base + outward * depth;
-            const bool spruce = random(seed + 2) < .55f;
-            const float height = (spruce ? 9 : 6) + random(seed + 3) * 4;
-            add(trunk - Vec3{.35f, 0, .35f}, trunk + Vec3{.35f, height - 1, .35f}, TerrainTreeTile);
-            if (spruce) {
-                for (int layer = 0; layer < 4; ++layer)
-                    crown(trunk + Vec3{0, height - 6 + layer * 1.5f, 0}, 2.45f - layer * .6f, 1.5f);
-            } else {
-                const Vec3 fork = trunk + Vec3{0, height - 4, 0};
-                crown(fork, 2.2f, 2.4f);
-                crown(fork + along * .45f + Vec3{0, 2.4f, 0}, 1.55f, 1.6f);
-                crown(fork - outward * 1.95f - along * .8f + Vec3{0, .35f, 0}, 1.f, 1.45f);
-            }
-            if (nearLogs)
-                continue;
-            const Vec3 bush = base + outward * 2.1f;
-            const float high = 1.5f + random(seed + 4) * 1.35f;
-            crown(bush, 1.f, high);
-            crown(bush + along * 1.35f, .8f, high * .68f);
-            crown(bush - along * 1.5f + outward * .5f, .85f, high * .5f);
-            const Vec3 blooms = bush + Vec3{0, high, 0};
-            for (int j = 0; j < 3; ++j)
-                plants_.push_back({blooms + along * (.6f * (j - 1)) + outward * (random(seed + j + 5) - .5f),
-                                   .55f + random(seed + j + 8) * .35f, TerrainFlowerTile + i % TerrainFlowerVariants});
-        }
-    };
-    grove({left - 7, .5f, back}, {1, 0, 0}, {0, 0, -1}, right - left + 14, 810);
-    grove({left - 7, .5f, front}, {1, 0, 0}, {0, 0, 1}, right - left + 14, 1180);
-    grove({left, .5f, back}, {0, 0, 1}, {-1, 0, 0}, front - back, 1560);
-    grove({right, .5f, back}, {0, 0, 1}, {1, 0, 0}, front - back, 1920);
+    hoist(add, centre - 5, centre + 2, back - 5);
     timberStacks(add, left, right, front);
-    int seed = 4000;
-    auto flora = [&](float x1, float z1, float x2, float z2) {
-        for (float x = x1 + 2; x < x2 - 1; x += 4)
-            for (float z = z1 + 2; z < z2 - 1; z += 4) {
-                seed += 16;
-                const int flowers = random(seed) > .55f ? 3 : 0;
-                for (int i = 0; i < 4; ++i) {
-                    const int tile = i < flowers ? TerrainFlowerTile + seed % TerrainFlowerVariants
-                                                 : TerrainTallGrassTile + (seed + i) % TerrainTallGrassVariants;
-                    const Vec3 point{x + random(seed + i + 1) * 2 - 1, .5f, z + random(seed + i + 5) * 2 - 1};
-                    const bool logs = point.z > front - 5.5f && point.z < front - 1.5f &&
-                                      (std::abs(point.x - left + 5) < 3 || std::abs(point.x - right - 5) < 3);
-                    if (logs || (std::abs(point.x - tower) < 2.5f && std::abs(point.z - back + 5) < 2.5f))
-                        continue;
-                    plants_.push_back({point, .65f + random(seed + i + 9) * .75f, tile});
-                }
-            }
-    };
-    flora(outerLeft, outerBack, left, outerFront);
-    flora(right, outerBack, outerRight, outerFront);
-    flora(left, outerBack, right, back);
-    flora(left, front, right, outerFront);
+    buildSurroundings(left, right, back, front);
 }
 } // namespace prison

@@ -96,16 +96,6 @@ void boxMesh(std::vector<Vertex>& vertices, Vec3 low, Vec3 high, int tile) {
             }
     }
 }
-// Tint stacked foliage consistently across mesh rebuilds.
-Color leafTint(Vec3 centre) {
-    const auto x = std::uint32_t(std::lround(centre.x * 2));
-    const auto z = std::uint32_t(std::lround(centre.z * 2));
-    const auto key = (std::uint64_t(x) << 32) | z;
-    constexpr Color shades[] = {
-        {1, 1, 1}, {.75f, .94f, 1}, {1, .88f, .62f}, {.68f, .80f, .77f},
-        {.86f, 1, .66f}, {.87f, .83f, 1}, {1, .98f, .8f}};
-    return shades[hash(key) % std::size(shades)];
-}
 bool integer(const Json& v, double low, double high) {
     if (!v.isNumeric())
         return false;
@@ -489,21 +479,10 @@ void Mine::buildChunk(std::size_t n) {
     mesh.revision = nextMeshRevision();
 }
 void Mine::buildShell() {
-    buildScenery();
     shellMesh_.vertices.clear();
-    for (const auto& box : shell_) {
-        const auto first = shellMesh_.vertices.size();
+    buildScenery();
+    for (const auto& box : shell_)
         boxMesh(shellMesh_.vertices, box.low, box.high, box.tile);
-        if (box.tile != TerrainLeavesTile)
-            continue;
-        const auto tint = leafTint((box.low + box.high) * .5f);
-        for (auto i = first; i < shellMesh_.vertices.size(); ++i) {
-            auto& v = shellMesh_.vertices[i];
-            v.r *= tint.r;
-            v.g *= tint.g;
-            v.b *= tint.b;
-        }
-    }
     for (const auto& plant : plants_) {
         const Vec3 centre = plant.position + Vec3{0, plant.height * .5f, 0};
         const auto start = shellMesh_.vertices.size();
