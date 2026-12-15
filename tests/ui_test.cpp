@@ -1357,7 +1357,10 @@ void savedHud(Fixture& f) {
     f.context.settings["hud"]["hotbar"]["x"] = "invalid";
     f.context.settings["hud"]["hotbar"]["y"] = Value(::Json::objectValue);
     f.context.settings["hud"]["scoreboard"]["x"] = 1e30;
+    const auto baseHud = f.pixels();
+    f.game.state["pick_level"] = 100;
     f.game.state["pick_xp"] = 1e30;
+    check(baseHud == f.pixels(), "pickaxe level and XP stay off the HUD");
     f.paint("saved-hud");
     check(!f.ui.capturesInput(), "invalid saved hud positions cannot block gameplay");
 }

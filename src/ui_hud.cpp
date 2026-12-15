@@ -272,21 +272,7 @@ void UI::Impl::hud() {
     const Json& held = game.state["inventory_slots"][selected];
     if (held.isObject()) {
         const auto name = itemTitle(game, held, foreground);
-        loreLine((width - loreWidth(name, 15)) / 2, height - 110, name, 15);
-    }
-    if (held.get("id", "") == "pickaxe") {
-        const int level = game.state.get("pick_level", 1).asInt();
-        const double progress = std::clamp(game.state.get("pick_xp", 0).asDouble() /
-                                                std::max(1.0, game.pickXpNeeded(level)), 0.0, 1.0);
-        const auto label = "Level " + std::to_string(level);
-        const float start = (width - draw.textWidth(label, 14) - 128) / 2;
-        const float track = start + draw.textWidth(label, 14) + 12;
-        chrome::well(draw, {start - 10, height - 92, track - start + 136, 26}, dim(background, .52f), outline);
-        draw.text(start, height - 87, label, foreground, 14);
-        draw.rect({track, height - 82, 116, 7}, dim(outline, .7f));
-        draw.rect({track, height - 82, float(progress * 116), 7}, brass);
-        for (int i = 1; i < 8; ++i)
-            draw.rect({track + std::floor(i * 14.5f), height - 82, 1, 7}, dim(background, .5f));
+        loreLine((width - loreWidth(name, 15)) / 2, height - 89, name, 15);
     }
     if (ctx.settings.get("show_fps", false).asBool()) {
         std::string text = number(ctx.fps) + " FPS";

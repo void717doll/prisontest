@@ -456,21 +456,9 @@ void UI::Impl::settings() {
 
 void UI::Impl::tool() {
     Rect box = panel("Pickaxe", 690, 550);
-    chrome::well(draw, {box.x + 20, box.y + 56, box.w - 40, 87}, dim(background, .63f), outline);
-    chrome::plate(draw, {box.x + 28, box.y + 62, 76, 75}, dim(background, 1.38f), outline);
-    draw.item({box.x + 34, box.y + 66, 64, 64}, game.state["inventory_slots"][0],
-              game.state.get("parts_prestige", 0).asInt(), glint);
-    const float start = box.x + 122, track = box.w - 164;
-    const int level = game.state["pick_level"].asInt();
-    const double earned = game.state["pick_xp"].asDouble(), needed = game.pickXpNeeded(level);
-    itemName(start, box.y + 66, game.state["inventory_slots"][0], 18);
-    label(start, box.y + 94, "Level " + std::to_string(level), 15);
-    const auto xp = compact(earned) + " / " + compact(needed) + " EXP";
-    draw.text(start + track - draw.textWidth(xp, 14), box.y + 94, xp, brass, 14);
-    chrome::well(draw, {start, box.y + 117, track, 13}, dim(background, .4f), outline);
-    const float fill = std::clamp(earned / std::max(1., needed), 0., 1.) * (track - 6);
-    draw.rect({start + 3, box.y + 120, fill, 7}, brass);
-    draw.rect({start + 3, box.y + 120, fill, 2}, dim(brass, 1.22f));
+    constexpr float preview = 80;
+    draw.item({box.x + (box.w - preview) / 2, box.y + 59, preview, preview},
+              game.state["inventory_slots"][0], game.state.get("parts_prestige", 0).asInt(), glint);
     const float width = (box.w - 52) / 2;
     static constexpr struct {
         const char* label;
