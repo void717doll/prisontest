@@ -7,8 +7,9 @@
   DejaVu Sans covers additional characters.
 - [Block art](tools/generate_block_art.py) draws the mining fracture.
 - [Environment art](tools/generate_environment_art.py) draws 21 tiles for
-  each of the 17 quarry themes. The demo keeps the saved theme IDs and
-  palettes. All three tools start with empty grids.
+  each of the 17 quarry themes. Trees and hedges share a [32×32 grayscale
+  leaf texture](textures/prisontest_leaves.png). Gray 128 gives the theme’s base
+  color. Lighter and darker pixels add highlights and shadows.
 - The title uses the game’s pixel lettering. The [icon generator](tools/generate_icon.mjs)
   draws the transparent steel gate, brass lock and world globe with Node 22 and ffmpeg.
 - OpenAI ImageGen created the lift shaft backdrop and milestone medal.

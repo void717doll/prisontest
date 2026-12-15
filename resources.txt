@@ -43,6 +43,7 @@ textures/mining_crack.png
 textures/prisontest_crystal.png
 textures/prisontest_crystal_dust.png
 textures/prisontest_enchant_book.png
+textures/prisontest_leaves.png
 textures/prisontest_ore.png
 textures/prisontest_paper.png
 textures/prisontest_pets_egg.png

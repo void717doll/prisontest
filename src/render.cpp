@@ -588,6 +588,16 @@ struct Renderer::Impl {
                 const int offset = ((index / 7 * 32 + y) * sheet.width + index % 7 * 32) * 4;
                 std::memcpy(&image.pixels[y * 32 * 4], &sheet.pixels[offset], 32 * 4);
             }
+            if (tile == TerrainLeavesTile) {
+                // The sheet stores the theme color. Mid-gray leaves reproduce it exactly.
+                const std::array<int, 3> base{image.pixels[0], image.pixels[1], image.pixels[2]};
+                image = loadImage(data.root / "textures/prisontest_leaves.png");
+                for (size_t p = 0; p < image.pixels.size(); p += 4) {
+                    const int shade = image.pixels[p] - 128;
+                    for (int k = 0; k < 3; ++k)
+                        image.pixels[p + k] = std::clamp(base[k] + shade, 0, 255);
+                }
+            }
             putTile(tile, image);
         };
         const auto theme = style["theme"].asString();

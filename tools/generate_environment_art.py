@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""draw the original quarry tiles; no source images are read."""
+"""Draw quarry sheets and create the editable leaf texture if missing."""
 
 import argparse
 import random
@@ -188,7 +188,7 @@ def make_sheet(theme):
         lamp(metal, glow),
         panel(shade(stone, -15), 32, 8),
         turf,
-        canopy(leaf, theme),
+        Image.new("RGBA", (SIZE, SIZE), leaf),
         substrate(stone, 41),
         earth,
         end,
@@ -220,6 +220,14 @@ def main():
     destination = ROOT / "textures/environment"
     if not options.check:
         destination.mkdir(parents=True, exist_ok=True)
+    # Only seed the shared leaf texture once so rebuilding the sheets preserves edits.
+    leaves = ROOT / "textures/prisontest_leaves.png"
+    if not options.check and not leaves.exists():
+        canopy(color("808080"), "classic").convert("L").save(leaves)
+    with Image.open(leaves) as image:
+        gray = image.convert("L")
+        if image.size != (SIZE, SIZE) or image.convert("RGB") != gray.convert("RGB"):
+            raise SystemExit("expected a 32x32 grayscale leaf texture: " + str(leaves))
     preview = Image.new("RGB", (COLUMNS * SIZE, len(PALETTES) * 112), "#20242a")
     labels = ImageDraw.Draw(preview)
     for index, theme in enumerate(PALETTES):
@@ -236,6 +244,12 @@ def main():
         else:
             sheet.save(path, optimize=True)
         if options.preview:
+            red, green, blue, _ = color(PALETTES[theme][3])
+            channels = [
+                gray.point(lambda value: value + base - 128)
+                for base in (red, green, blue)
+            ]
+            sheet.paste(Image.merge("RGB", channels), (0, SIZE))
             labels.text((0, index * 112), theme, fill="#dedede")
             preview.paste(sheet, (0, index * 112 + 14), sheet)
     if options.preview:
