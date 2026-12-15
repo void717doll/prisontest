@@ -201,7 +201,8 @@ void UI::Impl::scoreboard() {
         Json note;
         note["id"] = "multiplier";
         const Color tint = itemColor(note);
-        rows.push_back({{{"Multi (", muted}, {amount + "x", tint}, {")", muted}}, hudTime(multi.remaining), tint});
+        rows.push_back(
+            {{{"Multi (", muted}, {amount + "x", tint}, {")", muted}}, clockText(multi.remaining), tint});
     }
     const double banked = state.get("autominer_time", 0).asDouble();
     if (banked > 0) {
@@ -210,7 +211,8 @@ void UI::Impl::scoreboard() {
         note["id"] = "automine_time";
         const Color tint = itemColor(note);
         rows.push_back({{{"Autominer (", muted}, {std::to_string(speed) + "bps", tint}, {")", muted}},
-                        hudTime(banked), tint});
+                        clockText(banked),
+                        tint});
     }
 
     const auto rank = "Rank " + state.get("rank_name", "A").asString();
