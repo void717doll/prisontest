@@ -10,7 +10,8 @@
   each of the 17 quarry themes. Trees and hedges share a [32×32 grayscale
   leaf texture](textures/prisontest_leaves.png). Gray 128 gives the theme’s base
   color. Lighter and darker pixels add highlights and shadows.
-- The title uses the game’s pixel lettering. The [icon generator](tools/generate_icon.mjs)
+- The title uses an original stone wordmark made with OpenAI ImageGen,
+  based on the v0.1.48 header. The [icon generator](tools/generate_icon.mjs)
   draws the transparent steel gate, brass lock and world globe with Node 22 and ffmpeg.
 - OpenAI ImageGen created the lift shaft backdrop and milestone medal.
 - [Game sounds](sounds/README.md) are synthesized locally from tones and
