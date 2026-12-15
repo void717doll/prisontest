@@ -219,7 +219,9 @@ void UI::Impl::scoreboard() {
     const auto rank = "Rank " + state.get("rank_name", "A").asString();
     const auto prestige = "P" + number(state.get("prestige_level", 0).asDouble());
     const auto next = nextRankText(game);
+    const std::string nextLabel = "Next Rank";
     float width = std::max(224.f, 158 + draw.textWidth(prestige, 14));
+    width = std::max(width, 48 + draw.textWidth(nextLabel, 14) + loreWidth(next, 14));
     for (const auto& row : rows)
         width = std::max(width, 48 + loreWidth(row.label, 14) + draw.textWidth(row.value, 14));
     constexpr float step = 22;
@@ -236,7 +238,7 @@ void UI::Impl::scoreboard() {
             draw.rect({left + 9 + dx * 3, top + std::abs(dx) * 2, 3, 4}, brass);
     lettering::heading(draw, left + 29, box.y + 10, rank, brass, 94);
     draw.text(right - draw.textWidth(prestige, 14), box.y + 10, prestige, white, 14);
-    draw.text(left, box.y + 33, "Next rank", muted, 14);
+    draw.text(left, box.y + 33, nextLabel, muted, 14);
     loreLine(right - loreWidth(next, 14), box.y + 33, next, 14);
 
     float y = box.y + 64;

@@ -1015,6 +1015,10 @@ void progression(Fixture& f) {
     check(f.game.state["prestige_level"].asInt() == 0,
           "confirmation waits for coordinator before changing progression");
     check(!f.ui.capturesInput(), "prestige confirmation returns directly to gameplay");
+    f.game.state["prestige_level"] = 1;
+    f.game.state["total_prestige"] = 1;
+    f.game.state["money"] = f.game.prestigeCost();
+    f.paint("next-prestige");
 }
 
 void devtools(Fixture& f) {

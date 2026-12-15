@@ -1133,6 +1133,10 @@ double Game::rankCost(int index) const {
                 std::pow(fraction, std::max(.1, field(data.balance, "rank_cost_late_curve_power", 1.05)));
     return scaledCost(*this, std::max(base, std::floor(currency(*this, base * multiplier))));
 }
+int Game::nextPrestigeLevel() const {
+    const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
+    return (integer(state, "prestige_level") + 1) % cycle;
+}
 double Game::prestigeCost() const {
     const double multiplier =
         std::max(1.0, field(data.balance, "prestige_cost_multiplier", 2) +
@@ -1210,8 +1214,7 @@ Result Game::prestige(bool confirmed) {
     const double total = field(state, "total_prestige", progressLimit, progressLimit);
     if (total >= progressLimit)
         return {false, "Prestige limit reached."};
-    const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
-    const int next = (integer(state, "prestige_level") + 1) % cycle;
+    const int next = nextPrestigeLevel();
     state["money"] = boolean(data.balance, "clear_money_on_prestige", true) ? 0.0 : std::floor(money - cost);
     const std::string rewardKey = std::to_string(static_cast<::Json::Int64>(total) + 1);
     const double tokens = field(state, "tokens");

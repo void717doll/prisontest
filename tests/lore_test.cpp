@@ -65,6 +65,20 @@ int main(int argc, char** argv) {
         game.state["money"] = game.rankCost(1);
         check(same(nextRankText(game)[2].color, hexColor("#55ff55")),
               "exactly enough money makes the rank price green");
+        Game finalRank(data);
+        finalRank.newWorld(true);
+        finalRank.state["rank_index"] = 25;
+        finalRank.state["prestige_level"] = 1;
+        finalRank.state["total_prestige"] = 1;
+        const double price = finalRank.prestigeCost();
+        finalRank.state["money"] = price - 1;
+        const auto quote = nextRankText(finalRank);
+        check(plain(quote) == "P2 [" + compact(price) + "]" && same(quote[2].color, hexColor("#ff5555")),
+              "rank Z shows the next prestige with its unaffordable price");
+        finalRank.state["money"] = price;
+        check(same(nextRankText(finalRank)[2].color, hexColor("#55ff55")), "affordable prestige price turns green");
+        finalRank.state["prestige_level"] = data.balance["prestiges_per_rebirth"].asInt() - 1;
+        check(nextRankText(finalRank)[0].text == "P0", "rebirth wraps to prestige zero");
         const auto greed = currencyText(data, "Token Greed: 1075.", white);
         for (const auto& span : greed)
             if (span.text.find_first_not_of(' ') != std::string::npos)
