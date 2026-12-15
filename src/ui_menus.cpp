@@ -427,9 +427,11 @@ void UI::Impl::settings() {
         toggle({right, y + 248, half, 36}, "Crystal tiers", "show_crystal_tiers");
         toggle({x, y + 292, half, 36}, "Pet companion", "show_pet_companion");
         hints.push_back({{x, y + 292, half, 36}, "Your pet keeps its boost when hidden."});
-        button({right, y + 292, half, 36}, "Edit HUD", [this] { setPage("hud", true); }, ctx.playing);
-        pageButton({x, y + 350, half, 36}, "Item Viewer", "itemviewer");
-        pageButton({right, y + 350, half, 36}, "Theme", "theme");
+        toggle({right, y + 292, half, 36}, "Sky Effects", "sky_effects");
+        const float third = (width - 24) / 3;
+        pageButton({x, y + 350, third, 36}, "Item Viewer", "itemviewer");
+        button({x + third + 12, y + 350, third, 36}, "Edit HUD", [this] { setPage("hud", true); }, ctx.playing);
+        pageButton({x + 2 * (third + 12), y + 350, third, 36}, "Theme", "theme");
     } else if (settingsTab == "Sound") {
         slider({x, y, width, 42}, "Master volume", "master_volume", 0, 1, "%", 100);
         button({x, y + 58, half, 36}, "Mute", [this] {
@@ -1065,6 +1067,7 @@ void UI::Impl::quarry() {
     const auto rebirths = game.state["rebirth"].asInt64();
     const auto style = sanitizeQuarryStyle(game.state["quarry_style"], prestige, rebirths);
     label(x, box.y + 62, "Total prestige " + blockCount(prestige) + "    Rebirth " + blockCount(rebirths), 14);
+    toggle({box.x + box.w - 242, box.y + 53, 218, 36}, "Sky Effects", "sky_effects");
     const float categoryWidth = 138;
     const auto& categories = quarryCategories();
     for (unsigned i = 0; i < categories.size(); ++i) {
@@ -1104,9 +1107,20 @@ void UI::Impl::quarry() {
         y += 70;
     }
     endScroll(y);
-    paragraph(x, box.y + box.h - 43, width,
-              game.inShaft() ? "Styles appear in your normal quarry when you return."
-                             : "Free once unlocked. Changes save with this world.", 12);
+    const float bottom = box.y + box.h - 50;
+    label(x, bottom + 8, "Seasonal Overlay", 15);
+    int index = 0;
+    for (const auto& [id, name] : {std::pair{"off", "Off"}, {"halloween", "Halloween"},
+                                  {"christmas", "Christmas"}}) {
+        Rect tab{list.x + index++ * 162, bottom, 154, 34};
+        button(tab, name, [this, season = id] {
+            game.state["quarry_style"]["season"] = season;
+            action("quarry_style");
+            action("save");
+        });
+        if (style["season"] == id)
+            chrome::selectedTab(draw, tab, brass);
+    }
 }
 
 void UI::Impl::mineUpgrades() {

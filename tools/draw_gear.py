@@ -45,7 +45,6 @@ class Tile:
             "inventory_pack",
             "inventory_pack_full",
             "minebomb",
-            "liquidxp",
             "mining_crack",
         ):
             name = "prisontest_" + name
@@ -153,24 +152,52 @@ def resources():
     t.inset(29, (9, 8), (13, 10), (10, 12))
     t.save("robot_fuel")
 
-    t = Tile()
-    t.plate(
-        121,
-        52,
-        (5, 2),
-        (8, 2),
-        (10, 5),
-        (10, 7),
-        (13, 10),
-        (11, 13),
-        (4, 13),
-        (2, 10),
-        (5, 7),
+    flask = Image.new("RGBA", (16, 16))
+    pen = ImageDraw.Draw(flask)
+    pen.rectangle((5, 0, 10, 3), "#553425")
+    pen.rectangle((6, 0, 9, 2), "#be7039")
+    pen.line((6, 0, 8, 0), "#f4be6b")
+    pen.polygon(
+        [
+            (5, 3),
+            (10, 3),
+            (10, 5),
+            (14, 9),
+            (14, 12),
+            (11, 15),
+            (4, 15),
+            (1, 12),
+            (1, 9),
+            (5, 5),
+        ],
+        "#375169",
     )
-    t.box(179, 44, 5, 3, 5, 2)
-    t.plate(92, 46, (4, 9), (11, 9), (11, 11), (10, 12), (5, 12))
-    t.stroke(239, (4, 9), (6, 7))
-    t.save("liquidxp")
+    pen.polygon(
+        [
+            (6, 4),
+            (9, 4),
+            (9, 6),
+            (13, 10),
+            (13, 12),
+            (11, 14),
+            (4, 14),
+            (2, 12),
+            (2, 9),
+            (6, 6),
+        ],
+        "#a3d9e4",
+    )
+    pen.rectangle((4, 2, 11, 3), "#6092a8")
+    pen.line((4, 2, 10, 2), "#e2ffff")
+    pen.polygon(
+        [(3, 9), (7, 9), (11, 8), (12, 9), (12, 12), (10, 13), (5, 13), (3, 12)],
+        "#238840",
+    )
+    pen.polygon([(3, 9), (11, 8), (10, 11), (8, 12), (4, 12)], "#74da31")
+    pen.line([(3, 9), (7, 9), (9, 8), (11, 8)], "#d8ff69")
+    pen.line([(3, 10), (3, 9), (6, 6), (6, 4)], "#f2ffff")
+    pen.point([(5, 11), (8, 10), (9, 6)], "#eaffab")
+    flask.save(ROOT / "liquidxp.png")
 
     t = Tile()
     t.stroke(129, (8, 6), (9, 3), (13, 2))
@@ -208,12 +235,19 @@ def equipment():
     t.stroke(92, (8, 8), (9, 10))
     t.save("pouches_bag")
 
-    t = Tile()
-    t.plate(158, 47, (2, 9), (9, 3), (12, 3), (13, 7), (6, 13))
-    t.box(56, 10, 10, 5, 2, 2)
-    t.stroke(88, (5, 9), (7, 7))
-    t.stroke(112, (6, 10), (8, 8))
-    t.save("rename_token")
+    tag = Image.new("RGBA", (16, 16))
+    pen = ImageDraw.Draw(tag)
+    pen.polygon([(0, 9), (8, 2), (13, 2), (13, 8), (6, 15), (0, 10)], "#693d30")
+    pen.polygon([(1, 9), (8, 3), (12, 3), (12, 8), (6, 14)], "#d59852")
+    pen.polygon([(1, 9), (8, 3), (12, 3), (12, 7), (6, 13)], "#f5d89b")
+    pen.line([(1, 9), (8, 3), (12, 3)], "#fff2cb")
+    pen.line((4, 9, 7, 6), "#915137")
+    pen.line((6, 10, 8, 8), "#ad7042")
+    pen.rectangle((9, 4, 11, 6), "#d38c38")
+    pen.point((10, 5), "#442d28")
+    pen.line([(11, 4), (13, 0), (15, 1), (15, 3), (12, 5)], "#795036")
+    pen.line([(11, 4), (13, 1), (14, 1)], "#ffcc63")
+    tag.save(ROOT / "prisontest_rename_token.png")
 
     t = Tile()
     t.plate(206, 44, (4, 3), (13, 3), (10, 12), (2, 12))
@@ -271,38 +305,56 @@ def companions():
     t.stroke(198, (3, 9), (12, 9))
     t.save("pets_food")
 
-    t = Tile(160)
-    for x, y in ((1, 2), (8, 1), (12, 5), (4, 7), (9, 10), (1, 12), (13, 13)):
-        t.stroke(179, (x, y), (x + 1, y + 1), (x + 2, y))
-        t.stroke(133, (x, y + 1), (x + 1, y + 2), (x + 2, y + 1))
+    # Broad locks stay legible on the small inventory cube.
+    shades = dict(d=88, s=121, m=148, b=160, l=179, h=199, c=229, w=248, k=26)
+    coat = (
+        "mmbbbbbbbbbbbbmm",
+        "mbbblllllbbbbbsm",
+        "mbblllhhlllbbbsm",
+        "mblllhhllllbbbbb",
+        "bbllllllbbbbbbbb",
+        "bbllbbbbbbbbbbmb",
+        "bbbbbbbbbbbbbmmb",
+        "bbbbbbbbbbmbbmmm",
+        "mbbmbbbbbmmmmmmm",
+        "mmmmmbbmmmmmmmss",
+        "mmmmmmmmmsmmssss",
+        "mmsmmmmsssssssss",
+        "msssmsssssssssss",
+        "ssssssssssssssdd",
+        "ssssdssssssddddd",
+        "sddddddddddddddd",
+    )
+    t = Tile()
+    for y, row in enumerate(coat):
+        for x, shade in enumerate(row):
+            t.pen.point((x, y), (shades[shade], 255))
     t.save("pets_fur")
 
-    # Mirrored ears and cheeks frame a pale muzzle. Keep the eye glints on the left.
-    shades = dict(d=91, s=128, m=160, l=190, w=245, k=24, c=224)
     face = (
-        "ddddsmmm",
-        "dlsdsmml",
-        "dssdmmlm",
-        "sddmmlmm",
-        "mmlmmmms",
-        "mmdssdms",
-        "mskkkkml",
-        "mskkkkml",
-        "mskkkkml",
-        "lmsssmcc",
-        "mllmccww",
-        "mmmccckk",
-        "smmccwck",
-        "ssmmckkc",
-        "dssmmccc",
-        "ddssssss",
+        "sssssmbb",
+        "sdddsmbb",
+        "sdhdsbll",
+        "msdsbbll",
+        "bbbbbllh",
+        "bmmmmbbh",
+        "bbkkkkbl",
+        "blkkkkbl",
+        "blkkkkbh",
+        "blskkslc",
+        "bhlhlccw",
+        "mlcccwwk",
+        "smcccwwk",
+        "ssmcckkc",
+        "dssmcccc",
+        "dddssmmm",
     )
     for y, row in enumerate(face):
         for x, shade in enumerate(row):
             t.pen.point([(x, y), (15 - x, y)], (shades[shade], 255))
     for x in (2, 10):
         t.stroke(255, (x, 6), (x + 1, 6))
-        t.stroke(91, (x + 2, 8), (x + 3, 8))
+        t.stroke(255, (x, 6), (x, 7))
     t.save("pets_pet")
 
 

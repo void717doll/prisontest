@@ -2,11 +2,9 @@
 #include "items_internal.hpp"
 #include "prison/game.hpp"
 #include "prison/world.hpp"
-#include <iomanip>
 #include <limits>
 #include <map>
 #include <set>
-#include <sstream>
 
 namespace prison {
 using namespace command_detail;
@@ -135,12 +133,7 @@ Json makeTestPet(Game& game, const Json& fields, const std::string& rarity) {
     pet["pet_type"] = fields.isMember("pet_type")
                           ? fields["pet_type"]
                           : cfg["types"][static_cast<unsigned>(game.random() % cfg["types"].size())];
-    std::ostringstream color;
-    color << '#' << std::hex << std::setfill('0');
-    for (int i = 0; i < 3; ++i)
-        color << std::setw(2) << (70 + game.random() % 166);
-    pet["pet_color"] =
-        tier.get("merge_only", false).asBool() ? tier.get("color", "#71ea5b").asString() : color.str();
+    pet["pet_color"] = item_detail::rollPetColor(game, tier);
     pet["level"] = fields.get("level", 1).asInt();
     pet["exp"] = 0;
     pet["food_value"] = tier.get("food_value", 1);

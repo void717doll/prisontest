@@ -66,6 +66,9 @@ const std::vector<QuarryChoice>& quarryChoices(const std::string& category) {
 
 Json sanitizeQuarryStyle(const Json& saved, std::int64_t totalPrestige, std::int64_t rebirths) {
     Json style(::Json::objectValue);
+    style["season"] = "off";
+    if (saved.isObject() && (saved["season"] == "christmas" || saved["season"] == "halloween"))
+        style["season"] = saved["season"];
     for (const auto& category : quarryCategories()) {
         style[category.id] = "classic";
         if (!saved.isObject() || !saved[category.id].isString())

@@ -15,6 +15,7 @@ std::string uid(Game& game, const std::string& prefix);
 std::string rewardKind(std::string value);
 std::pair<double, double> boostRange(int tier, const std::string& family);
 double rollBoost(Game& game, int tier, const std::string& family);
+std::string rollPetColor(Game& game, const Json& tier);
 bool apply(Game& game, const Json& item);
 bool salvage(Game& game, const Json& item);
 std::string filterAction(const Json& settings, const Json& item);

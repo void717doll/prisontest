@@ -50,7 +50,7 @@ if(PRISON_CLIENT)
     find_package(Freetype REQUIRED)
     pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl>=7.62)
     set(PRISON_UI_SOURCES
-        src/yard_life.cpp src/boss_art.cpp
+        src/yard_life.cpp src/sky.cpp src/season.cpp src/boss_art.cpp
         src/ui.cpp src/ui_menus.cpp src/ui_development.cpp src/ui_hud.cpp src/ui_input.cpp src/ui_tutorial.cpp)
     if(BUILD_TESTING)
         add_executable(help_test tests/help_test.cpp src/help.cpp)

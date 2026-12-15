@@ -100,7 +100,8 @@ void drawYardLife(const Mine& mine, Vec3 eye, float seconds) {
     glDisable(GL_CULL_FACE);
     glEnable(GL_DEPTH_TEST);
     glBegin(GL_QUADS);
-    meadow(mine, eye, seconds);
+    if (mine.quarryStyle()["season"] != "christmas")
+        meadow(mine, eye, seconds);
     for (int flock = 0; flock < 2; ++flock) {
         const float angle = seconds * (5.f + flock) / radius - 1.7f + flock * 3;
         const Vec3 outward{std::cos(angle), 0, std::sin(angle)};
@@ -119,5 +120,7 @@ void drawYardLife(const Mine& mine, Vec3 eye, float seconds) {
     }
     glEnd();
     glPopAttrib();
+    if (mine.quarryStyle()["season"] != "off")
+        drawSeason(mine, eye, seconds);
 }
 } // namespace prison

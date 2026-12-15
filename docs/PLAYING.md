@@ -61,6 +61,10 @@ open **More → Quarry Styles** to change the surroundings, paths, lamps,
 flowers and banners without refilling the mine. each set unlocks at the
 listed total prestige or rebirth. total prestige carries across rebirths.
 
+**Seasonal Overlay** adds Christmas snow and lights or Halloween pumpkins
+to any quarry style. choose **Off** to restore the base scenery.
+**Sky Effects** switches the themed skies on or off in all worlds.
+
 ## equipment and pets
 
 in **Settings → Auto Combine**, turn on **Multipliers** or **Crystals**

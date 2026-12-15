@@ -11,6 +11,18 @@
 namespace prison {
 using namespace item_detail;
 
+std::string item_detail::rollPetColor(Game& game, const Json& tier) {
+    if (tier.get("merge_only", false).asBool())
+        return tier.get("color", "#71ea5b").asString();
+    static constexpr const char* coats[] = {
+        "#df7162", "#eea16c", "#efc271", "#c78759", // fox, apricot, honey, chestnut
+        "#89b880", "#66c2a2", "#57aeba", "#79b8e6", // sage, mint, teal, sky
+        "#698ed6", "#8c83d2", "#bd91de", "#e48eb4", // blue, iris, lilac, rose
+        "#edcead", "#b99a8c", "#8f9caf", "#d9e1e9"  // sand, cocoa, slate, frost
+    };
+    return coats[game.random() % std::size(coats)];
+}
+
 namespace {
 std::string displayKind(std::string value) {
     value = rewardKind(value);
@@ -51,12 +63,7 @@ Json rollPet(Game& game, const std::string& rarity) {
     pet["pet_type"] = cfg["types"].empty()
                           ? Json("Rabbit")
                           : cfg["types"][static_cast<unsigned>(game.random() % cfg["types"].size())];
-    std::ostringstream color;
-    color << '#' << std::hex << std::setfill('0');
-    for (int i = 0; i < 3; i++)
-        color << std::setw(2) << (70 + game.random() % 166);
-    pet["pet_color"] =
-        tier.get("merge_only", false).asBool() ? tier.get("color", "#71ea5b").asString() : color.str();
+    pet["pet_color"] = item_detail::rollPetColor(game, tier);
     pet["level"] = 1;
     pet["exp"] = 0;
     pet["food_value"] = tier.get("food_value", 1);

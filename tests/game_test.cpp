@@ -50,9 +50,14 @@ void quarryUnlocks(const prison::Data& data) {
     game.state["rebirth"] = 10;
     game.state["quarry_style"]["theme"] = "willow";
     game.state["quarry_style"]["path"] = "desert";
+    game.state["quarry_style"]["season"] = "christmas";
     game.state["quarry_style"]["lamps"] = "cursed";
     game.loadSnapshot(game.snapshot());
     const auto& style = game.state["quarry_style"];
+    check(style["season"] == "christmas", "seasonal overlay survives reload");
+    auto unknown = style;
+    unknown["season"] = "unknown";
+    check(prison::sanitizeQuarryStyle(unknown, 0)["season"] == "off", "invalid overlays fall back to off");
     check(style["theme"] == "willow" && style["path"] == "desert" && style["lamps"] == "classic",
           "saved styles respect total prestige and rebirth milestones independently");
 }

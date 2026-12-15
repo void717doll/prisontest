@@ -5,12 +5,15 @@
 namespace prison {
 class Mine;
 void drawTitan(const Json& state, Vec3 origin);
+void drawSky(const std::string& theme, float seconds);
 void drawYardLife(const Mine& mine, Vec3 eye, float seconds);
 class PetCompanion;
 struct Image {
     int width = 0, height = 0;
     std::vector<unsigned char> pixels;
 };
+void seasonTile(Image& image, int tile, const std::string& season);
+void drawSeason(const Mine& mine, Vec3 eye, float seconds);
 Image loadImage(const std::filesystem::path& path);
 struct Rect {
     float x, y, w, h;
@@ -44,7 +47,7 @@ class Renderer {
     void item(Rect box, const Json& value, int partsPrestige = 0, Color glint = {.71f, .42f, 1, 1});
     void clip(Rect box);
     void unclip();
-    void world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov);
+    void world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov, float skyTime = -1);
     void selection(Cell cell, float progress);
     void boss(const Json& state, Vec3 origin);
     void companion(const PetCompanion& companion, const Json& pet, float yaw, float pitch);

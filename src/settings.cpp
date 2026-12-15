@@ -22,6 +22,7 @@ Json defaultSettings() {
     settings["chat_opacity"] = 0.45;
     settings["show_fps"] = false;
     settings["vsync"] = true;
+    settings["sky_effects"] = true;
     settings["fullscreen"] = false;
     settings["show_inventory_icon"] = true;
     settings["show_pet_companion"] = true;

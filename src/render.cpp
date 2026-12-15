@@ -125,17 +125,22 @@ void tint(Image& i, Color c, float amount, bool preserveShadows = false) {
         }
     }
 }
-// Gray 160 is the chosen fur color. Reserve the ends of the ramp for facial details.
+// Shade toward cool charcoal below the coat's midtone and warm ivory above it.
 void dyePet(Image& image, Color color) {
     const float dye[] = {color.r, color.g, color.b};
+    constexpr float shadow[] = {34, 31, 53}, ivory[] = {255, 242, 219};
     for (size_t p = 0; p < image.pixels.size(); p += 4) {
         const float gray = image.pixels[p];
-        if (gray <= 32 || gray >= 224)
-            continue;
         for (int k = 0; k < 3; ++k) {
-            const float base = dye[k] * 255;
-            const float shade = gray <= 160 ? base * gray / 160 : base + (255 - base) * (gray - 160) / 95;
-            image.pixels[p + k] = static_cast<unsigned char>(shade);
+            float value = gray;
+            if (gray > 32 && gray < 224) {
+                const float mid = 32 + dye[k] * 188;
+                value = gray < 160 ? mid + (shadow[k] - mid) * (160 - gray) / 128
+                                   : mid + (ivory[k] - mid) * (gray - 160) / 64;
+            } else if (gray >= 224 && gray < 255) {
+                value = ivory[k] * gray / 248;
+            }
+            image.pixels[p + k] = static_cast<unsigned char>(std::min(value, 255.f));
         }
     }
 }
@@ -366,18 +371,14 @@ struct Renderer::Impl {
             amount = .45f;
         } else if (id == "minebomb")
             path = "minebomb.png";
-        else if (id == "liquid_xp") {
-            path = "liquidxp.png";
-            c = hexColor("#80ec40");
-            amount = 90.f / 255;
-        } else if (id == "pouch") {
+        else if (id == "liquid_xp")
+            return texture("textures/liquidxp.png");
+        else if (id == "pouch") {
             path = "prisontest_pouches_bag.png";
             c = tier(item.get("tier", "small").asString() == "small" ? 1 : item["tier"] == "medium" ? 2 : 3);
             amount = 90.f / 255;
         } else if (id == "rename_token") {
-            path = "prisontest_rename_token.png";
-            c = hexColor("#e4aa67");
-            amount = .42f;
+            return texture("textures/prisontest_rename_token.png");
         } else if (id == "enchant_book") {
             path = "prisontest_enchant_book.png";
             enchanted = true;
@@ -432,10 +433,13 @@ struct Renderer::Impl {
         glBindTexture(GL_TEXTURE_2D, fur);
         glBegin(GL_QUADS);
         for (int side = 0; side < 4; ++side) {
-            color(side == 0 ? Color{1, 1, 1, 1} : Color{.65f, .65f, .65f, 1});
+            color(side == 2 ? Color{} : Color{.75f, .76f, .82f, 1});
             for (int i = 0; i < 4; ++i) {
                 const float a = (i == 1 || i == 2) ? .5f : -.5f, z = i >= 2 ? .3f : -.3f;
-                glTexCoord2f(i == 1 || i == 2 ? 1 : 0, i >= 2 ? 1 : 0);
+                if (side < 2)
+                    glTexCoord2f(i >= 2 ? 1 : 0, a > 0 ? 0 : 1);
+                else
+                    glTexCoord2f(a > 0 ? 1 : 0, i >= 2 ? 1 : 0);
                 if (side < 2)
                     glVertex3f(side == 0 ? .5f : -.5f, a, z);
                 else
@@ -613,6 +617,7 @@ struct Renderer::Impl {
                         image.pixels[p + k] = std::clamp(base[k] + shade, 0, 255);
                 }
             }
+            seasonTile(image, tile, style["season"].asString());
             putTile(tile, image);
         };
         const auto theme = style["theme"].asString();
@@ -882,9 +887,9 @@ void Renderer::item(Rect box, const Json& v, int prestige, Color glint) {
         };
         plane(fur, {1, 1, 1, 1},
               {{{x, y + h * .18f}, {x + w * .53f, y}, {x + w, y + h * .25f}, {x + w * .47f, y + h * .43f}}});
-        plane(face, {.78f, .78f, .78f, 1},
+        plane(face, {.96f, .96f, .98f, 1},
               {{{x, y + h * .18f}, {x + w * .47f, y + h * .43f}, {x + w * .47f, y + h}, {x, y + h * .75f}}});
-        plane(fur, {.52f, .52f, .52f, 1},
+        plane(fur, {.75f, .76f, .82f, 1},
               {{{x + w * .47f, y + h * .43f},
                 {x + w, y + h * .25f},
                 {x + w, y + h * .82f},
@@ -908,7 +913,7 @@ void Renderer::clip(Rect r) {
 void Renderer::unclip() {
     p->uiClipped = false;
 }
-void Renderer::world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov) {
+void Renderer::world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov, float skyTime) {
     p->flushUi();
     if (p->atlasStyle != mine.quarryStyle())
         p->makeAtlas(mine.quarryStyle());
@@ -923,6 +928,8 @@ void Renderer::world(const Mine& mine, Vec3 eye, float yaw, float pitch, float f
     perspective(fov, float(p->w) / p->h);
     glRotatef(-pitch * 180 / 3.14159265f, 1, 0, 0);
     glRotatef(-yaw * 180 / 3.14159265f, 0, 1, 0);
+    if (skyTime >= 0)
+        drawSky(mine.quarryStyle()["theme"].asString(), skyTime);
     glTranslatef(-eye.x, -eye.y, -eye.z);
     p->bindTerrain(mine);
     glEnableClientState(GL_VERTEX_ARRAY);

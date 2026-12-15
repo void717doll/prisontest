@@ -23,7 +23,8 @@ files are copied, along with the resource list, credits and packaged licenses.
 
 `tools/draw_gear.py` (Pillow) draws the 16×16 gear and mine textures.
 the violet book cover takes the enchantment glint. pet fur uses gray 160
-for the chosen color. values up to 32 and from 224 keep facial details neutral.
+for the midtone. darker pixels shade toward charcoal and lighter ones toward
+ivory. eyes and muzzles keep their colors across coats.
 quarry styles change the decor. the bedrock walls and floor stay the same.
 
 the mining crack texture is drawn from `tools/generate_block_art.py` using only

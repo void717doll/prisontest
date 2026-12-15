@@ -730,6 +730,9 @@ void settings(Fixture& f) {
     f.paint("settings-sound");
     f.click({x + 325, y + 16});
     f.paint("settings-display");
+    check(f.context.settings["sky_effects"].asBool(), "sky effects start enabled");
+    f.click({x + 500, y + 372});
+    check(!f.context.settings["sky_effects"].asBool(), "display can disable sky effects");
     check(f.context.settings["vsync"].asBool(), "vsync is enabled by default");
     f.click({x + 500, y + 154});
     check(!f.context.settings["vsync"].asBool() && f.action("settings"), "display exposes vsync");
@@ -742,6 +745,7 @@ void settings(Fixture& f) {
     saveSettings(settingsFile, f.context.settings);
     f.context.settings = loadSettings(settingsFile);
     std::filesystem::remove(settingsFile);
+    check(!f.context.settings["sky_effects"].asBool(), "sky setting survives a reload");
     check(f.context.settings["show_crystal_tiers"].asBool(), "crystal tier setting survives a reload");
     f.click({x + 500, y + 328});
     check(!f.context.settings["show_crystal_tiers"].asBool(), "crystal tier toggle can be turned off");
@@ -1486,6 +1490,12 @@ void discoveryViews(Fixture& f) {
 void quarryArt(Fixture& f) {
     f.open("quarry");
     f.paint("quarry-unlocks");
+    const auto quarry = panel(690, 490);
+    f.click({quarry.x + 580, quarry.y + 455});
+    check(f.game.state["quarry_style"]["season"] == "christmas" && f.action("quarry_style"),
+          "seasonal overlay is selectable independently of prestige");
+    f.click({quarry.x + 245, quarry.y + 455});
+    check(f.game.state["quarry_style"]["season"] == "off", "seasonal overlay can be removed");
     f.open("");
     Mine mine(f.game.data);
     mine.reset(0, 0, 72);
@@ -1536,6 +1546,35 @@ void quarryArt(Fixture& f) {
         return pixels;
     };
     const auto classic = sanitizeQuarryStyle(Value(), 0);
+    auto view = [&](const Value& style, float time, const std::string& name) {
+        mine.setQuarryStyle(style);
+        const auto eye = mine.spawn() + Vec3{0, 1.62f, 0};
+        f.renderer.begin(1, mine.skyColor());
+        f.renderer.world(mine, eye, 0, .22f, 72, time);
+        drawYardLife(mine, eye, 0);
+        if (!name.empty() && !f.screenshots.empty())
+            f.renderer.screenshot(f.screenshots / (name + ".png"));
+        return fingerprint(f.readPixels());
+    };
+    const auto plain = view(classic, -1, "");
+    const auto dusk = view(classic, 0, "sky-classic");
+    check(dusk != plain && view(classic, 8, "") != dusk && view(classic, -1, "") == plain,
+          "sky moves and switching it off restores the original view");
+    auto seasonal = classic;
+    seasonal["theme"] = "sakura";
+    view(seasonal, 0, "sky-sakura");
+    for (const auto* id : {"christmas", "halloween"}) {
+        seasonal["season"] = id;
+        view(seasonal, 0, id);
+        f.renderer.begin(1, mine.skyColor());
+        const Vec3 eye{10, 4, 15};
+        f.renderer.world(mine, eye, -.53f, -.1f, 72, 0);
+        drawYardLife(mine, eye, 0);
+        if (!f.screenshots.empty())
+            f.renderer.screenshot(f.screenshots / (std::string(id) + "-yard.png"));
+        check(mine.snapshot() == saved, "seasonal scenery must preserve mined blocks");
+    }
+    check(view(classic, -1, "") == plain, "removing the overlay restores the quarry");
     auto leafHues = [&]() {
         std::vector<std::pair<long, long>> hues;
         for (const auto& v : mine.shellMesh().vertices) {
@@ -1705,6 +1744,13 @@ void rendererChecks(Fixture& f) {
         f.renderer.item({0, 0, 160, 160}, tool, tier);
         return f.readPixels();
     };
+    if (!f.screenshots.empty()) {
+        f.renderer.begin(1);
+        f.renderer.beginUI();
+        f.renderer.item({40, 40, 128, 128}, item("liquid_xp"));
+        f.renderer.item({200, 40, 128, 128}, item("rename_token"));
+        f.renderer.screenshot(f.screenshots / "xp-and-tag.png");
+    }
     const auto plainTool = toolIcon(0, false);
     const auto enchantedTool = toolIcon(7, true);
     const int handle = ((799 - 115) * 1280 + 45) * 4;
@@ -1754,6 +1800,7 @@ void rendererChecks(Fixture& f) {
         auto dyed = pet;
         dyed["pet_color"] = dye;
         f.renderer.item({petX, 0, 200, 200}, dyed);
+        f.renderer.item({petX + 80, 210, 40, 40}, dyed);
         petX += 200;
     }
     const auto palette = f.readPixels();
