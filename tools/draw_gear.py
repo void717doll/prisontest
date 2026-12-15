@@ -57,9 +57,9 @@ def tools():
     # Draw one blade up to the handle axis (x + y = 15).
     steel = {".": 0, "o": 43, "s": 86, "m": 152, "l": 207, "w": 247}
     edge = (
-        ".....oooo",
-        ".....osllwoo",
-        "......oosmlwoo",
+        "...oooooo",
+        "..osmmlllwoo",
+        "...oooossmlwoo",
         "........osmlw",
         ".........osm",
         "..........o",
