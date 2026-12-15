@@ -68,16 +68,15 @@ def tools():
         y = 14 - x
         pen.point((x, y), "#cb8844" if x % 3 else "#a76632")
         pen.point((x, y + 1), "#874a25")
+    head = Tile()
     for y, row in enumerate(edge):
         for x, shade in enumerate(row):
             if steel[shade]:
                 pen.point([(x, y), (15 - y, 15 - x)], (steel[shade],) * 3)
+                # Center the same blade in its slot without the handle.
+                head.pen.point([(x - 1, y + 1), (14 - y, 16 - x)], (steel[shade], 255))
     tool.save(ROOT / "prisontest_pickaxe.png")
-
-    t = Tile()
-    t.plate(126, 63, (1, 10), (5, 6), (10, 6), (14, 9), (9, 8), (6, 8))
-    t.box(111, 59, 7, 5, 2, 5)
-    t.save("pick_part_head")
+    head.save("pick_part_head")
 
     t = Tile()
     t.box(123, 56, 7, 2, 3, 12)
@@ -88,10 +87,10 @@ def tools():
     t.save("pick_part_rod")
 
     t = Tile()
-    for x, v in ((0, 114), (4, 174)):
-        t.plate(v, 50, (2 + x, 6), (5 + x, 4), (9 + x, 8), (6 + x, 11))
-        t.inset(46, (4 + x, 6), (5 + x, 6), (7 + x, 8), (6 + x, 9))
-    t.stroke(213, (6, 6), (9, 9))
+    t.plate(134, 72, (1, 12), (12, 1), (14, 3), (3, 14))
+    t.plate(168, 80, (1, 3), (3, 1), (14, 12), (12, 14))
+    t.box(117, 62, 6, 6, 4, 4)
+    t.box(206, 46, 7, 7, 2, 2)
     t.save("pick_part_binding")
 
     t = Tile()

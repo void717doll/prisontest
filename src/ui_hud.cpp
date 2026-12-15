@@ -423,20 +423,18 @@ void UI::Impl::tooltip() {
         lines.push_back({{"Right-click to unequip.", foreground}});
         lines.push_back({{"Drag back to inventory to unequip.", foreground}});
     }
-    const bool pickaxe = hovered->item.get("id", "") == "pickaxe";
-    const int font = pickaxe ? 14 : 16;
-    auto rowHeight = [pickaxe](const LoreLine& line) {
-        const bool blank = std::all_of(line.begin(), line.end(), [](const TextSpan& span) {
-            return span.text.empty();
-        });
-        return blank ? (pickaxe ? 5.f : 9.f) : (pickaxe ? 14.f : 18.f);
-    };
-    float width = 180, height = 16;
-    for (const auto& line : lines) {
-        width = std::max(width, loreWidth(line, font) + 24);
-        height += rowHeight(line);
-    }
+    float width = 180;
+    for (const auto& line : lines)
+        width = std::max(width, loreWidth(line, 16) + 24);
     width = std::min(width, draw.width() - 20);
+    auto rowHeight = [](const LoreLine& line) {
+        return std::any_of(line.begin(), line.end(), [](const TextSpan& span) { return !span.text.empty(); })
+                   ? 18.f
+                   : 9.f;
+    };
+    float height = 16;
+    for (const auto& line : lines)
+        height += rowHeight(line);
     const float x = std::min(mouseX + 16, draw.width() - width - 8);
     const float top = 8, bottom = draw.height() - 8;
     const float anchor = std::clamp(mouseY + 17, top, std::max(top, bottom - height));
@@ -451,7 +449,7 @@ void UI::Impl::tooltip() {
     draw.clip({x + 5, clipTop, width - 12, std::min(y + height - 6, bottom) - clipTop});
     float lineY = y + 8;
     for (const auto& line : lines) {
-        loreLine(x + 11, lineY, line, font);
+        loreLine(x + 11, lineY, line, 16);
         lineY += rowHeight(line);
     }
     draw.unclip();

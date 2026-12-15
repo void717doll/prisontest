@@ -34,11 +34,9 @@
           "title": "Mining and currencies",
           "body": [
             "Mine blocks to earn money, tokens and pickaxe EXP. Spend money on ranks, tokens on enchants, and points in /pointshop.",
-            "Open /pickaxe for your tool, /inventory for items, and /settings for display and gameplay options.",
-            "The minecart starts to the right of spawn. Step close and press F to ride or exit. Hold W to boost or S to brake. Each lap ends where you boarded."
+            "Open /pickaxe for your tool, /inventory for items, and /settings for display and gameplay options."
           ],
           "keywords": [
-            "minecart",
             "new",
             "start",
             "money",

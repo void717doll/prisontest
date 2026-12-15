@@ -2,7 +2,6 @@
 #include "prison/quarry.hpp"
 #include "prison/ui.hpp"
 #include "prison/world.hpp"
-#include "prison/minecart.hpp"
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include <cmath>
@@ -1466,22 +1465,18 @@ void quarryArt(Fixture& f) {
     mine.reset(0, 0, 72);
     while (mine.resetting() || mine.pendingChunks())
         mine.step();
-    const MineTrack track(mine);
-    auto yard = [&](float distance, Vec3 offset, float yaw, float pitch, const std::string& name) {
-        const auto pose = track.at(distance);
-        f.renderer.begin(1, mine.skyColor());
-        f.renderer.world(mine, pose.center + offset, yaw, pitch, 72);
-        drawYardLife(mine, distance * .2f);
-        drawMinecart(pose.center, pose.yaw, distance);
-        if (!f.screenshots.empty())
+    if (!f.screenshots.empty()) {
+        auto yard = [&](Vec3 eye, float yaw, float pitch, const std::string& name) {
+            f.renderer.begin(1, mine.skyColor());
+            f.renderer.world(mine, eye, yaw, pitch, 72);
+            drawYardLife(mine, 0);
             f.renderer.screenshot(f.screenshots / (name + ".png"));
-        return f.readPixels();
-    };
-    const auto parked = yard(0, {2.7f, 1.7f, -3}, 2.4088f, -.28f, "cart-station");
-    check(yard(2, {.7f, 1.7f, -3}, 2.4088f, -.28f, "cart-departure") != parked, "cart leaves the station");
-    yard(3, {0, 1.78f, 0}, -1.57f, -.37f, "cart-seat");
-    yard(0, {-5, 5, 6}, 0, -.28f, "mine-yard");
-    yard(0, {-9, 1.9f, -.75f}, 2.23f, -.12f, "mine-depot");
+        };
+        yard({10.5f, 6.4f, 21.8f}, 0, -.56f, "cart-station");
+        yard({0, 6.5f, 24}, 0, -.28f, "mine-yard");
+        yard({-4, 3.6f, 17}, 2.23f, -.12f, "mine-depot");
+        yard({18.8f, 5.5f, 11}, -.39f, -.15f, "mine-garden");
+    }
     const auto saved = mine.snapshot();
     auto fingerprint = [](const std::vector<unsigned char>& pixels) {
         std::uint64_t hash = 14695981039346656037ull;
@@ -1505,6 +1500,21 @@ void quarryArt(Fixture& f) {
         return pixels;
     };
     const auto classic = sanitizeQuarryStyle(Value(), 0);
+    auto leafHues = [&]() {
+        std::vector<std::pair<long, long>> hues;
+        for (const auto& v : mine.shellMesh().vertices) {
+            const int tile = int(v.v * TerrainAtlasRows) * TerrainAtlasColumns + int(v.u * TerrainAtlasColumns);
+            if (tile != TerrainLeavesTile)
+                continue;
+            // Channel ratios cancel the brightness differences between faces.
+            const float brightness = std::max(.001f, v.r + v.g + v.b);
+            hues.emplace_back(std::lround(100 * v.r / brightness), std::lround(100 * v.b / brightness));
+        }
+        return hues;
+    };
+    const auto originalHues = leafHues();
+    check(std::set(originalHues.begin(), originalHues.end()).size() > 1,
+          "leaves vary in hue independently of face lighting");
     std::set<std::uint64_t> themes;
     const std::string themeCategory = "theme";
     for (const auto& choice : quarryChoices(themeCategory)) {
@@ -1540,6 +1550,7 @@ void quarryArt(Fixture& f) {
         return images;
     };
     mine.setQuarryStyle(classic);
+    check(leafHues() == originalHues, "rebuilding the classic quarry preserves each leaf tint");
     const auto bedrock = lining();
     for (const auto& choice : quarryChoices(themeCategory)) {
         auto style = classic;

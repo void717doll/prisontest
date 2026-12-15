@@ -1,6 +1,5 @@
 #include "prison/world.hpp"
 #include "prison/bosses.hpp"
-#include "prison/minecart.hpp"
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -39,44 +38,21 @@ void checkMetalBands(const Mine& mine) {
     check(found, "yard needs a thin metal band for texture coverage");
 }
 
-void checkMinecart(Mine& mine) {
-    const MineTrack track(mine);
-    const auto parkedPose = track.at(0);
-    const auto start = parkedPose.center;
-    mine.setActors({}, &parkedPose);
-    check(!mine.spaceFree(start, .3f, 1.8f), "walking cannot pass through the parked cart");
-    mine.setActors({}, nullptr);
-    auto previous = start;
-    for (float d = .25f; d < track.length() + .25f; d += .25f) {
-        const auto point = track.at(d).center;
-        const float step = std::hypot(point.x - previous.x, point.z - previous.z);
-        check(std::abs(step - .25f) < .001f, "cart jumps or stalls at a bend or lap boundary");
-        check(mine.spaceFree(point + Vec3{0, .16f, 0}, .3f, 1.8f), "scenery blocks the rider");
-        previous = point;
+void checkOreSiding(const Mine& mine) {
+    const auto spawn = mine.spawn();
+    const float z = mine.maximum().z + 4.f;
+    const float left = spawn.x + 6, right = std::min(spawn.x + 16, mine.maximum().x + 3.5f);
+    check(mine.solidAt({spawn.x + 10, 2.8f, z}) && mine.solidAt({spawn.x + 10, 3.75f, z}),
+          "parked cart and ore load must be solid");
+    for (float rail : {z - .8f, z + .8f}) {
+        check(mine.solidAt({left + 2, 1.75f, rail}), "short siding needs both rails");
+        check(mine.solidAt({left + .5f, 2.45f, rail}) && mine.solidAt({right - .5f, 2.45f, rail}),
+              "each rail needs an inward-facing bumper at both ends");
     }
-
-    Minecart cart;
-    check(cart.nearby(track, start) && !cart.nearby(track, mine.spawn()), "boarding requires walking to the cart");
-    cart.board();
-    for (int i = 0; i < 20; ++i)
-        cart.advance(track, .05f, false, false);
-    const auto cruise = cart.speed;
-    cart.advance(track, .05f, true, false);
-    check(cruise > 0 && cart.speed > cruise, "boost accelerates beyond cruising speed");
-    for (int i = 0; i < 20; ++i)
-        cart.advance(track, .05f, false, true);
-    check(cart.speed == 0, "braking stops the cart");
-    float lastLap = 0;
-    for (int i = 0; i < 3000 && cart.laps < 2; ++i)
-        lastLap = cart.advance(track, .05f, true, false);
-    check(cart.laps == 2 && lastLap > 0 && cart.bestTime == lastLap,
-          "a faster second lap replaces the previous best time");
-    const Vec3 exit = cart.dismount(mine, track);
-    check(!cart.riding && cart.nearby(track, exit) && mine.spaceFree(exit, .3f, 1.8f),
-          "dismounting leaves the player beside the cart in clear space");
-    const auto parked = cart.travel;
-    cart.advance(track, .05f, true, false);
-    check(cart.travel == parked, "empty cart stays parked");
+    // The old loop was rendered without collisions, so check the actual mesh.
+    for (const auto& v : mine.shellMesh().vertices)
+        if (std::abs(v.x - spawn.x) < 2 && std::abs(v.z - spawn.z) < 1)
+            check(v.y <= 1.5f, "tracks must not cross the spawn path");
 }
 
 Data load(const std::filesystem::path& root) {
@@ -128,8 +104,8 @@ int main(int argc, char** argv) {
         mine.reset(0);
         check(mine.generation() == generation, "duplicate reset restarted generation");
         finish(mine);
-        checkMinecart(mine);
         checkMetalBands(mine);
+        checkOreSiding(mine);
         check(mine.remaining() > 0, "empty initial mine");
         check(mine.width() == 25 && mine.depth() == 25 && mine.height() == 7, "source dimensions changed");
         for (int x = -12; x <= 12; ++x)
@@ -196,7 +172,7 @@ int main(int argc, char** argv) {
               "prestige 50 does not match the reference maximum");
         check(growing.spawn().z > growing.maximum().z + 3, "expanded mine swallowed the spawn pad");
         finish(growing);
-        checkMinecart(growing);
+        checkOreSiding(growing);
         check(!growing.dig({0, -1, 0}).empty(), "expanded mine surface cannot be dug");
         const auto largeSaved = growing.snapshot();
         Mine largeRestored(data);

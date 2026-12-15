@@ -1,10 +1,10 @@
 #include "prison/world.hpp"
-#include "prison/minecart.hpp"
 #include "prison/quarry.hpp"
 #include "world_internal.hpp"
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <iterator>
 #include <set>
 #include <stdexcept>
 #include <string_view>
@@ -96,34 +96,16 @@ void boxMesh(std::vector<Vertex>& vertices, Vec3 low, Vec3 high, int tile) {
             }
     }
 }
-// Bend short sections of rail around the same centerline used by the rider.
-// Bake into the static yard mesh so the rails add no draw calls or collision boxes.
-void trackMesh(std::vector<Vertex>& vertices, const MineTrack& track) {
-    const int count = int(std::ceil(track.length() / .75f));
-    const float step = track.length() / count;
-    auto section = [&](float distance, float length, float offset, float halfWidth, float low, float high, int tile) {
-        const auto start = track.at(distance), end = track.at(distance + length);
-        const auto a = start.lateral(), b = end.lateral();
-        const auto first = vertices.size();
-        boxMesh(vertices, {0, low, offset - halfWidth}, {length, high, offset + halfWidth}, tile);
-        for (auto i = first; i < vertices.size(); ++i) {
-            auto& v = vertices[i];
-            const auto near = start.center + a * v.z;
-            const auto far = end.center + b * v.z;
-            const auto point = near + (far - near) * (v.x / length);
-            v.x = point.x;
-            v.z = point.z;
-            v.y += point.y;
-        }
-    };
-    for (int i = 0; i < count; ++i) {
-        const float d = i * step;
-        section(d, .24f, 0, .91f, -.14f, -.085f, TerrainTimberTile);
-        for (float z : {-.58f, .58f})
-            section(d, step, z, .065f, -.085f, 0, TerrainMetalTile);
-    }
+// Tint stacked foliage consistently across mesh rebuilds.
+Color leafTint(Vec3 centre) {
+    const auto x = std::uint32_t(std::lround(centre.x * 2));
+    const auto z = std::uint32_t(std::lround(centre.z * 2));
+    const auto key = (std::uint64_t(x) << 32) | z;
+    constexpr Color shades[] = {
+        {1, 1, 1}, {.75f, .94f, 1}, {1, .88f, .62f}, {.68f, .80f, .77f},
+        {.86f, 1, .66f}, {.87f, .83f, 1}, {1, .98f, .8f}};
+    return shades[hash(key) % std::size(shades)];
 }
-
 bool integer(const Json& v, double low, double high) {
     if (!v.isNumeric())
         return false;
@@ -302,7 +284,7 @@ void Mine::beginReset(int rank, std::int64_t prestige, std::uint64_t seed, const
     cursor_ = total_ = virtualMined_ = 0;
     resetRemaining_ = -1;
     blasts_.clear();
-    actorBoxes_.clear();
+    bossBoxes_.clear();
     live_.clear();
     std::fill(cells_.begin(), cells_.end(), 0);
     std::fill(livePositions_.begin(), livePositions_.end(), Missing);
@@ -509,10 +491,19 @@ void Mine::buildChunk(std::size_t n) {
 void Mine::buildShell() {
     buildScenery();
     shellMesh_.vertices.clear();
-    for (const auto& box : shell_)
+    for (const auto& box : shell_) {
+        const auto first = shellMesh_.vertices.size();
         boxMesh(shellMesh_.vertices, box.low, box.high, box.tile);
-    if (!options_["shaft"].isObject())
-        trackMesh(shellMesh_.vertices, MineTrack(*this));
+        if (box.tile != TerrainLeavesTile)
+            continue;
+        const auto tint = leafTint((box.low + box.high) * .5f);
+        for (auto i = first; i < shellMesh_.vertices.size(); ++i) {
+            auto& v = shellMesh_.vertices[i];
+            v.r *= tint.r;
+            v.g *= tint.g;
+            v.b *= tint.b;
+        }
+    }
     for (const auto& plant : plants_) {
         const Vec3 centre = plant.position + Vec3{0, plant.height * .5f, 0};
         const auto start = shellMesh_.vertices.size();
