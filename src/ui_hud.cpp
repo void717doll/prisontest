@@ -162,7 +162,8 @@ std::string hudTime(double seconds) {
 
 void UI::Impl::scoreboard() {
     struct Row {
-        std::string label, value;
+        LoreLine label;
+        std::string value;
         Color ink;
     };
     const Color white = chrome::mix(foreground, {1, 1, 1, 1}, .8f);
@@ -171,18 +172,20 @@ void UI::Impl::scoreboard() {
     const double cash = state.get("money", 0).asDouble();
     std::vector<Row> rows;
     rows.reserve(11);
-    rows.push_back({"Money", compact(cash), hexColor("#86edaf")});
+    auto addRow = [&](const std::string& label, const std::string& value, Color ink) {
+        rows.push_back({{{label, muted}}, value, ink});
+    };
+    addRow("Money", compact(cash), hexColor("#86edaf"));
     for (const char* wallet : {"tokens", "sapphires", "rubies"})
-        rows.push_back({game.currencyName(wallet), compact(state.get(wallet, 0).asDouble()),
-                        currencyColor(game.data, wallet)});
-    rows.push_back({"Points", compact(state.get("points", 0).asDouble()), brass});
+        addRow(game.currencyName(wallet), compact(state.get(wallet, 0).asDouble()), currencyColor(game.data, wallet));
+    addRow("Points", compact(state.get("points", 0).asDouble()), brass);
     const auto wallets = rows.size();
-    rows.push_back({"Blocks mined", blockCount(state.get("blocks_mined", 0).asDouble()), white});
-    rows.push_back({"Playtime", hudTime(state.get("playtime_seconds", 0).asDouble()), white});
+    addRow("Blocks mined", blockCount(state.get("blocks_mined", 0).asDouble()), white);
+    addRow("Playtime", hudTime(state.get("playtime_seconds", 0).asDouble()), white);
     const auto& pet = state["pet_data"]["active_pet"];
     if (pet.isObject())
-        rows.push_back({"Pet", pet.get("mood", "Joyful").asString() + " " +
-                                   pet.get("pet_type", "Rabbit").asString(), itemColor(pet)});
+        addRow("Pet", pet.get("mood", "Joyful").asString() + " " +
+                         pet.get("pet_type", "Rabbit").asString(), itemColor(pet));
     const auto& eggs = state["pet_data"]["hatchery"];
     if (!eggs.empty()) {
         const unsigned ready = std::count_if(eggs.begin(), eggs.end(), [](const Json& egg) {
@@ -193,33 +196,32 @@ void UI::Impl::scoreboard() {
             status = std::to_string(eggs.size() - ready) + " hatching";
         if (ready)
             status += (status.empty() ? "" : " / ") + std::to_string(ready) + " ready";
-        rows.push_back({"Hatchery", status, ready ? hexColor("#86edaf") : brass});
+        addRow("Hatchery", status, ready ? hexColor("#86edaf") : brass);
     }
     const auto multi = game.activeMultiplier("money");
     if (multi.remaining > 0) {
         auto amount = number(multi.amount, 2);
-        while (amount.back() == '0')
-            amount.pop_back();
-        if (amount.back() == '.')
+        if (amount.back() == '0')
             amount.pop_back();
         Json note;
         note["id"] = "multiplier";
-        rows.push_back({"Multi  " + amount + "x", hudTime(multi.remaining), itemColor(note)});
+        const Color tint = itemColor(note);
+        rows.push_back({{{"Multi (", muted}, {amount + "x", tint}, {")", muted}}, hudTime(multi.remaining), tint});
     }
     const double banked = state.get("autominer_time", 0).asDouble();
     if (banked > 0) {
         const int speed = std::clamp(state.get("autominer_bps", 3).asInt(), 1, 10);
         Json note;
         note["id"] = "automine_time";
-        rows.push_back({"Autominer  " + std::to_string(speed) + " BPS", hudTime(banked), itemColor(note)});
+        addRow("Autominer  " + std::to_string(speed) + " BPS", hudTime(banked), itemColor(note));
     }
 
     const auto rank = "Rank " + state.get("rank_name", "A").asString();
-    const auto prestige = "Prestige " + number(state.get("prestige_level", 0).asDouble());
+    const auto prestige = "P" + number(state.get("prestige_level", 0).asDouble());
     const auto next = nextRankText(game);
     float width = std::max(224.f, 158 + draw.textWidth(prestige, 14));
     for (const auto& row : rows)
-        width = std::max(width, 48 + draw.textWidth(row.label, 14) + draw.textWidth(row.value, 14));
+        width = std::max(width, 48 + loreWidth(row.label, 14) + draw.textWidth(row.value, 14));
     constexpr float step = 22;
     const Rect box = hudRect("scoreboard", {draw.width() - width - 15, 55, width, 86 + rows.size() * step});
     const float opacity = ctx.settings.get("scoreboard_opacity", .75).asFloat();
@@ -244,7 +246,7 @@ void UI::Impl::scoreboard() {
             y += 8;
         }
         const auto& row = rows[i];
-        draw.text(left, y, row.label, muted, 14);
+        loreLine(left, y, row.label, 14);
         draw.text(right - draw.textWidth(row.value, 14), y, row.value, row.ink, 14);
         y += step;
     }

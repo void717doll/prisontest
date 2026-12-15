@@ -69,7 +69,6 @@ def tools():
         y = 14 - x
         pen.point((x, y), "#cb8844" if x % 3 else "#a76632")
         pen.point((x, y + 1), "#874a25")
-        pen.point((x + 1, y + 1), "#412416")
     for y, row in enumerate(edge):
         for x, shade in enumerate(row):
             if steel[shade]:
