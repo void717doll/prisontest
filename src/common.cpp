@@ -110,6 +110,12 @@ Color hexColor(const std::string& v, Color fallback) {
 Color currencyColor(const Data& data, const std::string& id) {
     return hexColor(data.systems["currencies"][id].get("color", "#ffffff").asString());
 }
+Color rankColor(const Data& data, int rank) {
+    const auto& stone = data.mine["blocks"][std::clamp(rank, 0, 25) * 2];
+    const auto tile = stone.get("tile", "").asString();
+    const auto start = tile.find('#');
+    return start == std::string::npos ? Color{} : hexColor(tile.substr(start, 7));
+}
 Color tierColor(int tier) {
     static const char* colors[] = {"#e6e6e6", "#6f6f6f", "#ff4d4d", "#ff9f1c", "#ffe100", "#7ed957",
                                    "#00d084", "#00c2ff", "#3b82f6", "#6d5dfc", "#b84dff", "#ff4db8"};

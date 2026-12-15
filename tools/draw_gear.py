@@ -64,10 +64,24 @@ def tools():
         "..........om",
     )
     pen = ImageDraw.Draw(tool)
-    for x in range(11):
+    # The renderer preserves the cool steel shades and tints only grayscale pixels.
+    shaft = (
+        "#77828d",
+        "#a2acb6",
+        "#c1cbd4",
+        "#e2e9ef",
+        "#c1cbd4",
+        "#a2acb6",
+        "#8995a1",
+        "#a2acb6",
+        "#c1cbd4",
+        "#e2e9ef",
+        "#8995a1",
+    )
+    for x, highlight in enumerate(shaft):
         y = 14 - x
-        pen.point((x, y), "#cb8844" if x % 3 else "#a76632")
-        pen.point((x, y + 1), "#874a25")
+        pen.point((x, y), highlight)
+        pen.point((x, y + 1), "#525d69" if x else "#3c4752")
     for y, row in enumerate(edge):
         for x, shade in enumerate(row):
             if steel[shade]:
@@ -77,17 +91,17 @@ def tools():
     # Mirror the steel tips around the vertical rod in the parts menu.
     head = Tile()
     blade = (
-        ".....ooo",
-        "....olww",
-        "...olmmm",
-        "..olmsoo",
-        "..omo...",
-        ".oso....",
-        ".mo.....",
-        "os......",
-        "o.......",
+        "......oo",
+        "....oowl",
+        "...olwlm",
+        "..olmmss",
+        ".olmssoo",
+        ".mso....",
+        "omo.....",
+        "ms......",
+        "s.......",
     )
-    for y, row in enumerate(blade, 4):
+    for y, row in enumerate(blade, 3):
         for x, shade in enumerate(row):
             if steel[shade]:
                 head.pen.point([(x, y), (15 - x, y)], (steel[shade], 255))

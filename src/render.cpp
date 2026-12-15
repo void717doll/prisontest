@@ -1125,10 +1125,7 @@ void Renderer::mineHologram(const Mine& mine, Vec3 eye, float yaw, float pitch, 
     float y = height() * (.5f - vertical / (depth * tangent) * .5f);
     if (x < -210 || x > width() + 210 || y < -50 || y > height() + 50)
         return;
-    const auto& definition = p->data.mine["blocks"][std::clamp(rank, 0, 25) * 2];
-    std::string tile = definition.get("tile", "").asString();
-    auto start = tile.find('#');
-    Color tint = start == std::string::npos ? Color{} : hexColor(tile.substr(start, 7));
+    const Color tint = rankColor(p->data, rank);
     std::array<std::string, 2> lines = {"Your Mine",
                                         std::to_string(int(std::round(mine.minedRatio() * 100))) + "% mined"};
     if (shaft.isObject() && shaft.get("active", false) == true) {

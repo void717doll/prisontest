@@ -67,5 +67,6 @@ void replaceFile(const std::filesystem::path& source, const std::filesystem::pat
 std::string compact(double number);
 Color hexColor(const std::string& value, Color fallback = {1, 1, 1, 1});
 Color currencyColor(const Data& data, const std::string& id);
+Color rankColor(const Data& data, int rank);
 Color tierColor(int tier);
 } // namespace prison

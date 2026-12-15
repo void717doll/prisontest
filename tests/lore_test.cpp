@@ -59,6 +59,8 @@ int main(int argc, char** argv) {
                   same(summary[5].color, currencyColor(data, "tokens")),
               "summary brackets, timer, amounts and separator have independent colors");
         auto rank = nextRankText(game);
+        check(rank[0].text == "B" && same(rank[0].color, hexColor("#6aa9ff")),
+              "next rank B uses the blue of its mine");
         check(rank.size() == 4 && same(rank[1].color, white) && same(rank[3].color, white) &&
                   same(rank[2].color, hexColor("#ff5555")),
               "unaffordable rank price stays red inside white brackets");
@@ -67,6 +69,10 @@ int main(int argc, char** argv) {
               "exactly enough money makes the rank price green");
         Game finalRank(data);
         finalRank.newWorld(true);
+        finalRank.state["rank_index"] = 24;
+        const auto lastLetter = nextRankText(finalRank);
+        check(lastLetter[0].text == "Z" && same(lastLetter[0].color, hexColor("#e1979f")),
+              "next rank Z uses the rose of its mine");
         finalRank.state["rank_index"] = 25;
         finalRank.state["prestige_level"] = 1;
         finalRank.state["total_prestige"] = 1;

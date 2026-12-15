@@ -1685,11 +1685,11 @@ void rendererChecks(Fixture& f) {
     const auto plainTool = toolIcon(0, false);
     const auto enchantedTool = toolIcon(7, true);
     const int handle = ((799 - 115) * 1280 + 45) * 4;
-    check(plainTool != enchantedTool && plainTool[handle] > plainTool[handle + 1] &&
-              plainTool[handle + 1] > plainTool[handle + 2] &&
+    check(plainTool != enchantedTool && plainTool[handle] > 60 && plainTool[handle] < plainTool[handle + 1] &&
+              plainTool[handle + 1] < plainTool[handle + 2] &&
               std::equal(plainTool.begin() + handle, plainTool.begin() + handle + 3,
                          enchantedTool.begin() + handle),
-          "the wood stays brown while prestige and glint recolor the pick head");
+          "the steel handle keeps its cool gray shades while prestige and glint recolor the head");
     auto held = [&](const Value& value) {
         f.renderer.begin(1);
         f.renderer.held(value, 3, settings, 0);
@@ -1706,6 +1706,16 @@ void rendererChecks(Fixture& f) {
           "changing hand view must rotate the cached model");
     if (!f.screenshots.empty())
         f.renderer.screenshot(f.screenshots / "cached-pickaxe.png");
+    auto enchantedPick = pickaxe;
+    enchantedPick["enchanted"] = true;
+    settings["tool_angle"] = 90;
+    f.renderer.begin(1);
+    f.renderer.held(enchantedPick, 7, settings, 0);
+    const auto recolored = f.readPixels();
+    const int shaft = ((799 - 737) * 1280 + 975) * 4;
+    check(first != recolored && first[shaft] > 60 && first[shaft] < first[shaft + 2] &&
+              std::equal(first.begin() + shaft, first.begin() + shaft + 3, recolored.begin() + shaft),
+          "held steel handle must ignore prestige and glint");
     auto crystal = item("crystal");
     crystal["tier"] = 4;
     held(crystal);

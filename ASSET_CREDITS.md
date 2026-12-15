@@ -1,8 +1,8 @@
 # grayscale demo credits
 
 - [Gear and mine materials](tools/draw_gear.py) generates 24
-  textures from geometry and shaded surfaces. The game tints the grayscale
-  metal and leaves the wooden pickaxe handle brown.
+  textures from geometry and shaded surfaces. Prestige and enchantments tint the
+  pickaxe head. The steel handle keeps its original shades.
 - [Game lettering](src/ui_lettering.hpp) draws the 6×8 pixel font throughout the game.
   DejaVu Sans covers additional characters.
 - [Block art](tools/generate_block_art.py) draws the mining fracture.
