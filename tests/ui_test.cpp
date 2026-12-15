@@ -1566,6 +1566,12 @@ void quarryArt(Fixture& f) {
         drawYardLife(mine, eye, 0);
         if (!f.screenshots.empty())
             f.renderer.screenshot(f.screenshots / (std::string(id) + "-yard.png"));
+        const auto gateEye = mine.spawn() + Vec3{0, 1.62f, 4.5f};
+        f.renderer.begin(1, mine.skyColor());
+        f.renderer.world(mine, gateEye, 0, 0, 72);
+        drawYardLife(mine, gateEye, 0);
+        if (!f.screenshots.empty())
+            f.renderer.screenshot(f.screenshots / (std::string(id) + "-gate.png"));
         check(mine.snapshot() == saved, "seasonal scenery must preserve mined blocks");
     }
     check(view(classic, "") == plain, "removing the overlay restores the quarry");
