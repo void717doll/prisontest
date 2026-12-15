@@ -299,12 +299,17 @@ void UI::Impl::hud() {
     }
     if (ctx.settings.get("show_inventory_icon", true).asBool()) {
         const auto& slots = game.state["inventory_slots"];
-        const bool full = std::all_of(slots.begin(), slots.end(), [](const Json& slot) { return slot.isObject(); });
+        const auto occupied = std::count_if(slots.begin(), slots.end(), [](const Json& slot) {
+            return slot.isObject();
+        });
+        const bool full = occupied == int(slots.size());
+        const auto count = std::to_string(occupied) + "/" + std::to_string(slots.size());
         const bool pouch = held.get("id", "") == "pouch";
-        const Rect pack = hudRect("inventory", {width - 44, height - 104, 28, pouch ? 64.f : 28.f});
+        const Rect pack = hudRect("inventory", {width - 110, height - 104, 98, pouch ? 64.f : 28.f});
         draw.image({pack.x, pack.y, 28, 28},
                    full ? "textures/inventory_pack_full.png" : "textures/inventory_pack.png",
                    full ? Color{1, .38f, .32f, 1} : Color{1, 1, 1, 1});
+        label(pack.x + 34, pack.y + 6, count, 14);
         if (pouch) {
             draw.item({pack.x, pack.y + 36, 28, 28}, held);
             const auto& contents = held["items"];

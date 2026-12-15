@@ -1376,7 +1376,8 @@ void savedHud(Fixture& f) {
     f.fresh();
     const auto pack = f.pixels();
     f.game.state["inventory_slots"][10] = item("crystal");
-    check(pack == f.pixels(), "partial backpack occupancy does not add a counter");
+    check(pack != f.pixels(), "backpack counter updates when a non-hotbar slot fills");
+    f.paint("inventory-count");
     for (int i = 1; i < 36; ++i)
         f.game.state["inventory_slots"][i] = item("crystal");
     const auto full = f.pixels();
