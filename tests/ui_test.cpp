@@ -981,6 +981,12 @@ void feedbackAndMultipliers(Fixture& f) {
     egg["ready"] = false;
     f.game.state["pet_data"]["hatchery"].append(egg);
     f.paint("scoreboard-extras");
+    f.key(SDLK_F8);
+    f.paint("hud-active-timers");
+    f.drag({640, 24}, {420, 220});
+    check(f.context.settings["hud"]["bossbar"]["y"].asDouble() > .2, "active timers drag directly");
+    f.key(SDLK_F8);
+    f.context.settings["hud"].removeMember("bossbar");
 
     f.context.playing = false;
     f.open("import");

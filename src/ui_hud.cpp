@@ -89,22 +89,17 @@ Rect UI::Impl::bossBars() {
             x = left >= right ? (box.x - width) / 2 : box.x + box.w + (right + 24 - width) / 2;
         }
     }
-    const bool preview = editing && !fighting;
-    const float bossHeight = fighting || preview ? 65.f : 0.f;
+    if (!fighting && bars.empty()) {
+        const Rect box = hudRect("bossbar", {x, 9, width, 39});
+        label(box.x + 12, box.y + 10, "Boss bar", 15);
+        return box;
+    }
+    const float bossHeight = fighting ? 65.f : 0.f;
     const float spacing = bars.empty() ? 0 : std::min(39.f, (draw.height() * .5f - bossHeight - 25) / bars.size());
-    const float stackHeight = bossHeight + (bossHeight && !bars.empty() ? 5 : 0) + spacing * bars.size();
+    const float stackHeight = bossHeight + (fighting && !bars.empty() ? 5 : 0) + spacing * bars.size();
     Rect bounds = hudRect("bossbar", {x, 9, width, stackHeight});
     x = bounds.x;
     float y = bounds.y;
-    if (preview) {
-        chrome::cut(draw, {x, y, width, bossHeight}, chrome::ink, 5);
-        draw.text(x + 12, y + 9, "Boss bar", brass, 16);
-        const std::string hint = "Drag to move";
-        draw.text(x + width - 12 - draw.textWidth(hint, 14), y + 10, hint, foreground, 14);
-        chrome::well(draw, {x + 10, y + 34, width - 20, 18}, dim(brass, .24f), outline);
-        draw.rect({x + 13, y + 38, (width - 26) * .67f, 11}, brass);
-        y += 70;
-    }
     if (fighting) {
         const auto tint = hexColor(boss["color"].asString());
         const auto hp = boss["health"].asString() + " / " + boss["maximum"].asString() + " HP";
@@ -179,7 +174,7 @@ void UI::Impl::scoreboard() {
     rows.push_back({"Money", compact(cash), hexColor("#86edaf")});
     for (const char* wallet : {"tokens", "sapphires", "rubies"})
         rows.push_back({game.currencyName(wallet), compact(state.get(wallet, 0).asDouble()),
-                        chrome::mix(currencyColor(game.data, wallet), white, .36f)});
+                        currencyColor(game.data, wallet)});
     rows.push_back({"Points", compact(state.get("points", 0).asDouble()), brass});
     const auto wallets = rows.size();
     rows.push_back({"Blocks mined", blockCount(state.get("blocks_mined", 0).asDouble()), white});
@@ -187,7 +182,7 @@ void UI::Impl::scoreboard() {
     const auto& pet = state["pet_data"]["active_pet"];
     if (pet.isObject())
         rows.push_back({"Pet", pet.get("mood", "Joyful").asString() + " " +
-                                   pet.get("pet_type", "Rabbit").asString(), white});
+                                   pet.get("pet_type", "Rabbit").asString(), itemColor(pet)});
     const auto& eggs = state["pet_data"]["hatchery"];
     if (!eggs.empty()) {
         const unsigned ready = std::count_if(eggs.begin(), eggs.end(), [](const Json& egg) {
@@ -198,7 +193,7 @@ void UI::Impl::scoreboard() {
             status = std::to_string(eggs.size() - ready) + " hatching";
         if (ready)
             status += (status.empty() ? "" : " / ") + std::to_string(ready) + " ready";
-        rows.push_back({"Hatchery", status, ready ? hexColor("#86edaf") : white});
+        rows.push_back({"Hatchery", status, ready ? hexColor("#86edaf") : brass});
     }
     const auto multi = game.activeMultiplier("money");
     if (multi.remaining > 0) {
@@ -207,18 +202,22 @@ void UI::Impl::scoreboard() {
             amount.pop_back();
         if (amount.back() == '.')
             amount.pop_back();
-        rows.push_back({"Multi  " + amount + "x", hudTime(multi.remaining), white});
+        Json note;
+        note["id"] = "multiplier";
+        rows.push_back({"Multi  " + amount + "x", hudTime(multi.remaining), itemColor(note)});
     }
     const double banked = state.get("autominer_time", 0).asDouble();
     if (banked > 0) {
         const int speed = std::clamp(state.get("autominer_bps", 3).asInt(), 1, 10);
-        rows.push_back({"Autominer  " + std::to_string(speed) + " BPS", hudTime(banked), white});
+        Json note;
+        note["id"] = "automine_time";
+        rows.push_back({"Autominer  " + std::to_string(speed) + " BPS", hudTime(banked), itemColor(note)});
     }
 
     const auto rank = "Rank " + state.get("rank_name", "A").asString();
     const auto prestige = "Prestige " + number(state.get("prestige_level", 0).asDouble());
     const auto next = nextRankText(game);
-    float width = std::max(224.f, 136 + draw.textWidth(prestige, 14));
+    float width = std::max(224.f, 158 + draw.textWidth(prestige, 14));
     for (const auto& row : rows)
         width = std::max(width, 48 + draw.textWidth(row.label, 14) + draw.textWidth(row.value, 14));
     constexpr float step = 22;
@@ -230,7 +229,10 @@ void UI::Impl::scoreboard() {
     chrome::cut(draw, box, panel, 4);
     const Color rule{.64f, .72f, .83f, opacity * .4f};
     draw.rect({left, box.y + 58, width - 28, 1}, rule);
-    lettering::heading(draw, left, box.y + 10, rank, brass, 94);
+    for (float top : {box.y + 10, box.y + 17})
+        for (int dx = -3; dx <= 3; ++dx)
+            draw.rect({left + 9 + dx * 3, top + std::abs(dx) * 2, 3, 4}, brass);
+    lettering::heading(draw, left + 29, box.y + 10, rank, brass, 94);
     draw.text(right - draw.textWidth(prestige, 14), box.y + 10, prestige, white, 14);
     draw.text(left, box.y + 33, "Next rank", muted, 14);
     loreLine(right - loreWidth(next, 14), box.y + 33, next, 14);
