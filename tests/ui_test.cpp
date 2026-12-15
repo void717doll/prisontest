@@ -1475,6 +1475,7 @@ void quarryArt(Fixture& f) {
         yard({10.5f, 6.4f, 21.8f}, 0, -.56f, "cart-station");
         yard({0, 6.5f, 24}, 0, -.28f, "mine-yard");
         yard({-4, 3.6f, 17}, 2.23f, -.12f, "mine-depot");
+        yard({17.65f, 6.62f, 6.5f}, -.43f, -1.5707963f, "lamp-cap");
         yard({18.8f, 5.5f, 11}, -.39f, -.15f, "mine-garden");
         Mine wide(f.game.data);
         wide.reset(0, MineSizePrestigeCap, 72);

@@ -63,14 +63,22 @@ void boxMesh(std::vector<Vertex>& vertices, Vec3 low, Vec3 high, int tile) {
         else if (extent.z > std::max(extent.x, extent.y))
             grain = 2;
     }
+    // The overhang on a square metal cap belongs to the same panel as its centre.
+    const bool cap = tile == TerrainMetalTile && std::abs(extent.x - extent.z) < .001f &&
+                     extent.x >= 1 && extent.x < 1.5f && extent.y < 1;
     // Center narrow strips, but continue the pattern at the last partial repeat of a larger surface.
     auto offset = [](float length, float span, bool reversed) {
         return length < 1 ? (1 - span) * .5f : reversed ? 1 - span : 0.f;
     };
     // only the surfaces need vertices, including partial blocks at the entry platform.
     for (int side = 0; side < 6; ++side) {
-        if (tile == TerrainBannerTile) {
-            face(vertices, (low + high) * .5f, side, tile, extent);
+        if (tile == TerrainBannerTile || cap) {
+            TileRegion region;
+            if (cap && side < 4) {
+                region.height = extent.y;
+                region.v = (1 - extent.y) * .5f;
+            }
+            face(vertices, (low + high) * .5f, side, tile, extent, region);
             continue;
         }
         const int a = side < 2 ? 0 : side < 4 ? 2 : 0;

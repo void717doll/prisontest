@@ -22,11 +22,21 @@ void finish(Mine& mine) {
 }
 void checkMetalBands(const Mine& mine) {
     const auto& vertices = mine.shellMesh().vertices;
-    bool found = false;
+    bool found = false, cap = false;
     for (std::size_t i = 0; i + 5 < vertices.size(); i += 6) {
         const auto& a = vertices[i + 1];
         const auto& b = vertices[i + 2];
         const int tile = int(a.v * TerrainAtlasRows) * TerrainAtlasColumns + int(a.u * TerrainAtlasColumns);
+        if (tile == TerrainMetalTile && a.y == 5 && b.y == 5 && vertices[i].y == 5 &&
+            std::abs(a.x - vertices[i].x) > 0 && std::abs(a.z - b.z) > 0) {
+            cap = true;
+            check(std::abs(a.x - vertices[i].x - 1.2f) < .001f && std::abs(a.z - b.z - 1.2f) < .001f,
+                  "lamp cap must have one continuous top face");
+            const float full = 1.f - 1.f / TerrainTileSize;
+            check(std::abs((a.u - vertices[i].u) * TerrainAtlasColumns - full) < .001f &&
+                      std::abs((a.v - b.v) * TerrainAtlasRows - full) < .001f,
+                  "lamp cap must show one complete metal panel");
+        }
         const float height = std::abs(a.y - b.y);
         if (tile != TerrainMetalTile || height == 0 || height >= .5f)
             continue;
@@ -35,6 +45,7 @@ void checkMetalBands(const Mine& mine) {
         check(std::abs(span - height * (1.f - 1.f / TerrainTileSize)) < .001f,
               "thin metal bands must crop the texture to their height");
     }
+    check(cap, "missing walkway lamp cap");
     check(found, "yard needs a thin metal band for texture coverage");
 }
 
