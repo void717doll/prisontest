@@ -143,6 +143,29 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
     using world_detail::random;
     const Hills hills{left, right, back, front, spawn_.x - 5};
     auto& mesh = shellMesh_.vertices;
+    auto nearPumpkin = [&](Vec3 point, float radius) {
+        return std::any_of(pumpkins_.begin(), pumpkins_.end(), [&](Vec3 p) {
+            return std::abs(p.x - point.x) < radius && std::abs(p.z - point.z) < radius;
+        });
+    };
+    if (quarryStyle_["season"] == "halloween") {
+        // Sample the grassy strip between the perimeter wall and the first trees.
+        for (int i = 0; i < 32 && pumpkins_.size() < 4; ++i) {
+            const auto key = world_detail::hash(width_) + 900 + i * 3;
+            const float t = .1f + .8f * random(key);
+            const float offset = 1.05f + random(key + 1) * .65f;
+            const auto edge = world_detail::hash(key + 2) % 4;
+            const float x = edge < 2 ? left + (right - left) * t : edge == 2 ? left - offset : right + offset;
+            const float z = edge >= 2   ? back + (front - back) * t
+                            : edge == 0 ? back - offset
+                                        : front + offset;
+            if (hills.foundation(x, z))
+                continue;
+            const auto spot = hills.ground(x, z);
+            if (!nearPumpkin(spot, 7))
+                pumpkins_.push_back(spot);
+        }
+    }
     int seed = 401;
     for (float x = left - Margin; x < right + Margin; ++x) {
         for (float z = back - Margin; z < front + Margin; ++z) {
@@ -154,6 +177,8 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
             if (hills.foundation(x + .5f, z + .5f) || random(seed) > .44f + .17f * patch)
                 continue;
             const auto p = hills.ground(x + .2f + .6f * random(seed + 1), z + .2f + .6f * random(seed + 2));
+            if (nearPumpkin(p, .83f))
+                continue;
             const bool flowers = random(seed + 4) < .52f && std::sin(x * .7f) + std::cos(z * .6f) > .65f;
             const int tile = flowers ? TerrainFlowerTile + seed % TerrainFlowerVariants
                                      : TerrainTallGrassTile + seed % TerrainTallGrassVariants;
@@ -182,6 +207,8 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
                 const auto p = bush + along * (i * 1.15f);
                 const auto foot = hills.ground(p.x, p.z);
                 const float radius = (i == 0 ? 1.f : .62f) + .42f * random(seed + 14 + i);
+                if (nearPumpkin(foot, radius + .55f))
+                    continue;
                 cluster(mesh, foot + Vec3{0, radius * .4f, 0}, radius, stone ? Color{} : leafTint(foot),
                         seed + i * 23, stone ? TerrainRockTile : TerrainLeavesTile);
             }

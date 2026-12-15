@@ -489,6 +489,7 @@ void Mine::buildChunk(std::size_t n) {
 }
 void Mine::buildShell() {
     shellMesh_.vertices.clear();
+    pumpkins_.clear();
     buildScenery();
     for (const auto& box : shell_)
         boxMesh(shellMesh_.vertices, box.low, box.high, box.tile);

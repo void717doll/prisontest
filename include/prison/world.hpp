@@ -165,6 +165,9 @@ class Mine {
     const std::vector<Plant>& plants() const {
         return plants_;
     }
+    const std::vector<Vec3>& pumpkins() const {
+        return pumpkins_;
+    }
     Json snapshot() const;
     bool loadSnapshot(const Json& snapshot, int rank, std::int64_t totalPrestige = 0);
 
@@ -200,6 +203,7 @@ class Mine {
     std::vector<Box> shell_;
     std::vector<Box> bossBoxes_;
     std::vector<Plant> plants_;
+    std::vector<Vec3> pumpkins_;
     std::deque<std::size_t> dirty_;
     std::vector<bool> dirtyFlags_;
     std::deque<Blast> blasts_;

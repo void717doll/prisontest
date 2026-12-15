@@ -1572,10 +1572,21 @@ void quarryArt(Fixture& f) {
         drawYardLife(mine, gateEye, 0);
         if (!f.screenshots.empty())
             f.renderer.screenshot(f.screenshots / (std::string(id) + "-gate.png"));
-        if (!f.screenshots.empty() && seasonal["season"] == "halloween") {
-            const auto detail = mine.spawn() + Vec3{3.84f, .55f, 2.75f};
+        if (seasonal["season"] == "halloween") {
+            check(!mine.pumpkins().empty() && mine.pumpkins().size() <= 4, "sparse Halloween pumpkins");
+            for (const auto p : mine.pumpkins())
+                check(p.x < mine.minimum().x - 6.5f || p.x > mine.maximum().x + 6.5f ||
+                          p.z < mine.minimum().z - 6.5f || p.z > mine.spawn().z + 5.5f,
+                      "pumpkins belong outside the perimeter wall");
+        } else {
+            check(mine.pumpkins().empty(), "no pumpkins at Christmas");
+        }
+        if (!f.screenshots.empty() && !mine.pumpkins().empty()) {
+            const auto p = mine.pumpkins().front();
+            const float yaw = std::atan2(-p.x, -p.z);
+            const auto detail = p + Vec3{.96f * std::sin(yaw), 1.2f, .96f * std::cos(yaw)};
             f.renderer.begin(1, mine.skyColor());
-            f.renderer.world(mine, detail, 0, -.34f, 72);
+            f.renderer.world(mine, detail, yaw, -.72f, 72);
             drawYardLife(mine, detail, 0);
             f.renderer.screenshot(f.screenshots / "pumpkins.png");
         }

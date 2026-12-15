@@ -253,17 +253,10 @@ void drawSeason(const Mine& mine, Vec3 eye, float seconds) {
         quad({(left + right) / 2, 5.98f, back + .405f}, {(right - left) / 2, 0, 0}, {0, .05f, 0});
         snowfall(eye, seconds);
     } else {
-        const int spans = static_cast<int>(std::ceil((front - back) / 9));
-        for (float side : {-1.f, 1.f}) {
-            const auto x = mine.spawn().x + side * 4.12f;
-            pumpkin({x, 1.5f, gate + 3.06f}, {0, 0, 1}, 1.17f);
-            pumpkin({x - side * .8f, 1.5f, gate + 3.22f}, {-side * .6f, 0, .8f}, .64f);
-            for (int i = 0; i <= spans; ++i) {
-                const float z = back + i * (front - back) / spans;
-                const float step = i == spans ? -1.f : 1.f;
-                pumpkin({(side < 0 ? left : right) + side * 1.14f, 1.5f, z + step},
-                        {-side * .8f, 0, step * .6f}, 1);
-            }
+        for (const auto& p : mine.pumpkins()) {
+            const Vec3 inward{(left + right) * .5f - p.x, 0, (front + back) * .5f - p.z};
+            const float distance = std::sqrt(inward.x * inward.x + inward.z * inward.z);
+            pumpkin(p - up * .065f, inward * (1 / distance), 1.f + .18f * std::sin(p.x + p.z));
         }
     }
     glEnd();
