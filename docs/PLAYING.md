@@ -4,6 +4,8 @@ see the [controls](../README.md#playing) or type `/help` in chat.
 each world keeps its own progress. press Esc to see the current world name.
 choose **Singleplayer** to rename or delete a world. confirming deletion
 removes the save and its backup.
+**Import World** makes a separate copy of a native or Godot `.json` save.
+paste its path or drop the file into the window; the original stays unchanged.
 
 ## ranks and rewards
 
@@ -28,13 +30,13 @@ pause in menus, challenge shafts and boss fights.
 ## mining
 
 every 2,500 blocks you break with the pickaxe adds 0.1x to mining money,
-tokens and EXP. rampage caps at +100x after 2.5 million blocks. enchants,
+tokens, gems and EXP. rampage caps at +100x after 2.5 million blocks. enchants,
 bombs and the autominer don't build the streak. the red bar appears above
 +0.1x. after 30 seconds idle, the streak drops 5% every 30 seconds until you
 resume mining.
 
 mine 250 blocks with your pickaxe to start a 45-second rush. the first
-doubles mining money, the second triples tokens and the third doubles EXP.
+doubles mining money, the second triples tokens and gems, and the third doubles EXP.
 the cycle repeats. each rush ends before the next 250 blocks start counting.
 check `/boosts` for progress. pausing freezes both rampage and rush timers.
 closing the world clears both.
@@ -62,7 +64,8 @@ flowers and banners without refilling the mine. each set unlocks at the
 listed total prestige or rebirth. total prestige carries across rebirths.
 
 in **Settings → Display → Seasonal Overlay**, choose **Christmas** for snow
-and lights or **Halloween** for pumpkins. **Off** restores the base scenery.
+and coloured lights, or **Halloween** for pumpkins, cobwebs and orange and
+purple lights. **Off** restores the base scenery.
 each world remembers its own overlay.
 
 ## equipment and pets

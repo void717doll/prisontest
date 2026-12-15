@@ -25,16 +25,19 @@
           "title": "worlds and offline play",
           "body": [
             "all game assets are included in the download. the first launch works offline without an asset download or cache.",
-            "create or choose a world from Singleplayer. inventory, progression, tutorial progress and statistics belong to that world and are saved on your computer."
+            "create or choose a world from Singleplayer. inventory, progression, tutorial progress and statistics belong to that world and are saved on your computer.",
+            "Singleplayer shows each world's play time. choose Rename to change its name, or Delete to review the confirmation. deleting a world removes its save and backup.",
+            "Import World copies a native or Godot save into a separate world. paste its .json file path or drop the save into the window. the original file stays unchanged."
           ],
-          "keywords": ["worlds", "offline", "saves", "download", "singleplayer"]
+          "keywords": ["worlds", "offline", "saves", "download", "singleplayer", "rename", "delete", "import"]
         },
         {
           "id": "welcome",
-          "title": "Mining and currencies",
+          "title": "mining and currencies",
           "body": [
-            "Mine blocks to earn money, tokens and pickaxe EXP. Spend money on ranks, tokens on enchants, and points in /pointshop.",
-            "Open /pickaxe for your tool, /inventory for items, and /settings for display and gameplay options."
+            "mine stone for money and ore for tokens. upgrade your pickaxe, reach rank Z and prestige with your gear intact.",
+            "mining also earns pickaxe EXP. higher levels open more enchants and crystal slots. sapphires and rubies pay for gem enchants and robot upgrades; points buy items in /pointshop and permanent mine upgrades.",
+            "open /pickaxe for your tool, /inventory for items, and /settings for display and gameplay options."
           ],
           "keywords": [
             "new",
@@ -46,12 +49,22 @@
           ]
         },
         {
+          "id": "controls",
+          "title": "controls and menus",
+          "body": [
+            "use WASD to move, Space to jump and the mouse to look around. hold left-click with your pickaxe to mine; right-click to use a held item. select a hotbar slot with 1-9 or the mouse wheel.",
+            "E opens inventory and M opens your pickaxe. choose More from either menu for mines, contracts, rewards, pets and storage. T opens chat; / starts a command. Esc goes back or pauses the game.",
+            "Settings → Controls changes mouse sensitivity and the inventory and pickaxe keys. Right Shift or F8 opens the HUD editor."
+          ],
+          "keywords": ["controls", "keys", "mouse", "hotbar", "inventory", "menus", "sensitivity", "hud"]
+        },
+        {
           "id": "rampage",
           "title": "rampage mining streak",
           "body": [
             "mine directly with your pickaxe to build rampage. every 2,500 raw blocks adds +0.1x mining money, tokens, gems and EXP, up to +100x for each. the streak caps at 2,500,000 blocks.",
             "after 30 seconds without directly mining a block, the streak loses 5%. another 5% is lost for each further 30 seconds idle. mining restarts the idle countdown and earns the lost boost back. leaving the world clears the streak.",
-            "the red boss bar appears only above +0.1x. it shows the streak, bonus and time until the next idle decay. enchant clears, bombs and automining never increase the streak or refresh its timer. automining and daily rewards receive no rampage bonus.",
+            "the red boss bar appears only above +0.1x. it shows the streak and boost; the bar empties as the next idle decay approaches. enchant clears, bombs and automining never increase the streak or refresh its timer. automining and daily rewards receive no rampage bonus.",
             "Pause freezes Rampage and Rush timers. Mine 250 blocks with your pickaxe to start a 45-second Rush. Rushes rotate between double money, triple tokens and gems, and double EXP. When one ends, mine another 250 blocks. Check /boosts for the next one."
           ],
           "keywords": ["rampage", "streak", "mining", "money", "tokens", "experience", "bonus", "boss bar", "rush", "boosts"]
@@ -139,10 +152,10 @@
             "open more → quarry styles to mix surroundings, paths, lamps, flowers and banners. classic is available from the start.",
             "total prestige unlocks sakura at p1, coral at p5, crystal at p10, frost at p25, mushroom at p50 and bamboo at p100.",
             "rebirths unlock volcanic at 1, desert at 5, willow at 10, cursed at 50, golden at 100, birch at 150, jungle at 200, redwood at 250, baobab at 300 and emerald at 500.",
-            "open settings → display to choose a seasonal overlay. halloween and christmas work with any quarry style. choose off to clear the decorations.",
+            "open Settings → Display → Seasonal Overlay to add Christmas snow and coloured lights, or Halloween pumpkins, cobwebs and orange and purple lights. either works with any quarry style. Off removes the overlay.",
             "styles save with your world. switching styles keeps your mine intact."
           ],
-          "keywords": ["quarry", "style", "scenery", "paths", "lamps", "flowers", "banners", "sakura", "coral", "crystal", "frost", "mushroom", "bamboo", "desert", "volcanic", "willow", "cursed", "golden", "birch", "jungle", "redwood", "baobab", "emerald"]
+          "keywords": ["quarry", "style", "scenery", "paths", "lamps", "flowers", "banners", "sakura", "coral", "crystal", "frost", "mushroom", "bamboo", "desert", "volcanic", "willow", "cursed", "golden", "birch", "jungle", "redwood", "baobab", "emerald", "seasonal", "christmas", "halloween"]
         },
         {
           "id": "bosses",
@@ -341,7 +354,7 @@
             "Use an egg or drag it into /pets to start hatching. Mining advances it; drag a ready pet out to claim it. Equip a pet for its boost and feed it when ready.",
             "removing an unfinished egg pauses hatching without losing progress or changing the pet. return it to the hatchery to resume, even after storage or reloading the world.",
             "hover over a hatching egg to see its progress and mined blocks. finished pets are marked Ready beneath their hatchery slot.",
-            "the scoreboard counts unfinished eggs as hatching and lists ready pets separately: six finished pets show 0 hatching (6 ready). ready pets stay in the hatchery until claimed.",
+            "the scoreboard counts unfinished eggs as hatching and lists ready pets separately: 3 hatching / 3 ready. when every pet is ready, it shows only the ready count. ready pets stay in the hatchery until claimed.",
             "your active pet follows beside you, with its own colour, mood and species name. choose Sit or Follow in /pets. companions move while idle and react when successfully fed; they catch up after mine resets and travel.",
             "Pet Companion in Settings hides the companion without changing its boost. sitting also keeps the boost active, and your choice saves with the world.",
             "in /pets, choose Make Pet Food to select spare pets or Select All. Convert Selected shows the pets and food total before confirmation. matching food stacks together.",
@@ -398,7 +411,7 @@
           "title": "Multipliers and rewards",
           "body": [
             "Use multiplier items to activate them. /boosts shows your equipment bonuses and active effects; matching multipliers extend their duration.",
-            "active sell, token and EXP multipliers have blue countdown bars matching their notes. the scoreboard's Multi timer and amount use the same blue, with white brackets. temporary enchant effects use countdown bars too; /boosts lists the full bonuses.",
+            "active sell, token and EXP multipliers have blue countdown bars matching their notes. the scoreboard's Multi row shows its strength in brackets and its remaining time. temporary enchant effects use countdown bars too; /boosts lists the full bonuses.",
             "/endmulti returns your active sell multiplier as an item. /combinemulti combines matching sell multipliers into a stronger one.",
             "/milestones shows extra points you can claim. /rewards shows the daily claim. Mining income appears in a one-minute chat summary."
           ],
@@ -416,7 +429,7 @@
           "body": [
             "Use Automine Time items to add time, then open /autominer or /am. Buy speed upgrades in its menu.",
             "/am start starts automining; /am stop stops it. Higher speeds consume more stored time. Manual digging and mine bombs are disabled while automining.",
-            "while running, the autominer countdown bar shows time remaining at the current speed. its bar and scoreboard time match the orange of Automine Time notes. the scoreboard shows stored time followed by the selected speed, such as 1h (3 BPS), including while paused. the speed uses the note colour inside white brackets."
+            "while running, the autominer countdown bar shows time remaining at the current speed. its bar and scoreboard time match the orange of Automine Time notes. the scoreboard shows the selected speed in the label, such as Autominer (3bps), followed by stored time in hours, minutes and seconds, including while paused."
           ],
           "keywords": [
             "autominer",

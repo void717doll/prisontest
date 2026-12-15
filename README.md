@@ -17,9 +17,11 @@ your first pickaxe upgrade and rank.
 | WASD and space | move and jump |
 | left click | mine |
 | right click | use an item |
+| 1–9 or mouse wheel | select a hotbar slot |
 | E | open inventory |
 | M | open your pickaxe |
 | T or / | open chat |
+| Right Shift or F8 | edit the HUD |
 | Esc | go back or pause |
 
 press **M**, then choose **More** to find the point shop, contracts and

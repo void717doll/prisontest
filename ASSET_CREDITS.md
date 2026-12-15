@@ -5,6 +5,7 @@
   pickaxe head. The steel handle keeps its original shades.
 - [Game lettering](src/ui_lettering.hpp) draws the 6×8 pixel font throughout the game.
   DejaVu Sans covers additional characters.
+  [the web font exporter](tools/export_ui_font.py) uses the same glyphs for the website.
 - [Block art](tools/generate_block_art.py) draws the mining fracture.
 - [Environment art](tools/generate_environment_art.py) draws 21 tiles for
   each of the 17 quarry themes. Trees and hedges share a [32×32 grayscale

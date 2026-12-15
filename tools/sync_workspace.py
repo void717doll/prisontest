@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from check_data import check as check_data
+from export_ui_font import check as check_ui_font
 from sync_assets import MANIFEST, apply_export, plan_export
 
 
@@ -128,6 +129,7 @@ def main():
         if not assets.is_dir():
             raise ValueError(f"asset directory missing: {assets}")
         check_data(client)
+        check_ui_font(client)
         outputs, removed = plan_export(client, assets)
         outputs.update(load_site_builder(site).plan_site(client, site))
         if args.staged:

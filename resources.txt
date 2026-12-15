@@ -10,6 +10,8 @@ data/ranks.json
 data/source_systems.json
 fonts/DejaVuSans-Bold.ttf
 fonts/DejaVuSans.ttf
+fonts/LICENSE-DejaVu.txt
+fonts/PrisontestUI.woff2
 sounds/button.wav
 sounds/craft.wav
 sounds/dust.wav
