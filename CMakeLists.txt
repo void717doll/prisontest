@@ -20,7 +20,7 @@ pkg_check_modules(JSONCPP REQUIRED IMPORTED_TARGET jsoncpp)
 add_library(prison_core
     src/common.cpp src/game.cpp src/items.cpp src/inventory.cpp src/filter.cpp
     src/commands.cpp src/development.cpp src/tutorial.cpp
-    src/save.cpp src/world.cpp src/world_scenery.cpp src/world_collision.cpp src/quarry.cpp
+    src/save.cpp src/world.cpp src/minecart.cpp src/world_scenery.cpp src/world_collision.cpp src/quarry.cpp
     src/bombs.cpp src/bosses.cpp src/companion.cpp src/rewards.cpp src/lore.cpp src/progression.cpp src/shaft.cpp
     src/endgame.cpp src/equipment_bonuses.cpp src/records.cpp src/daily.cpp)
 target_include_directories(prison_core PUBLIC include)
@@ -50,6 +50,7 @@ if(PRISON_CLIENT)
     find_package(Freetype REQUIRED)
     pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl>=7.62)
     set(PRISON_UI_SOURCES
+        src/cart_art.cpp src/yard_life.cpp
         src/ui.cpp src/ui_menus.cpp src/ui_development.cpp src/ui_hud.cpp src/ui_input.cpp src/ui_tutorial.cpp)
     if(BUILD_TESTING)
         add_executable(help_test tests/help_test.cpp src/help.cpp)

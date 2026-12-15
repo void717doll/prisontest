@@ -10,12 +10,15 @@
 #include "prison/sound.hpp"
 #include "prison/ui.hpp"
 #include "prison/world.hpp"
+#include "prison/minecart.hpp"
 #include <SDL.h>
 #include <chrono>
 #include <cstdlib>
 #include <deque>
 #include <future>
 #include <iostream>
+#include <iomanip>
+#include <sstream>
 #include <limits>
 #include <numeric>
 #include <thread>
@@ -197,8 +200,9 @@ Json stress(Game& game, Mine& mine, const std::string& type, int iterations) {
             if (!block.empty())
                 game.mineBlock(block, false, false);
             mine.step(2048, 2);
-        } else
+        } else {
             throw std::runtime_error("Unknown stress type");
+        }
         times.push_back(std::chrono::duration<double, std::milli>(Clock::now() - frame).count());
     }
     std::sort(times.begin(), times.end());
@@ -323,6 +327,8 @@ int run(const Options& options) {
     else
         ui.open("title");
     Vec3 position = mine.spawn();
+    Minecart cart;
+    float yardTime = 0;
     Vec3 velocity{};
     float yaw = 0, pitch = -.25f, vertical = 0;
     bool grounded = false, focused = true, running = true;
@@ -334,8 +340,10 @@ int run(const Options& options) {
     int bossTarget = -1;
     std::future<Json> saving;
     auto restorePlayer = [&]() {
+        cart = {};
         companion.clear();
-        mine.setBoss(game.state["boss"]);
+        const auto parked = MineTrack(mine).at(0);
+        mine.setActors(game.state["boss"], game.inShaft() ? nullptr : &parked);
         position = mine.spawn();
         velocity = {};
         vertical = 0;
@@ -356,7 +364,7 @@ int run(const Options& options) {
                             : -.25f;
             }
         }
-        if (game.state["boss"].get("active", false).asBool() && !mine.spaceFree(position, .3f, 1.8f))
+        if (!mine.spaceFree(position, .3f, 1.8f))
             position = mine.spawn();
     };
     restorePlayer();
@@ -386,6 +394,7 @@ int run(const Options& options) {
         saveTime = 0;
     };
     auto reset = [&]() {
+        cart = {};
         companion.clear();
         game.state["boss"]["active"] = false;
         game.state["boss"]["remaining"] = 0;
@@ -453,6 +462,9 @@ int run(const Options& options) {
             held = false;
             lastCapture = capture;
         }
+        SDL_Keycode rideKey = SDLK_f;
+        while (rideKey == ctx.settings["inventory_key"].asInt() || rideKey == ctx.settings["pickaxe_key"].asInt())
+            ++rideKey;
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_DROPFILE) {
@@ -483,7 +495,25 @@ int run(const Options& options) {
             }
             if (event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT)
                 held = false;
-            if (gameInput && event.type == SDL_MOUSEBUTTONDOWN) {
+            if (gameInput && !game.inShaft() && event.type == SDL_KEYDOWN && !event.key.repeat &&
+                event.key.keysym.sym == rideKey) {
+                const MineTrack track(mine);
+                if (cart.riding || cart.nearby(track, position)) {
+                    if (cart.riding)
+                        position = cart.dismount(mine, track);
+                    else {
+                        cart.board();
+                        yaw = track.at(cart.travel).yaw - 1.570796327f;
+                        pitch = -.28f;
+                    }
+                    velocity = {};
+                    grounded = held = false;
+                    vertical = damage = 0;
+                    ctx.playSound(ActionSound::Equip);
+                    continue;
+                }
+            }
+            if (gameInput && !cart.riding && event.type == SDL_MOUSEBUTTONDOWN) {
                 if (event.button.button == SDL_BUTTON_LEFT) {
                     held = true;
                     int index = game.state.get("selected_hotbar_index", 0).asInt();
@@ -659,6 +689,7 @@ int run(const Options& options) {
                     else
                         reset();
                 } else if (action.kind == "mine_entry" && ctx.playing) {
+                    cart = {};
                     position = mine.spawn();
                     yaw = mine.spawnYaw();
                     pitch = -.25f;
@@ -734,6 +765,7 @@ int run(const Options& options) {
             procJobs.step(game, mine);
             mine.tick(dt);
             if (generation != mine.generation()) {
+                cart = {};
                 generation = mine.generation();
                 auto& boss = game.state["boss"];
                 if (boss.get("active", false).asBool() &&
@@ -797,9 +829,26 @@ int run(const Options& options) {
             bool input = !ui.capturesInput() && focused && !mine.resetting();
             if (game.tickBoss(elapsed))
                 ctx.say("The boss returned to stone.");
-            mine.setBoss(game.state["boss"]);
+            const MineTrack track(mine);
+            const auto cartStart = track.at(cart.travel);
+            mine.setActors(game.state["boss"], cart.riding || game.inShaft() ? nullptr : &cartStart);
             const Uint8* keys = SDL_GetKeyboardState(nullptr);
-            if (input) {
+            if (input)
+                yardTime += dt;
+            if (input && cart.riding) {
+                const float heading = cartStart.yaw;
+                const float lap = cart.advance(track, dt, keys[SDL_SCANCODE_W], keys[SDL_SCANCODE_S]);
+                const auto pose = track.at(cart.travel);
+                yaw = std::remainder(yaw + pose.yaw - heading, 6.283185307f);
+                position = pose.center + Vec3{0, .16f, 0};
+                if (lap > 0) {
+                    std::ostringstream time;
+                    time << std::fixed << std::setprecision(2) << "Lap " << cart.laps << "  " << lap
+                         << "s   Best " << cart.bestTime << "s";
+                    ctx.say(time.str());
+                    ctx.playSound(ActionSound::Craft);
+                }
+            } else if (input) {
                 float forward = (keys[SDL_SCANCODE_W] ? 1.f : 0) - (keys[SDL_SCANCODE_S] ? 1.f : 0),
                       side = (keys[SDL_SCANCODE_D] ? 1.f : 0) - (keys[SDL_SCANCODE_A] ? 1.f : 0);
                 float norm = std::max(1.f, std::sqrt(forward * forward + side * side));
@@ -946,7 +995,12 @@ int run(const Options& options) {
             renderer.begin(gui, mine.skyColor());
             renderer.world(mine, eye, yaw, pitch,
                            std::clamp(ctx.settings.get("fov", 72).asFloat(), 50.f, 120.f));
-            if (input && bossTarget < 0 && hit.mineable && mine.solid(hit.cell))
+            if (!game.inShaft()) {
+                const auto pose = cart.riding ? track.at(cart.travel) : cartStart;
+                drawYardLife(mine, yardTime);
+                drawMinecart(pose.center, pose.yaw, cart.travel);
+            }
+            if (input && !cart.riding && bossTarget < 0 && hit.mineable && mine.solid(hit.cell))
                 renderer.selection(hit.cell, damage);
             renderer.boss(game.state["boss"], bossTarget, damage);
             for (const auto& bomb : bombs.projectiles())
@@ -964,7 +1018,23 @@ int run(const Options& options) {
                     if (part.isObject())
                         tier = std::max(tier, part.get("tier", 1).asInt() - 1);
             }
-            renderer.held(heldItem, tier, ctx.settings, swing);
+            if (!cart.riding)
+                renderer.held(heldItem, tier, ctx.settings, swing);
+            if (input && !game.inShaft() && (cart.riding || cart.nearby(track, position))) {
+                const std::string key = SDL_GetKeyName(rideKey);
+                std::string hint = key + "  Ride minecart";
+                if (cart.riding) {
+                    std::ostringstream ride;
+                    ride << "Lap " << cart.laps + 1 << "   " << std::fixed << std::setprecision(1)
+                         << cart.lapTime << "s   W Boost   S Brake   " << key << " Exit";
+                    hint = ride.str();
+                }
+                const float w = renderer.textWidth(hint, 14);
+                const float x = (renderer.width() - w) / 2, y = renderer.height() * .64f;
+                renderer.beginUI();
+                renderer.rect({x - 9, y - 5, w + 18, 26}, {.04f, .045f, .06f, .85f});
+                renderer.text(x, y, hint, {1, .84f, .52f, 1}, 14);
+            }
         } else
             renderer.begin(ctx.settings.get("gui_scale", 1).asFloat());
         ctx.fps = dt > 0 ? ctx.fps * .9 + (1 / dt) * .1 : ctx.fps;

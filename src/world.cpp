@@ -1,4 +1,5 @@
 #include "prison/world.hpp"
+#include "prison/minecart.hpp"
 #include "prison/quarry.hpp"
 #include "world_internal.hpp"
 #include <array>
@@ -28,34 +29,59 @@ std::uint64_t nextMeshRevision() {
     static std::atomic<std::uint64_t> revision{1};
     return revision.fetch_add(1, std::memory_order_relaxed);
 }
-void face(std::vector<Vertex>& vertices, Vec3 centre, int side, int tile, Vec3 size = {1, 1, 1}) {
+struct TileRegion {
+    float u = 0, v = 0, width = 1, height = 1;
+    bool swapAxes = false;
+};
+
+void face(std::vector<Vertex>& vertices, Vec3 centre, int side, int tile, Vec3 size = {1, 1, 1},
+          TileRegion region = {}) {
     constexpr int triangles[] = {0, 1, 2, 0, 2, 3};
     constexpr float uv[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
     // Half a texel inset avoids neighbouring tiles bleeding at the edge.
     const float inset = .5f / TerrainTileSize;
     for (int i : triangles) {
         const auto& p = Faces[side][i];
-        const float u =
-            (tile % TerrainAtlasColumns + inset + uv[i][0] * (1 - 2 * inset)) / TerrainAtlasColumns;
-        const float v = (tile / TerrainAtlasColumns + inset + uv[i][1] * (1 - 2 * inset)) / TerrainAtlasRows;
+        float s = region.u + uv[i][0] * region.width;
+        float t = region.v + uv[i][1] * region.height;
+        if (region.swapAxes)
+            std::swap(s, t);
+        const float u = (tile % TerrainAtlasColumns + inset + s * (1 - 2 * inset)) / TerrainAtlasColumns;
+        const float v = (tile / TerrainAtlasColumns + inset + t * (1 - 2 * inset)) / TerrainAtlasRows;
         const float light = tile == TerrainLampTile ? 1.f : Lights[side];
         vertices.push_back({centre.x + p[0] * size.x, centre.y + p[1] * size.y,
                             centre.z + p[2] * size.z, u, v, light, light, light});
     }
 }
 void boxMesh(std::vector<Vertex>& vertices, Vec3 low, Vec3 high, int tile) {
+    const Vec3 extent = high - low;
+    // Timber beams show end grain only across their long axis. Square posts stand upright.
+    int grain = 1;
+    if (tile == TerrainTimberTile) {
+        if (extent.x > std::max(extent.z, extent.y))
+            grain = 0;
+        else if (extent.z > std::max(extent.x, extent.y))
+            grain = 2;
+    }
+    // Center narrow strips, but continue the pattern at the last partial repeat of a larger surface.
+    auto offset = [](float length, float span, bool reversed) {
+        return length < 1 ? (1 - span) * .5f : reversed ? 1 - span : 0.f;
+    };
     // only the surfaces need vertices, including partial blocks at the entry platform.
     for (int side = 0; side < 6; ++side) {
+        if (tile == TerrainBannerTile) {
+            face(vertices, (low + high) * .5f, side, tile, extent);
+            continue;
+        }
+        const int a = side < 2 ? 0 : side < 4 ? 2 : 0;
+        const int b = side < 4 ? 1 : 2;
         int faceTile = tile;
-        if (tile == TerrainTimberTile && side >= 4)
+        if (tile == TerrainTimberTile && grain != a && grain != b)
             faceTile = TerrainTimberEndTile;
         else if (tile == TerrainTreeTile && side >= 4)
             faceTile = TerrainTreeEndTile;
         else if (tile == TerrainGrassTile && side != 4)
             faceTile = side == 5 ? TerrainDirtTile : TerrainGrassSideTile;
-        const int a = side < 2 ? 0 : side < 4 ? 2 : 0;
-        const int b = side < 4 ? 1 : 2;
-        const Vec3 extent = high - low;
         for (int v = 0; v < std::ceil(axis(extent, b)); ++v)
             for (int u = 0; u < std::ceil(axis(extent, a)); ++u) {
                 Vec3 size = extent, centre = (low + high) * .5f;
@@ -63,10 +89,41 @@ void boxMesh(std::vector<Vertex>& vertices, Vec3 low, Vec3 high, int tile) {
                 setAxis(size, b, std::min(1.f, axis(extent, b) - v));
                 setAxis(centre, a, axis(low, a) + u + axis(size, a) * .5f);
                 setAxis(centre, b, axis(low, b) + v + axis(size, b) * .5f);
-                face(vertices, centre, side, faceTile, size);
+                const float w = axis(size, a), h = axis(size, b);
+                face(vertices, centre, side, faceTile, size,
+                     {offset(axis(extent, a), w, side == 1 || side == 2),
+                      offset(axis(extent, b), h, side != 4), w, h, tile == TerrainTimberTile && grain == a});
             }
     }
 }
+// Bend short sections of rail around the same centerline used by the rider.
+// Bake into the static yard mesh so the rails add no draw calls or collision boxes.
+void trackMesh(std::vector<Vertex>& vertices, const MineTrack& track) {
+    const int count = int(std::ceil(track.length() / .75f));
+    const float step = track.length() / count;
+    auto section = [&](float distance, float length, float offset, float halfWidth, float low, float high, int tile) {
+        const auto start = track.at(distance), end = track.at(distance + length);
+        const auto a = start.lateral(), b = end.lateral();
+        const auto first = vertices.size();
+        boxMesh(vertices, {0, low, offset - halfWidth}, {length, high, offset + halfWidth}, tile);
+        for (auto i = first; i < vertices.size(); ++i) {
+            auto& v = vertices[i];
+            const auto near = start.center + a * v.z;
+            const auto far = end.center + b * v.z;
+            const auto point = near + (far - near) * (v.x / length);
+            v.x = point.x;
+            v.z = point.z;
+            v.y += point.y;
+        }
+    };
+    for (int i = 0; i < count; ++i) {
+        const float d = i * step;
+        section(d, .24f, 0, .91f, -.14f, -.085f, TerrainTimberTile);
+        for (float z : {-.58f, .58f})
+            section(d, step, z, .065f, -.085f, 0, TerrainMetalTile);
+    }
+}
+
 bool integer(const Json& v, double low, double high) {
     if (!v.isNumeric())
         return false;
@@ -245,7 +302,7 @@ void Mine::beginReset(int rank, std::int64_t prestige, std::uint64_t seed, const
     cursor_ = total_ = virtualMined_ = 0;
     resetRemaining_ = -1;
     blasts_.clear();
-    bossBoxes_.clear();
+    actorBoxes_.clear();
     live_.clear();
     std::fill(cells_.begin(), cells_.end(), 0);
     std::fill(livePositions_.begin(), livePositions_.end(), Missing);
@@ -454,6 +511,8 @@ void Mine::buildShell() {
     shellMesh_.vertices.clear();
     for (const auto& box : shell_)
         boxMesh(shellMesh_.vertices, box.low, box.high, box.tile);
+    if (!options_["shaft"].isObject())
+        trackMesh(shellMesh_.vertices, MineTrack(*this));
     for (const auto& plant : plants_) {
         const Vec3 centre = plant.position + Vec3{0, plant.height * .5f, 0};
         const auto start = shellMesh_.vertices.size();

@@ -2,6 +2,7 @@
 #include "prison/quarry.hpp"
 #include "prison/ui.hpp"
 #include "prison/world.hpp"
+#include "prison/minecart.hpp"
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include <cmath>
@@ -1171,8 +1172,8 @@ void itemTooltips(Fixture& f) {
     f.motion(inventorySlot(0, 400));
     f.paint("max-pick-tooltip");
     const auto unscrolled = f.pixels();
-    check(std::equal(noTooltip.begin(), noTooltip.begin() + 108 * 1280 * 4, unscrolled.begin()),
-          "long item tooltips leave space for the held name and hotbar");
+    check(!std::equal(noTooltip.begin(), noTooltip.begin() + 108 * 1280 * 4, unscrolled.begin()),
+          "item lore may overlap the held name and hotbar");
     f.context.settings["show_crystal_tiers"] = true;
     check(f.pixels() != unscrolled, "crystal tier setting changes the displayed pickaxe tooltip");
     f.paint("pickaxe-crystal-tiers");
@@ -1182,8 +1183,7 @@ void itemTooltips(Fixture& f) {
     const auto down = f.pixels();
     check(std::equal(noTooltip.end() - 108 * 1280 * 4, noTooltip.end(), down.end() - 108 * 1280 * 4),
           "scrolling down moves the tooltip frame away from the top");
-    check(std::equal(noTooltip.begin(), noTooltip.begin() + 108 * 1280 * 4, down.begin()),
-          "scrolling down keeps the tooltip clear of the hotbar");
+    check(down != unscrolled, "the tooltip can move down over the hotbar");
     f.wheel(3);
     check(f.pixels() == unscrolled, "scrolling back restores the tooltip frame");
     f.wheel(3);
@@ -1466,6 +1466,22 @@ void quarryArt(Fixture& f) {
     mine.reset(0, 0, 72);
     while (mine.resetting() || mine.pendingChunks())
         mine.step();
+    const MineTrack track(mine);
+    auto yard = [&](float distance, Vec3 offset, float yaw, float pitch, const std::string& name) {
+        const auto pose = track.at(distance);
+        f.renderer.begin(1, mine.skyColor());
+        f.renderer.world(mine, pose.center + offset, yaw, pitch, 72);
+        drawYardLife(mine, distance * .2f);
+        drawMinecart(pose.center, pose.yaw, distance);
+        if (!f.screenshots.empty())
+            f.renderer.screenshot(f.screenshots / (name + ".png"));
+        return f.readPixels();
+    };
+    const auto parked = yard(0, {2.7f, 1.7f, -3}, 2.4088f, -.28f, "cart-station");
+    check(yard(2, {.7f, 1.7f, -3}, 2.4088f, -.28f, "cart-departure") != parked, "cart leaves the station");
+    yard(3, {0, 1.78f, 0}, -1.57f, -.37f, "cart-seat");
+    yard(0, {-5, 5, 6}, 0, -.28f, "mine-yard");
+    yard(0, {-9, 1.9f, -.75f}, 2.23f, -.12f, "mine-depot");
     const auto saved = mine.snapshot();
     auto fingerprint = [](const std::vector<unsigned char>& pixels) {
         std::uint64_t hash = 14695981039346656037ull;

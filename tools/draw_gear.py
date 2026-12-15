@@ -60,9 +60,8 @@ def tools():
         "...ooooooo",
         "..osmmlllwoo",
         "...oooossmlwoo",
-        ".......oosmlw",
-        "........oosm",
-        "..........o",
+        ".........omlw",
+        "..........om",
     )
     pen = ImageDraw.Draw(tool)
     for x in range(11):

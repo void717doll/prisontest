@@ -1,5 +1,6 @@
 #include "prison/world.hpp"
 #include "prison/bosses.hpp"
+#include "prison/minecart.hpp"
 #include "world_internal.hpp"
 #include <array>
 
@@ -12,11 +13,19 @@ bool validPosition(Vec3 point) {
 }
 } // namespace
 
-void Mine::setBoss(const Json& boss) {
-    bossBoxes_.clear();
+void Mine::setActors(const Json& boss, const RailPose* parkedCart) {
+    actorBoxes_.clear();
     if (boss.get("active", false).asBool())
         for (const auto& part : bossParts(boss))
-            bossBoxes_.push_back({part.low, part.high});
+            actorBoxes_.push_back({part.low, part.high});
+    if (parkedCart) {
+        const auto side = parkedCart->lateral();
+        const Vec3 axle{side.z, 0, -side.x};
+        for (float end : {-.42f, .42f}) {
+            const auto center = parkedCart->center + axle * end;
+            actorBoxes_.push_back({center - Vec3{.56f, 0, .56f}, center + Vec3{.56f, 1.15f, .56f}});
+        }
+    }
 }
 
 bool Mine::solidAt(Vec3 p) const {
@@ -28,7 +37,7 @@ bool Mine::solidAt(Vec3 p) const {
         if (p.x >= b.low.x && p.x < b.high.x && p.y >= b.low.y && p.y < b.high.y && p.z >= b.low.z &&
             p.z < b.high.z)
             return true;
-    for (const auto& b : bossBoxes_)
+    for (const auto& b : actorBoxes_)
         if (p.x >= b.low.x && p.x < b.high.x && p.y >= b.low.y && p.y < b.high.y && p.z >= b.low.z &&
             p.z < b.high.z)
             return true;
@@ -81,7 +90,7 @@ Hit Mine::raycast(Vec3 origin, Vec3 direction, float reach) const {
     };
     for (const auto& box : shell_)
         intersect(box);
-    for (const auto& box : bossBoxes_)
+    for (const auto& box : actorBoxes_)
         intersect(box);
     Cell cell = rounded(origin);
     float travelled = 0;
@@ -129,7 +138,7 @@ bool Mine::collisionBox(const Box& b) const {
     for (const auto& box : shell_)
         if (overlaps(box))
             return true;
-    for (const auto& box : bossBoxes_)
+    for (const auto& box : actorBoxes_)
         if (overlaps(box))
             return true;
     const auto lo = rounded(b.low), hi = rounded(b.high);
@@ -183,7 +192,7 @@ MoveResult Mine::movePlayer(Vec3 feet, Vec3 delta, float radius, float height) c
         };
         for (const auto& b : shell_)
             clip(b);
-        for (const auto& b : bossBoxes_)
+        for (const auto& b : actorBoxes_)
             clip(b);
         Box sweep = body;
         if (wanted > 0)

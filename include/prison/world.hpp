@@ -4,6 +4,7 @@
 #include <limits>
 
 namespace prison {
+struct RailPose;
 
 // mine blocks occupy the first 52 tiles; the remaining tiles are scenery.
 constexpr int TerrainAtlasColumns = 8;
@@ -139,7 +140,8 @@ class Mine {
     const Json& definition(Cell cell) const;
     bool solid(Cell cell) const;
     bool solidAt(Vec3 point) const;
-    void setBoss(const Json& boss);
+    void setActors(const Json& boss, const RailPose* parkedCart);
+    void setBoss(const Json& boss) { setActors(boss, nullptr); }
     bool inside(Cell cell) const;
     std::string dig(Cell cell);
     bool nextTarget(Cell& cell) const;
@@ -192,7 +194,7 @@ class Mine {
     std::vector<ChunkMesh> chunks_;
     ChunkMesh shellMesh_;
     std::vector<Box> shell_;
-    std::vector<Box> bossBoxes_;
+    std::vector<Box> actorBoxes_;
     std::vector<Plant> plants_;
     std::deque<std::size_t> dirty_;
     std::vector<bool> dirtyFlags_;

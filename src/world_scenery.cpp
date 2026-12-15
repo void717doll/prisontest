@@ -4,6 +4,85 @@
 namespace prison {
 using namespace world_detail;
 
+namespace {
+template <class Add>
+void gantry(const Add& add, float minX, float maxX, float minZ, float maxZ, float centre) {
+    // Inset the gantry corners to leave room for the cart on the bends.
+    auto support = [&](float x, float z) {
+        add({x - .4f, 2, z - .4f}, {x + .4f, 5.5f, z + .4f}, TerrainTimberTile);
+        add({x - .5f, 1.5f, z - .5f}, {x + .5f, 2, z + .5f}, TerrainMetalTile);
+    };
+    const float beamLeft = minX - 1.4f, beamRight = maxX + 1.4f, beamBack = minZ - 1.4f;
+    const float beamLength = maxZ + 1.4f - beamBack;
+    const int supports = std::max(2, int(std::ceil(beamLength / 9)));
+    for (float x : {beamLeft, beamRight}) {
+        for (int i = 0; i <= supports; ++i)
+            support(x, beamBack + beamLength * i / supports);
+        add({x - .4f, 5.5f, beamBack + .4f}, {x + .4f, 6, maxZ + 1.8f}, TerrainTimberTile);
+    }
+    add({beamLeft - .4f, 5.5f, beamBack - .4f}, {beamRight + .4f, 6, beamBack + .4f}, TerrainTimberTile);
+    const int backSupports = std::max(2, int(std::ceil((beamRight - beamLeft) / 9)));
+    for (int i = 1; i < backSupports; ++i)
+        support(beamLeft + (beamRight - beamLeft) * i / backSupports, beamBack);
+    for (float x : {centre - 4, centre + 4}) {
+        add({x - .5f, 1.5f, maxZ + 3}, {x + .5f, 6, maxZ + 4}, TerrainTimberTile);
+        add({x - .55f, 1.5f, maxZ + 2.95f}, {x + .55f, 2, maxZ + 4.05f}, TerrainMetalTile);
+        add({x - .5f, 3.6f, maxZ + 4}, {x + .5f, 5.2f, maxZ + 4.08f}, TerrainBannerTile);
+        add({x - .5f, 5.2f, maxZ + 4}, {x + .5f, 5.6f, maxZ + 4.2f}, TerrainLampTile);
+    }
+    add({centre - 5, 6, maxZ + 3}, {centre + 5, 6.75f, maxZ + 4}, TerrainTimberTile);
+}
+
+template <class Add>
+void oreDepot(const Add& add, float centre, float platform) {
+    // An open-sided ore depot behind the platform, with a stepped metal roof.
+    const float depot = centre - 8;
+    for (float x : {depot - 3, depot + 3})
+        for (float z : {platform - 1, platform + 1})
+            add({x - .2f, 1.5f, z - .2f}, {x + .2f, 4.8f, z + .2f}, TerrainTimberTile);
+    add({depot - 2.8f, 1.5f, platform + .85f}, {depot + 2.8f, 3, platform + 1.15f}, TerrainMasonryTile);
+    add({depot - 3.5f, 4.8f, platform - 1.35f}, {depot + 3.5f, 5.15f, platform + 1.35f}, TerrainTrimTile);
+    add({depot - 3.25f, 5.15f, platform - .85f}, {depot + 3.25f, 5.55f, platform + .85f}, TerrainMetalTile);
+    add({depot - 3, 5.55f, platform - .35f}, {depot + 3, 5.85f, platform + .35f}, TerrainTrimTile);
+    for (float x : {depot - 2, depot + 2})
+        add({x - .5f, 3.8f, platform - 1}, {x + .5f, 4.8f, platform}, TerrainLampTile);
+
+    auto crate = [&](float x, float z) {
+        add({x - 1, 1.5f, z - .75f}, {x + 1, 2.9f, z + .75f}, TerrainTimberTile);
+        for (float band : {x - .75f, x + .75f})
+            add({band - .1f, 1.5f, z - .8f}, {band + .1f, 2.95f, z + .8f}, TerrainMetalTile);
+        add({x - .2f, 2.45f, z - .81f}, {x + .2f, 2.9f, z - .75f}, TerrainMetalTile);
+    };
+    crate(depot - 1.5f, platform);
+    crate(centre + 7, platform);
+    crate(centre + 9.2f, platform + .35f);
+    add({depot + .5f, 1.5f, platform - .5f}, {depot + 2.5f, 2.45f, platform + .5f}, TerrainTrimTile);
+    add({depot + .5f, 2.45f, platform - .5f}, {depot + 1.5f, 3.45f, platform + .5f}, TerrainRankStone);
+    add({depot + 1.5f, 2.45f, platform - .5f}, {depot + 2.5f, 3.45f, platform + .5f}, TerrainRankOre);
+}
+
+template <class Add>
+void hoist(const Add& add, float tower, float bucket, float boom) {
+    // The far hoist marks the opposite side of the loop from the depot.
+    for (float x : {tower - 1.5f, tower + 1.5f})
+        for (float z : {boom - 1.5f, boom + 1.5f}) {
+            add({x - .6f, .5f, z - .6f}, {x + .6f, 2.5f, z + .6f}, TerrainMasonryTile);
+            add({x - .4f, 2.5f, z - .4f}, {x + .4f, 13, z + .4f}, TerrainTimberTile);
+        }
+    for (float y : {5.f, 9.f, 12.5f})
+        add({tower - 2, y, boom - 2}, {tower + 2, y + .5f, boom + 2}, TerrainTrimTile);
+    add({tower - 4, 13, boom - .75f}, {tower + 9, 14, boom + .75f}, TerrainTimberTile);
+    add({tower - 4, 11, boom - 1}, {tower - 2, 13, boom + 1}, TerrainMasonryTile);
+    add({tower - 2, 14, boom - 1}, {tower + 2, 14.5f, boom + 1}, TerrainMetalTile);
+    add({tower - .5f, 14.5f, boom - .5f}, {tower + .5f, 15.5f, boom + .5f}, TerrainLampTile);
+    for (float x : {bucket - 1, bucket + 1})
+        add({x - .1f, 8, boom - .1f}, {x + .1f, 13, boom + .1f}, TerrainMetalTile);
+    add({bucket - 1.5f, 7, boom - 1}, {bucket + 1.5f, 8, boom + 1}, TerrainMetalTile);
+    add({bucket - 1, 6.5f, boom - .75f}, {bucket + 1, 7, boom + .75f}, TerrainTrimTile);
+    add({bucket - .75f, 8, boom - .75f}, {bucket + .75f, 8.75f, boom + .75f}, TerrainRankOre);
+}
+} // namespace
+
 void Mine::buildScenery() {
     plants_.clear();
     const float minX = minimum_.x - .5f, maxX = maximum_.x + .5f, minZ = minimum_.z - .5f,
@@ -63,71 +142,30 @@ void Mine::buildScenery() {
     const int sideBays = std::max(2, int(std::ceil((front - back - 2) / 8)));
     for (int i = 0; i <= sideBays; ++i) {
         const float z = back + 1 + (front - back - 2) * i / sideBays;
-        lamp(left + 1, z);
-        lamp(right - 1, z);
+        for (float x : {left + .85f, right - .85f}) {
+            lamp(x, z);
+            if (i % 2 == 0)
+                continue;
+            const float bed = z - (front - back - 2) / (2 * sideBays);
+            const float mid = x < centre ? left + 1.1f : right - 1.1f;
+            add({mid - .35f, 1.5f, bed - 1.6f}, {mid + .35f, 2.1f, bed + 1.6f}, TerrainTrimTile);
+            add({mid - .3f, 2.1f, bed - 1.55f}, {mid + .3f, 2.3f, bed + 1.55f}, TerrainGrassTile);
+            for (int j = 0; j < 5; ++j) {
+                const int tile = j % 2 ? TerrainTallGrassTile + j % TerrainTallGrassVariants
+                                       : TerrainFlowerTile + (j + i) % TerrainFlowerVariants;
+                plants_.push_back({{mid, 2.3f, bed - 1.2f + j * .6f}, j % 2 ? .58f : .82f, tile});
+            }
+        }
     }
     const int endBays = std::max(2, int(std::ceil((right - left - 2) / 8)));
     for (int i = 1; i < endBays; ++i) {
         const float x = left + 1 + (right - left - 2) * i / endBays;
-        lamp(x, back + 1);
-        lamp(x, front - 1);
+        lamp(x, back + .85f);
+        lamp(x, front - .85f);
     }
 
-    auto support = [&](float x, float z) {
-        add({x - .5f, 1.5f, z - .5f}, {x + .5f, 5.5f, z + .5f}, TerrainTimberTile);
-        add({x - .6f, 1.5f, z - .6f}, {x + .6f, 2, z + .6f}, TerrainMetalTile);
-    };
-    const int supports = std::max(2, int(std::ceil((maxZ - minZ + 3) / 9)));
-    for (float x : {minX - 1.5f, maxX + 1.5f}) {
-        for (int i = 0; i <= supports; ++i)
-            support(x, minZ - 1.5f + (maxZ - minZ + 3) * i / supports);
-        add({x - .5f, 5.5f, minZ - 2}, {x + .5f, 6, maxZ + 2}, TerrainTimberTile);
-    }
-    add({minX - 2, 5.5f, minZ - 2}, {maxX + 2, 6, minZ - 1}, TerrainTimberTile);
-    const int backSupports = std::max(2, int(std::ceil((maxX - minX + 3) / 9)));
-    for (int i = 1; i < backSupports; ++i)
-        support(minX - 1.5f + (maxX - minX + 3) * i / backSupports, minZ - 1.5f);
-    for (float x : {centre - 4, centre + 4}) {
-        add({x - .5f, 1.5f, maxZ + 3}, {x + .5f, 6, maxZ + 4}, TerrainTimberTile);
-        add({x - .55f, 1.5f, maxZ + 2.95f}, {x + .55f, 2, maxZ + 4.05f}, TerrainMetalTile);
-        const int banner = quarryStyle_["banner"] == "classic" ? TerrainRankStone : TerrainBannerTile;
-        add({x - .4f, 3.5f, maxZ + 4}, {x + .4f, 5, maxZ + 4.15f}, banner);
-    }
-    add({centre - 5, 6, maxZ + 3}, {centre + 5, 6.75f, maxZ + 4}, TerrainTimberTile);
-
-    for (float x : {centre - 8, right - 3}) {
-        add({x - 1, 1.5f, spawn_.z + 1}, {x + 1, 3, spawn_.z + 3}, TerrainTimberTile);
-        add({x - 1.05f, 2.1f, spawn_.z + .95f},
-            {x + 1.05f, 2.3f, spawn_.z + 3.05f}, TerrainMetalTile);
-        add({x - .5f, 3, spawn_.z + 1.5f}, {x + .5f, 4, spawn_.z + 2.5f}, TerrainTimberTile);
-    }
-    for (float x : {centre - 12.5f, centre - 6})
-        for (float z : {spawn_.z, spawn_.z + 3})
-            add({x - .2f, 1.5f, z - .2f}, {x + .2f, 4.8f, z + .2f}, TerrainTimberTile);
-    for (int row = 0; row < 3; ++row) {
-        const float z = spawn_.z - .5f + row * 1.4f;
-        const float y = row == 1 ? 5.15f : 4.8f;
-        add({centre - 13, y, z}, {centre - 5.5f, y + .35f, z + 1.4f}, TerrainTimberTile);
-    }
-    for (float x : {centre - 11.8f, centre - 10.2f})
-        add({x - .2f, 1.5f, spawn_.z + 1}, {x + .2f, 2.6f, spawn_.z + 2.5f}, TerrainTimberTile);
-    add({centre - 12.2f, 2.6f, spawn_.z + .8f},
-        {centre - 9.8f, 2.9f, spawn_.z + 2.7f}, TerrainTimberTile);
-    add({centre - 11.5f, 2.9f, spawn_.z + 1.2f},
-        {centre - 10.5f, 3.25f, spawn_.z + 2}, TerrainMetalTile);
-
-    const float trackLeft = centre + 6, trackRight = right - 3, trackZ = maxZ + 3.5f;
-    for (float x = trackLeft; x < trackRight; x += 1.5f)
-        add({x, 1.5f, trackZ - 1.2f}, {x + .35f, 1.65f, trackZ + 1.2f}, TerrainTimberTile);
-    for (float z : {trackZ - .8f, trackZ + .8f})
-        add({trackLeft, 1.65f, z - .08f}, {trackRight, 1.85f, z + .08f}, TerrainMetalTile);
-    const float cartX = centre + 10;
-    for (float x : {cartX - .85f, cartX + .85f})
-        for (float z : {trackZ - .9f, trackZ + .9f})
-            add({x - .3f, 1.8f, z - .18f}, {x + .3f, 2.4f, z + .18f}, TerrainMetalTile);
-    add({cartX - 1.4f, 2.3f, trackZ - 1}, {cartX + 1.4f, 3.2f, trackZ + 1}, TerrainMetalTile);
-    add({cartX - 1.1f, 3.2f, trackZ - .7f}, {cartX + 1.1f, 3.5f, trackZ + .7f}, TerrainRankOre);
-    add({cartX - .6f, 3.5f, trackZ - .4f}, {cartX + .3f, 4, trackZ + .5f}, TerrainRankOre);
+    gantry(add, minX, maxX, minZ, maxZ, centre);
+    oreDepot(add, centre, spawn_.z + 2.6f);
     buildSurroundings(left, right, back, front);
 }
 
@@ -145,6 +183,8 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
     ground(left, outerBack, right, back);
     ground(left, front, right, outerFront);
 
+    const float tower = spawn_.x - 5, bucket = tower + 7;
+    hoist(add, tower, bucket, back - 5);
     auto pine = [&](float x, float y, float z, float height) {
         add({x - .35f, y, z - .35f}, {x + .35f, y + height - 1, z + .35f}, TerrainTreeTile);
         for (int layer = 0; layer < 4; ++layer) {
@@ -156,9 +196,10 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
     const int backBays = int(std::ceil((right - left + 20) / 9));
     for (int i = 0; i <= backBays; ++i) {
         const float x = left - 10 + (right - left + 20) * i / backBays;
-        if (i % 2 != 0)
-            pine(x + 1, .5f, back - 4, 8 + random(810 + i) * 3);
-        else
+        if (i % 2 != 0) {
+            const bool nearHoist = x > tower - 8 && x < bucket + 4;
+            pine(x + 1, .5f, back - (nearHoist ? 11 : 4), 8 + random(810 + i) * 3);
+        } else
             pine(x, .5f, front + 6, 8 + random(1180 + i) * 3);
     }
     const int sideBays = int(std::ceil((front - back - 12) / 10));
