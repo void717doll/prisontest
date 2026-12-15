@@ -213,7 +213,9 @@ void UI::Impl::scoreboard() {
         const int speed = std::clamp(state.get("autominer_bps", 3).asInt(), 1, 10);
         Json note;
         note["id"] = "automine_time";
-        addRow("Autominer  " + std::to_string(speed) + " BPS", hudTime(banked), itemColor(note));
+        const Color tint = itemColor(note);
+        rows.push_back({{{"Autominer (", muted}, {std::to_string(speed) + "bps", tint}, {")", muted}},
+                        hudTime(banked), tint});
     }
 
     const auto rank = "Rank " + state.get("rank_name", "A").asString();
@@ -444,7 +446,6 @@ void UI::Impl::tooltip() {
     draw.clip({0, top, draw.width(), bottom - top});
     draw.rect({x + 3, y + 4, width, height}, {0, 0, 0, .45f});
     chrome::well(draw, {x, y, width, height}, dim(background, .47f), outline);
-    draw.rect({x, y + 4, 3, height - 8}, itemColor(hovered->item));
     draw.unclip();
     const float clipTop = std::max(y + 6, top);
     draw.clip({x + 5, clipTop, width - 12, std::min(y + height - 6, bottom) - clipTop});
