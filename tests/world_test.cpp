@@ -206,6 +206,13 @@ int main(int argc, char** argv) {
         check(growing.spawn().z > growing.maximum().z + 3, "expanded mine swallowed the spawn pad");
         finish(growing);
         checkOreSiding(growing);
+        for (int side : {-1, 1}) {
+            for (int offset = 12; offset <= 49; ++offset)
+                check(growing.spaceFree(growing.spawn() + Vec3{float(side * offset), 0, 0}, .3f, 1.8f),
+                      "loading bays must leave the platform path clear");
+        }
+        check(growing.solidAt(growing.spawn() + Vec3{21.5f, .5f, 2.5f}),
+              "expanded platform needs an ore display beyond the siding");
         check(!growing.dig({0, -1, 0}).empty(), "expanded mine surface cannot be dug");
         const auto largeSaved = growing.snapshot();
         Mine largeRestored(data);

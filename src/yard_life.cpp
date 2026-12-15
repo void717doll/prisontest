@@ -11,6 +11,32 @@ void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d) {
     glVertex3f(d.x, d.y, d.z);
 }
 
+// Wind moves only the long blades and seed heads above the static ground cover.
+void meadow(const Mine& mine, Vec3 eye, float time) {
+    for (const auto& plant : mine.plants()) {
+        if (plant.tile < TerrainTallGrassTile || plant.tile >= TerrainFlowerTile || plant.height < 1.f)
+            continue;
+        const Vec3 root = plant.position, delta = root - eye;
+        const float distance2 = delta.x * delta.x + delta.z * delta.z;
+        if (distance2 >= 32 * 32)
+            continue;
+        const float h = plant.height * std::min(1.f, (32 * 32 - distance2) / 448.f);
+        const float phase = root.x * .62f + root.z * .31f;
+        const float wind = .13f * std::sin(time * 2 + phase) + .05f * std::sin(time * 3.7f + root.z);
+        for (int i = -1; i <= 1; ++i) {
+            const Vec3 width = Vec3{.025f, 0, .024f * i} * h;
+            const Vec3 tip = root + Vec3{wind + i * .17f, i ? .51f : .73f, wind * .55f - i * .12f} * h;
+            glColor3ub(116, 143, 63);
+            quad(root - width, root + width, tip + width * .18f, tip - width * .18f);
+            if (i == 0 && plant.tile == TerrainTallGrassTile + 1) {
+                const Vec3 end = tip + (tip - root) * .15f;
+                glColor3ub(207, 177, 94);
+                quad(tip - width, tip + width, end + width * .5f, end - width * .5f);
+            }
+        }
+    }
+}
+
 void gull(Vec3 centre, Vec3 forward, float time) {
     const Vec3 side{-forward.z, 0, forward.x};
     const Vec3 up{0, 1, 0};
@@ -64,7 +90,7 @@ void butterfly(Vec3 origin, float time, bool amber) {
 }
 } // namespace
 
-void drawYardLife(const Mine& mine, float seconds) {
+void drawYardLife(const Mine& mine, Vec3 eye, float seconds) {
     const auto low = mine.minimum(), high = mine.maximum();
     const Vec3 centre{(low.x + high.x) * .5f, 0, (low.z + high.z) * .5f};
     const float halfWidth = mine.width() * .5f, halfDepth = mine.depth() * .5f;
@@ -74,6 +100,7 @@ void drawYardLife(const Mine& mine, float seconds) {
     glDisable(GL_CULL_FACE);
     glEnable(GL_DEPTH_TEST);
     glBegin(GL_QUADS);
+    meadow(mine, eye, seconds);
     for (int flock = 0; flock < 2; ++flock) {
         const float angle = seconds * (5.f + flock) / radius - 1.7f + flock * 3;
         const Vec3 outward{std::cos(angle), 0, std::sin(angle)};

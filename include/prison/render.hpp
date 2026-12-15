@@ -4,7 +4,7 @@
 #include <memory>
 namespace prison {
 class Mine;
-void drawYardLife(const Mine& mine, float seconds);
+void drawYardLife(const Mine& mine, Vec3 eye, float seconds);
 class PetCompanion;
 struct Image {
     int width = 0, height = 0;

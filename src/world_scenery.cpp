@@ -34,6 +34,14 @@ void gantry(const Add& add, float minX, float maxX, float minZ, float maxZ, floa
 }
 
 template <class Add>
+void crate(const Add& add, float x, float z) {
+    add({x - 1, 1.5f, z - .75f}, {x + 1, 2.9f, z + .75f}, TerrainTimberTile);
+    for (float band : {x - .75f, x + .75f})
+        add({band - .1f, 1.5f, z - .8f}, {band + .1f, 2.95f, z + .8f}, TerrainMetalTile);
+    add({x - .2f, 2.45f, z - .81f}, {x + .2f, 2.9f, z - .75f}, TerrainMetalTile);
+}
+
+template <class Add>
 void oreDepot(const Add& add, float centre, float platform) {
     // An open-sided ore depot behind the platform, with a stepped metal roof.
     const float depot = centre - 8;
@@ -47,15 +55,9 @@ void oreDepot(const Add& add, float centre, float platform) {
     for (float x : {depot - 2, depot + 2})
         add({x - .5f, 3.8f, platform - 1}, {x + .5f, 4.8f, platform}, TerrainLampTile);
 
-    auto crate = [&](float x, float z) {
-        add({x - 1, 1.5f, z - .75f}, {x + 1, 2.9f, z + .75f}, TerrainTimberTile);
-        for (float band : {x - .75f, x + .75f})
-            add({band - .1f, 1.5f, z - .8f}, {band + .1f, 2.95f, z + .8f}, TerrainMetalTile);
-        add({x - .2f, 2.45f, z - .81f}, {x + .2f, 2.9f, z - .75f}, TerrainMetalTile);
-    };
-    crate(depot - 1.5f, platform);
-    crate(centre + 7, platform);
-    crate(centre + 9.2f, platform + .35f);
+    crate(add, depot - 1.5f, platform);
+    crate(add, centre + 7, platform);
+    crate(add, centre + 9.2f, platform + .35f);
     add({depot + .5f, 1.5f, platform - .5f}, {depot + 2.5f, 2.45f, platform + .5f}, TerrainTrimTile);
     add({depot + .5f, 2.45f, platform - .5f}, {depot + 1.5f, 3.45f, platform + .5f}, TerrainRankStone);
     add({depot + 1.5f, 2.45f, platform - .5f}, {depot + 2.5f, 3.45f, platform + .5f}, TerrainRankOre);
@@ -151,6 +153,33 @@ void lightAndPlantWalkways(const Add& add, Plants& plants, Vec3 low, Vec3 high, 
     };
     for (float x : {spawn.x - 4.8f, spawn.x + 4.8f})
         planter(x, spawn.z - .1f, 1);
+    // Extend the loading apron beyond the depot on the left and the siding on the right.
+    for (int side : {-1, 1}) {
+        const float start = side < 0 ? 12.f : 17.f;
+        const float span = (side < 0 ? spawn.x - left : right - spawn.x) - start - 2;
+        const int bays = int(span / 8);
+        for (int i = 0; i < bays; ++i) {
+            const float x = spawn.x + side * (start + span * (i + .5f) / bays);
+            const float z = spawn.z + 2.5f;
+            planter(x + side * 2.1f, spawn.z - 2.7f, i);
+            if (i % 2) {
+                crate(add, x - 1.1f, z);
+                crate(add, x + 1.1f, z + .35f);
+                continue;
+            }
+            // A short loading jib and a hanging lamp over a pallet of fresh ore.
+            const float post = x - side * 2;
+            add({post - .45f, 1.5f, z - .45f}, {post + .45f, 2, z + .45f}, TerrainTrimTile);
+            add({post - .3f, 2, z - .3f}, {post + .3f, 5.3f, z + .3f}, TerrainTimberTile);
+            add({x - 2.4f, 5.3f, z - .35f}, {x + 2.4f, 5.8f, z + .35f}, TerrainTimberTile);
+            add({x - .08f, 4.6f, z - .08f}, {x + .08f, 5.3f, z + .08f}, TerrainMetalTile);
+            add({x - .35f, 4, z - .35f}, {x + .35f, 4.6f, z + .35f}, TerrainLampTile);
+            add({x - 1.25f, 1.5f, z - .7f}, {x + 1.25f, 1.8f, z + .7f}, TerrainTimberTile);
+            add({x - 1, 1.8f, z - .5f}, {x, 2.8f, z + .5f}, TerrainRankStone);
+            add({x, 1.8f, z - .5f}, {x + 1, 2.8f, z + .5f}, TerrainRankOre);
+            add({x - .5f, 2.8f, z - .5f}, {x + .5f, 3.8f, z + .5f}, TerrainRankOre);
+        }
+    }
     const int endBays = std::max(2, int(std::ceil((right - left - 2) / 8)));
     for (int i = 1; i < endBays; ++i) {
         const float x = left + 1 + (right - left - 2) * i / endBays;

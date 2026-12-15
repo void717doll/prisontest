@@ -1469,13 +1469,22 @@ void quarryArt(Fixture& f) {
         auto yard = [&](Vec3 eye, float yaw, float pitch, const std::string& name) {
             f.renderer.begin(1, mine.skyColor());
             f.renderer.world(mine, eye, yaw, pitch, 72);
-            drawYardLife(mine, 0);
+            drawYardLife(mine, eye, 0);
             f.renderer.screenshot(f.screenshots / (name + ".png"));
         };
         yard({10.5f, 6.4f, 21.8f}, 0, -.56f, "cart-station");
         yard({0, 6.5f, 24}, 0, -.28f, "mine-yard");
         yard({-4, 3.6f, 17}, 2.23f, -.12f, "mine-depot");
         yard({18.8f, 5.5f, 11}, -.39f, -.15f, "mine-garden");
+        Mine wide(f.game.data);
+        wide.reset(0, MineSizePrestigeCap, 72);
+        while (wide.resetting() || wide.pendingChunks())
+            wide.step();
+        const auto eye = wide.spawn() + Vec3{16, 5, 6};
+        f.renderer.begin(1, wide.skyColor());
+        f.renderer.world(wide, eye, -1.12f, -.4f, 72);
+        drawYardLife(wide, eye, 0);
+        f.renderer.screenshot(f.screenshots / "expanded-platform.png");
     }
     const auto saved = mine.snapshot();
     auto fingerprint = [](const std::vector<unsigned char>& pixels) {

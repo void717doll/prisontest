@@ -951,7 +951,7 @@ int run(const Options& options) {
             if (!game.inShaft()) {
                 if (input)
                     yardTime += dt;
-                drawYardLife(mine, yardTime);
+                drawYardLife(mine, eye, yardTime);
             }
             if (input && bossTarget < 0 && hit.mineable && mine.solid(hit.cell))
                 renderer.selection(hit.cell, damage);

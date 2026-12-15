@@ -76,6 +76,7 @@ def tools():
                 # Center the same blade in its slot without the handle.
                 head.pen.point([(x - 1, y + 1), (14 - y, 16 - x)], (steel[shade], 255))
     tool.save(ROOT / "prisontest_pickaxe.png")
+    head.image = head.image.transpose(Image.Transpose.ROTATE_90)
     head.save("pick_part_head")
 
     t = Tile()

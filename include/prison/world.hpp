@@ -154,6 +154,14 @@ class Mine {
     std::size_t pendingBlasts() const {
         return blasts_.size();
     }
+    struct Plant {
+        Vec3 position;
+        float height;
+        int tile;
+    };
+    const std::vector<Plant>& plants() const {
+        return plants_;
+    }
     Json snapshot() const;
     bool loadSnapshot(const Json& snapshot, int rank, std::int64_t totalPrestige = 0);
 
@@ -161,11 +169,6 @@ class Mine {
     struct Box {
         Vec3 low, high;
         int tile = TerrainBedrockTile;
-    };
-    struct Plant {
-        Vec3 position;
-        float height;
-        int tile;
     };
     struct Blast {
         Cell centre, low, high, cursor;

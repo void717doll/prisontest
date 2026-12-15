@@ -150,13 +150,15 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
                 continue;
             hillside(mesh, hills, x, z);
             seed += 11;
-            if (hills.foundation(x + .5f, z + .5f) || random(seed) > .23f)
+            const float patch = std::sin(x * .38f + z * .17f) + std::cos(z * .53f - x * .13f);
+            if (hills.foundation(x + .5f, z + .5f) || random(seed) > .44f + .17f * patch)
                 continue;
             const auto p = hills.ground(x + .2f + .6f * random(seed + 1), z + .2f + .6f * random(seed + 2));
-            const bool flowers = std::sin(x * .7f) + std::cos(z * .6f) > .65f;
+            const bool flowers = random(seed + 4) < .52f && std::sin(x * .7f) + std::cos(z * .6f) > .65f;
             const int tile = flowers ? TerrainFlowerTile + seed % TerrainFlowerVariants
                                      : TerrainTallGrassTile + seed % TerrainTallGrassVariants;
-            plants_.push_back({p, .68f + random(seed + 3) * .65f, tile});
+            const float height = .68f + random(seed + 3) * (flowers ? .65f : .96f + .22f * patch);
+            plants_.push_back({p, height, tile});
         }
     }
 
