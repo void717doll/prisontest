@@ -2,6 +2,7 @@
 #include "prison/quarry.hpp"
 #include "prison/world.hpp"
 #include "prison/save.hpp"
+#include "ui_chrome.hpp"
 #include "ui_internal.hpp"
 #include "ui_lettering.hpp"
 #include <array>
@@ -40,23 +41,35 @@ void UI::Impl::title() {
         {"Credits", "credits", {62, 107, 107, 62, 8, 8, 62}},
         {"Quit", "", {8, 42, 73, 73, 65, 34, 28}},
     };
+    // Lift control housing. The four keys retain their own hit regions.
+    const Rect housing{x - 24, y - 20, 348, 224};
+    chrome::plate(draw, housing, dim(background, 1.28f), outline);
+    chrome::well(draw, {x - 8, y - 7, 316, 197}, dim(background, .42f), outline);
+    for (float side : {housing.x + 6, housing.x + housing.w - 12}) {
+        for (float top : {housing.y + 7, housing.y + housing.h - 15})
+            chrome::stud(draw, side, top, outline);
+        for (int i = 0; i < 5; ++i) {
+            const float top = y + 73 + 8 * i;
+            draw.rect({side, top, 6, 4}, dim(background, .5f));
+            draw.rect({side, top + 4, 6, 1}, outline);
+        }
+    }
     for (int i = 0; i < 4; ++i) {
         const auto& entry = entries[i];
         const Rect hit{x, y + 48 * i, 300, 40};
         const bool hover = hit.contains(mouseX, mouseY);
-        const float top = hit.y + (hover && leftDown ? 3 : 0);
+        const bool pressed = hover && leftDown;
+        const float top = hit.y + (pressed ? 3 : 0);
         const Color ink = i == 0 ? Color{.16f, .12f, .08f, 1} : hover ? brass : foreground;
-        draw.rect({x - 2, hit.y - 2, 304, 45}, {0, 0, 0, .7f});
-        draw.rect({x, top, 300, 38}, i == 0 ? dim(brass, hover ? 1.14f : 1) : dim(background, hover ? 1.7f : 1.25f));
-        draw.border({x, top, 300, 38}, hover || i == 0 ? brass : outline);
-        draw.rect({x + 1, top + 1, 298, 2}, {1, 1, 1, .14f});
-        draw.rect({x + 1, top + 35, 298, 3}, {0, 0, 0, .26f});
-        draw.rect({x + 45, top + 6, 2, 25}, {0, 0, 0, .29f});
+        chrome::plate(draw, hit, i == 0 ? brass : dim(background, 1.55f),
+                      i == 0 ? brass : outline, hover, pressed);
+        chrome::well(draw, {x + 8, top + 5, 30, 28}, dim(background, .54f), outline);
+        const Color symbol = i == 0 || hover ? brass : foreground;
         for (int row = 0; row < 7; ++row)
             for (int col = 0; col < 7; ++col)
                 if (entry.icon[row] & (64 >> col))
-                    draw.rect({x + 16 + 2 * col, top + 12 + 2 * row, 2, 2}, ink);
-        lettering::heading(draw, x + 64, top + 11, entry.label, ink, 227);
+                    draw.rect({x + 16 + 2 * col, top + 12 + 2 * row, 2, 2}, symbol);
+        lettering::heading(draw, x + 55, top + 11, entry.label, ink, 216);
         if (hover)
             for (int j = -2; j <= 2; ++j)
                 draw.rect({x + 280 - std::abs(j) * 2, top + 18 + j * 2, 4, 2}, ink);
@@ -143,10 +156,14 @@ void UI::Impl::worlds() {
         const float actions = right - 218;
         const float width = actions - list.x - 12;
         const auto time = clockText(world.get("playtime_seconds", 0).asDouble());
-        label(list.x, y + 4, fitWorldText(name, width, 17), 17);
-        label(list.x, y + 32, time, 13);
         Rect info{list.x, y, width, 52};
-        if (visible(info) && draw.textWidth(name, 17) > width)
+        const bool hover = info.contains(mouseX, mouseY) && visible(info);
+        chrome::well(draw, {list.x, y, list.w - 6, 57}, dim(background, hover ? 1.18f : .72f),
+                     hover ? brass : outline);
+        draw.image({list.x + 9, y + 12, 32, 32}, "textures/prisontest_pickaxe.png");
+        draw.text(list.x + 50, y + 7, fitWorldText(name, width - 50, 17), hover ? brass : foreground, 17);
+        draw.text(list.x + 50, y + 31, time, dim(foreground, .78f), 13);
+        if (visible(info) && draw.textWidth(name, 17) > width - 50)
             hints.push_back({info, name});
         region(info, [this, id] { action("load", id); });
         auto manage = [this, id, name, time](const std::string& destination) {
@@ -158,11 +175,14 @@ void UI::Impl::worlds() {
         button({actions, y + 8, 56, 36}, "Play", [this, id] { action("load", id); });
         button({actions + 62, y + 8, 80, 36}, "Rename", [manage] { manage("rename_world"); });
         button({actions + 148, y + 8, 70, 36}, "Delete", [manage] { manage("delete_world"); });
-        draw.rect({list.x, y + 58, right - list.x, 1}, dim(outline, .7f));
         y += 68;
     }
-    if (ctx.worlds.empty())
-        label(list.x + 12, y + 20, "No worlds yet.");
+    if (ctx.worlds.empty()) {
+        chrome::well(draw, list, dim(background, .7f), outline);
+        const float middle = list.y + list.h / 2;
+        draw.image({list.x + list.w / 2 - 32, middle - 55, 64, 64}, "textures/prisontest_pickaxe.png");
+        centered(middle + 24, "Create a world or import a save.", 16);
+    }
     endScroll(y);
     const float half = (box.w - 54) / 2;
     pageButton({box.x + 22, box.y + box.h - 63, half, 38}, "Create World", "create");
@@ -214,7 +234,7 @@ void UI::Impl::statistics() {
             scroll = 0;
         });
         if (category == statisticsCategory)
-            draw.border(tab, foreground, 2);
+            chrome::selectedTab(draw, tab, brass);
     }
     const float listX = x + categoryWidth + 18;
     Rect list{listX, box.y + 127, x + width - listX, box.h - 187};
@@ -344,7 +364,7 @@ void UI::Impl::settings() {
         Rect area{left, y, tabWidth, 36};
         button(area, tab, [this, tab] { settingsTab = tab; });
         if (settingsTab == tab)
-            draw.rect({left, y + 33, tabWidth, 3}, brass);
+            chrome::selectedTab(draw, area, brass);
         left += tabWidth + 8;
     }
     y += 62;
@@ -353,8 +373,9 @@ void UI::Impl::settings() {
         label(x, y, ctx.playing ? "Saved with this world" : "Open a world to change these settings", 17);
         auto worldToggle = [&](float top, const std::string& group, const std::string& key,
                                const std::string& title, const std::string& description) {
-            label(x, top + 5, title, 17);
-            paragraph(x, top + 32, width - 130, description, 14);
+            chrome::well(draw, {x, top - 6, width - 110, 85}, dim(background, .76f), outline);
+            label(x + 12, top + 5, title, 17);
+            paragraph(x + 12, top + 32, width - 137, description, 14);
             const bool on = ctx.playing && game.state[group][key] == true;
             const Rect control{x + width - 100, top, 100, 36};
             button(control, "", [this, group, key, on] {
@@ -365,8 +386,7 @@ void UI::Impl::settings() {
             }, ctx.playing);
             const Color ink = ctx.playing ? foreground : dim(foreground, .5f);
             draw.text(control.x + 12, top + 8, on ? "On" : "Off", ink, 15);
-            draw.rect({control.x + 50, top + 9, 38, 16}, on ? brass : dim(outline, .7f));
-            draw.rect({control.x + (on ? 72 : 52), top + 11, 14, 12}, on ? Color{.15f, .12f, .08f, 1} : ink);
+            chrome::lever(draw, control, on, ctx.playing, brass, foreground, outline);
         };
         if (settingsTab == "Auto Combine") {
             worldToggle(y + 46, "settings", "auto_combine_multipliers", "Multipliers",
@@ -435,19 +455,31 @@ void UI::Impl::settings() {
 
 void UI::Impl::tool() {
     Rect box = panel("Pickaxe", 690, 550);
-    draw.item({box.x + 30, box.y + 63, 72, 72}, game.state["inventory_slots"][0],
+    chrome::well(draw, {box.x + 20, box.y + 56, box.w - 40, 87}, dim(background, .63f), outline);
+    chrome::plate(draw, {box.x + 28, box.y + 62, 76, 75}, dim(background, 1.38f), outline);
+    draw.item({box.x + 34, box.y + 66, 64, 64}, game.state["inventory_slots"][0],
               game.state.get("parts_prestige", 0).asInt(), glint);
-    itemName(box.x + 122, box.y + 70, game.state["inventory_slots"][0], 18);
-    label(box.x + 122, box.y + 102,
-          "Level " + std::to_string(game.state["pick_level"].asInt()) + "   EXP " +
-              compact(game.state["pick_xp"].asDouble()) + "/" +
-              compact(game.pickXpNeeded(game.state["pick_level"].asInt())));
+    const float start = box.x + 122, track = box.w - 164;
+    const int level = game.state["pick_level"].asInt();
+    const double earned = game.state["pick_xp"].asDouble(), needed = game.pickXpNeeded(level);
+    itemName(start, box.y + 66, game.state["inventory_slots"][0], 18);
+    label(start, box.y + 94, "Level " + std::to_string(level), 15);
+    const auto xp = compact(earned) + " / " + compact(needed) + " EXP";
+    draw.text(start + track - draw.textWidth(xp, 14), box.y + 94, xp, brass, 14);
+    chrome::well(draw, {start, box.y + 117, track, 13}, dim(background, .4f), outline);
+    const float fill = std::clamp(earned / std::max(1., needed), 0., 1.) * (track - 6);
+    draw.rect({start + 3, box.y + 120, fill, 7}, brass);
+    draw.rect({start + 3, box.y + 120, fill, 2}, dim(brass, 1.22f));
     const float width = (box.w - 52) / 2;
     const char* names[] = {"Enchants", "Crystals", "Parts", "More"};
     const char* pages[] = {"enchants", "crystals", "parts", "more"};
-    for (int i = 0; i < 4; ++i)
-        pageButton({box.x + 20 + (i % 2) * (width + 12), box.y + 153 + (i / 2) * 46, width, 36}, names[i],
-                   pages[i]);
+    const char* icons[] = {"textures/prisontest_enchant_book.png", "textures/prisontest_crystal.png",
+                           "textures/prisontest_pick_part.png", "textures/inventory_pack.png"};
+    for (int i = 0; i < 4; ++i) {
+        const Rect key{box.x + 20 + (i % 2) * (width + 12), box.y + 153 + (i / 2) * 46, width, 36};
+        pageButton(key, names[i], pages[i]);
+        draw.image({key.x + 9, key.y + 4, 26, 26}, icons[i]);
+    }
     inventory(box);
 }
 
@@ -464,7 +496,7 @@ void UI::Impl::enchants() {
             scroll = 0;
         });
         if (key == enchantCategory)
-            draw.border(tab, currencyColor(game.data, key), 2);
+            chrome::selectedTab(draw, tab, currencyColor(game.data, key));
     }
     currencyLabel(box.x + 22, box.y + 106,
                   game.currencyName(enchantCategory) + ": " +
@@ -501,7 +533,9 @@ void UI::Impl::enchants() {
                          : locked      ? hexColor("#797982")
                          : !affordable ? hexColor("#cd8e8e")
                                        : Color{};
-        draw.image({card.x + 8, card.y + 12, 32, 32}, "textures/prisontest_enchant_book.png", iconTint);
+        chrome::well(draw, {card.x + 7, card.y + 9, 34, 34}, dim(background, .6f),
+                     enabled ? currencyColor(game.data, enchantCategory) : outline);
+        draw.image({card.x + 10, card.y + 12, 28, 28}, "textures/prisontest_enchant_book.png", iconTint);
         draw.text(card.x + 47, card.y + 7, def.get("label", key).asString(),
                   enabled ? foreground : dim(foreground, .6f), 14);
         draw.text(card.x + 47, card.y + 30,
@@ -758,7 +792,7 @@ void UI::Impl::pets() {
             action("save");
         }, pet.isObject() && pet.get("id", "") == "pet" && sitting != sit);
         if (pet.isObject() && sitting == sit)
-            draw.border(control, foreground, 2);
+            chrome::selectedTab(draw, control, brass);
     }
     pageButton({box.x + box.w - 180, box.y + 285, 154, 32}, "Expeditions", "expeditions");
     inventory(box);
@@ -850,6 +884,7 @@ void UI::Impl::more() {
                ready ? "Milestones · " + std::to_string(ready) + " ready" : "Milestones", "milestones");
     draw.image({x + 9, box.y + 61, 28, 28}, "ui/milestone.png");
     pageButton({x + width + 12, box.y + 54, width, 42}, "Daily rewards", "rewards");
+    draw.image({x + width + 21, box.y + 61, 28, 28}, "textures/prisontest_pouches_bag.png", brass);
 
     const char* headings[] = {"Quarry", "Equipment", "World"};
     const std::pair<const char*, const char*> entries[][6] = {
@@ -865,17 +900,20 @@ void UI::Impl::more() {
         static constexpr const char* icons[] = {"textures/prisontest_ore.png",
                                                 "textures/prisontest_pickaxe.png",
                                                 "textures/prisontest_robot.png"};
-        draw.image({left + 3, box.y + 112, 24, 24}, icons[i]);
+        chrome::well(draw, {left, box.y + 106, column - 12, 45 + 6 * step},
+                     dim(background, .68f), outline);
+        draw.image({left + 5, box.y + 112, 24, 24}, icons[i]);
         lettering::heading(draw, left + 34, box.y + 116, headings[i], brass, column - 48);
         draw.rect({left, box.y + 140, column - 12, 1}, outline);
         float y = box.y + 145;
         for (const auto& entry : entries[i]) {
             Rect link{left, y, column - 12, step};
-            if (link.contains(mouseX, mouseY)) {
-                draw.rect(link, dim(background, 1.55f));
-                draw.rect({left, y + 3, 3, step - 6}, brass);
-            }
-            label(left + 9, y + (step - 17) / 2, entry.first, 15);
+            const bool hover = link.contains(mouseX, mouseY);
+            const bool pressed = hover && leftDown;
+            chrome::plate(draw, {left + 4, y + 1, link.w - 8, step - 3}, dim(background, 1.22f),
+                          dim(outline, .76f), hover, pressed);
+            draw.text(left + 13, y + (step - 19) / 2 + (pressed ? 3 : 0), entry.first,
+                      hover ? brass : foreground, 15);
             region(link, [this, destination = entry.second] { setPage(destination, true); });
             y += step;
         }
@@ -922,7 +960,7 @@ void UI::Impl::milestones() {
             scroll = 0;
         });
         if (milestoneTrack == name)
-            draw.border(tab, foreground, 2);
+            chrome::selectedTab(draw, tab, brass);
         y += 38;
     };
     for (const auto& track : game.data.systems["achievements"])
@@ -1026,7 +1064,7 @@ void UI::Impl::quarry() {
             scroll = 0;
         });
         if (quarryCategory == category.id)
-            draw.border(tab, foreground, 2);
+            chrome::selectedTab(draw, tab, brass);
     }
     Rect list{x + categoryWidth + 20, box.y + 103, width - categoryWidth - 20, box.h - 168};
     beginScroll(list);
@@ -1762,7 +1800,7 @@ void UI::Impl::help() {
             scroll = helpListScroll = 0;
         });
         if (helpTab == tab)
-            draw.border(tabBox, foreground, 2);
+            chrome::selectedTab(draw, tabBox, brass);
     }
     input({x, box.y + 101, width - 76, 32}, "help_search",
           helpTab == "commands" ? "Search commands" : "Search guide");
@@ -1815,8 +1853,7 @@ void UI::Impl::help() {
     if (!pages.empty())
         helpPage = pages[selected].id;
     helpListBox = {x, box.y + 145, std::min(218.f, width * .34f), box.h - 167};
-    draw.rect(helpListBox, dim(background, .65f));
-    draw.border(helpListBox, outline);
+    chrome::well(draw, helpListBox, dim(background, .65f), outline);
     const float articleScroll = scroll;
     scroll = helpListScroll;
     beginScroll({helpListBox.x + 2, helpListBox.y + 2, helpListBox.w - 4, helpListBox.h - 4});
@@ -1831,7 +1868,9 @@ void UI::Impl::help() {
         Rect row{clipping.x, y, clipping.w - 5, 29};
         if (int(i) == selected || row.contains(mouseX, mouseY))
             draw.rect(row, dim(background, int(i) == selected ? 1.7f : 1.3f));
-        label(row.x + 7, y + 5, pages[i].title, 15);
+        if (int(i) == selected)
+            draw.rect({row.x, y + 2, 3, 25}, brass);
+        draw.text(row.x + 7, y + 5, pages[i].title, int(i) == selected ? brass : foreground, 15);
         const auto id = pages[i].id;
         region(row, [this, id] {
             helpPage = id;

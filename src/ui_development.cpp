@@ -1,5 +1,6 @@
 #include "prison/world.hpp"
 #include "ui_internal.hpp"
+#include "ui_chrome.hpp"
 #include <cctype>
 
 namespace prison {
@@ -134,6 +135,7 @@ double UI::Impl::devNumber(const Json& request, const char* key, double fallback
         if (end == value.size() && std::isfinite(parsed))
             return std::clamp(parsed, 0.0, maximum);
     } catch (const std::exception&) {
+        return fallback;
     }
     return fallback;
 }
@@ -381,7 +383,7 @@ void UI::Impl::devtools() {
                 refreshDevPick();
         });
         if (devTab == tab)
-            draw.border(buttonBox, foreground, 2);
+            chrome::selectedTab(draw, buttonBox, brass);
     }
     if (devTab == "pick")
         devPick(box);

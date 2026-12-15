@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "ui_chrome.hpp"
 #include "ui_lettering.hpp"
 #include <iomanip>
 #include <sstream>
@@ -269,16 +270,11 @@ void UI::Impl::centered(float y, const std::string& text, int size) {
 
 void UI::Impl::button(Rect box, const std::string& text, std::function<void()> callback, bool enabled) {
     const bool hover = enabled && box.contains(mouseX, mouseY) && visible(box);
-    const bool pressed = hover && leftDown;
-    const float lip = enabled && !pressed ? 3 : 1;
-    draw.rect(box, dim(background, .48f));
-    Rect face{box.x, box.y + (pressed ? 2 : 0), box.w, box.h - 3};
-    draw.rect(face, dim(background, !enabled ? .85f : hover ? 1.65f : 1.27f));
-    draw.border(face, hover ? brass : dim(outline, enabled ? .85f : .5f));
-    if (enabled && !pressed)
-        draw.rect({face.x + 1, face.y + 1, face.w - 2, 1}, dim(outline, .67f));
-    draw.text(box.x + (box.w - draw.textWidth(text, 15)) * .5f, box.y + (box.h - 16) * .5f - lip + 1,
-              text, enabled ? foreground : dim(foreground, .52f), 15);
+    const bool pressed = hover && leftDown && box.contains(downX, downY);
+    chrome::plate(draw, box, background, outline, hover, pressed, enabled);
+    const float baseline = box.y + (box.h - 18) * .5f + (pressed ? 2 : enabled ? -1 : 0);
+    const float x = box.x + (box.w - draw.textWidth(text, 15)) * .5f;
+    draw.text(x, baseline, text, enabled ? foreground : chrome::mix(background, foreground, .52f), 15);
     if (enabled)
         region(box, std::move(callback));
 }
@@ -289,7 +285,17 @@ void UI::Impl::pageButton(Rect box, const std::string& text, const std::string& 
 
 void UI::Impl::toggle(Rect box, const std::string& title, const std::string& key) {
     const bool enabled = ctx.settings.get(key, false).asBool();
-    button(box, title + ": " + (enabled ? "On" : "Off"), [this, key] {
+    const bool hover = box.contains(mouseX, mouseY) && visible(box);
+    const bool pressed = hover && leftDown && box.contains(downX, downY);
+    chrome::plate(draw, box, background, outline, hover, pressed);
+    Rect face = box;
+    if (pressed)
+        face.y += 3;
+    const float y = face.y + (face.h - 18) * .5f - 1;
+    draw.text(face.x + 14, y, title, foreground, 15);
+    draw.text(face.x + face.w - 87, y, enabled ? "On" : "Off", enabled ? brass : foreground, 15);
+    chrome::lever(draw, face, enabled, true, brass, foreground, outline);
+    region(box, [this, key] {
         ctx.settings[key] = !ctx.settings.get(key, false).asBool();
         settingsChanged();
     });
@@ -298,16 +304,23 @@ void UI::Impl::toggle(Rect box, const std::string& title, const std::string& key
 void UI::Impl::slider(Rect box, const std::string& title, const std::string& key, double minimum,
                       double maximum, const std::string& suffix, double displayScale) {
     double value = std::clamp(ctx.settings.get(key, minimum).asDouble(), minimum, maximum);
-    draw.rect(box, dim(background, 0.8f));
-    draw.border(box, outline);
-    float width = float((value - minimum) / (maximum - minimum)) * (box.w - 8);
-    draw.rect({box.x + 4, box.y + box.h - 7, width, 3}, brass);
-    draw.rect({box.x + 2 + width, box.y + box.h - 9, 4, 7}, foreground);
-    std::string text = title + ": " + number(value * displayScale) + suffix;
-    draw.text(box.x + (box.w - draw.textWidth(text, 15)) * 0.5f, box.y + 7, text, foreground, 15);
+    const bool focus = sliderKey == key || (box.contains(mouseX, mouseY) && visible(box));
+    chrome::well(draw, box, dim(background, .8f), focus ? brass : outline);
+    const auto amount = number(value * displayScale) + suffix;
+    draw.text(box.x + 12, box.y + 4, title, foreground, 14);
+    draw.text(box.x + box.w - 12 - draw.textWidth(amount, 14), box.y + 4, amount, brass, 14);
+    const float track = box.w - 32, y = box.y + box.h - 11;
+    const float filled = float((value - minimum) / (maximum - minimum)) * track;
+    draw.rect({box.x + 11, y - 3, track + 10, 6}, chrome::ink);
+    draw.rect({box.x + 16, y - 2, track, 3}, dim(outline, .75f));
+    draw.rect({box.x + 16, y - 2, filled, 3}, brass);
+    const float thumb = box.x + 16 + filled;
+    draw.rect({thumb - 6, y - 6, 12, 11}, chrome::ink);
+    draw.rect({thumb - 4, y - 5, 8, 8}, focus ? brass : foreground);
+    draw.rect({thumb - 1, y - 4, 2, 6}, dim(outline, .7f));
     region(box, [this, box, key, minimum, maximum] {
         sliderKey = key;
-        sliderBox = box;
+        sliderBox = {box.x + 16, box.y, box.w - 32, box.h};
         sliderMin = minimum;
         sliderMax = maximum;
         updateSlider();
@@ -315,12 +328,17 @@ void UI::Impl::slider(Rect box, const std::string& title, const std::string& key
 }
 
 void UI::Impl::input(Rect box, const std::string& key, const std::string& placeholder) {
-    draw.rect(box, dim(background, 0.45f));
-    draw.border(box, field == key ? foreground : outline);
+    const bool hover = box.contains(mouseX, mouseY) && visible(box);
+    chrome::well(draw, box, dim(background, .48f), field == key ? brass : hover ? foreground : outline);
+    if (field == key)
+        draw.rect({box.x + 3, box.y + 5, 2, box.h - 9}, brass);
     const std::string value = inputs[key].empty() ? placeholder : inputs[key];
-    draw.clip({box.x + 5, box.y, box.w - 10, box.h});
-    draw.text(box.x + 7, box.y + 7, value + (field == key && SDL_GetTicks() % 1000 < 500 ? "|" : ""),
-              inputs[key].empty() ? dim(foreground, 0.5f) : foreground, 15);
+    const float textWidth = box.w - 20;
+    draw.clip({box.x + 10, box.y, textWidth, box.h});
+    const float offset = field == key ? std::max(0.f, draw.textWidth(value, 15) + 6 - textWidth) : 0;
+    draw.text(box.x + 10 - offset, box.y + (box.h - 18) / 2,
+              value + (field == key && SDL_GetTicks() % 1000 < 500 ? "|" : ""),
+              inputs[key].empty() ? dim(foreground, .65f) : foreground, 15);
     draw.unclip();
     if (clipped)
         draw.clip(clipping);
@@ -358,13 +376,31 @@ Rect UI::Impl::panel(const std::string& title, float width, float height) {
         box.y = 16;
     else
         draw.rect({0, 0, draw.width(), draw.height()}, {0, 0, 0, 0.4f});
-    draw.rect({box.x - 3, box.y - 3, box.w + 6, box.h + 10}, {0, 0, 0, .58f});
-    draw.rect(box, background);
-    draw.rect({box.x, box.y, box.w, 48}, dim(background, .7f));
-    draw.rect({box.x, box.y + 47, box.w, 1}, dim(outline, .65f));
-    draw.border(box, outline);
-    draw.rect({box.x + 15, box.y + 16, 4, 16}, brass);
-    lettering::heading(draw, box.x + 28, box.y + 16, title, foreground, box.w - 126);
+    // A dark stepped shell, folded steel rim and recessed content area.
+    const auto light = chrome::mix(outline, chrome::steel, .38f);
+    const auto low = chrome::mix(outline, chrome::ink, .56f);
+    const auto header = chrome::mix(background, outline, .20f);
+    chrome::cut(draw, {box.x - 8, box.y - 2, box.w + 16, box.h + 15}, {0, 0, 0, .44f}, 8);
+    chrome::cut(draw, {box.x - 6, box.y - 6, box.w + 12, box.h + 15}, chrome::ink, 8);
+    chrome::cut(draw, {box.x - 3, box.y - 3, box.w + 6, box.h + 9}, low, 6);
+    chrome::cut(draw, {box.x - 3, box.y - 3, box.w + 6, box.h + 5}, outline, 6);
+    draw.rect({box.x + 3, box.y - 3, box.w - 6, 2}, light);
+    draw.rect({box.x - 3, box.y + 3, 2, box.h - 7}, light);
+    chrome::cut(draw, box, chrome::ink, 4);
+    draw.rect({box.x + 3, box.y + 48, box.w - 6, box.h - 51}, background);
+    draw.rect({box.x + 3, box.y + 48, box.w - 6, 3}, dim(background, .57f));
+    draw.rect({box.x + 3, box.y + 3, box.w - 6, 42}, header);
+    draw.rect({box.x + 3, box.y + 3, box.w - 6, 2}, outline);
+    draw.rect({box.x + 3, box.y + 43, box.w - 6, 2}, low);
+    for (float x : {box.x + 5, box.x + box.w - 11}) {
+        chrome::stud(draw, x, box.y + 7, outline);
+        chrome::stud(draw, x, box.y + box.h - 11, outline);
+    }
+    // Twin brass cuts echo the diagonal warning paint on a lift gate.
+    for (int row = 0; row < 4; ++row)
+        for (int stripe = 0; stripe < 2; ++stripe)
+            draw.rect({box.x + 20 - row * 2 + stripe * 8, box.y + 16 + row * 4, 5, 4}, brass);
+    lettering::heading(draw, box.x + 42, box.y + 16, title, foreground, box.w - 140);
     button({box.x + box.w - 84, box.y + 10, 70, 32}, parents.empty() ? "Done" : "Back",
            [this] { back(); });
     return box;
@@ -384,8 +420,11 @@ void UI::Impl::endScroll(float contentBottom) {
     if (scrollMaximum > 0) {
         float height = std::max(20.f, clipping.h * clipping.h / (clipping.h + scrollMaximum));
         float y = clipping.y + (clipping.h - height) * scroll / scrollMaximum;
-        draw.rect({clipping.x + clipping.w - 3, clipping.y, 3, clipping.h}, dim(background, 0.6f));
-        draw.rect({clipping.x + clipping.w - 3, y, 3, height}, outline);
+        const float x = clipping.x + clipping.w - 5;
+        draw.rect({x, clipping.y, 5, clipping.h}, chrome::ink);
+        draw.rect({x, y, 5, height}, outline);
+        draw.rect({x, y, 5, 3}, brass);
+        draw.rect({x + 1, y + 3, 1, height - 4}, chrome::mix(outline, chrome::steel, .45f));
     }
 }
 
@@ -394,9 +433,8 @@ Color UI::Impl::itemColor(const Json& item) const {
 }
 
 void UI::Impl::slot(Rect box, const std::string& container, int index, const Json& value, bool active) {
-    draw.rect(box, dim(background, value.isObject() ? .66f : .42f));
-    draw.border(box, dim(outline, .56f));
-    draw.rect({box.x + 1, box.y + 1, box.w - 2, 2}, {0, 0, 0, .35f});
+    const bool hotbar = container == "hotbar";
+    const bool hover = active && container != "preview" && visible(box) && box.contains(mouseX, mouseY);
     bool selected = selectedContainer == container && selectedIndex == index;
     if (page == "pet_food" && container == "inventory")
         selected = petFoodSelection.count(index) != 0;
@@ -404,10 +442,39 @@ void UI::Impl::slot(Rect box, const std::string& container, int index, const Jso
         selected = binSelection.count(index) != 0;
     else if (page == "combinecrystals" && container == "inventory")
         selected = crystalSelection.count(index) != 0;
-    if (active && (selected || box.contains(mouseX, mouseY)))
-        draw.border(box, selected ? brass : foreground, selected ? 2 : 1);
-    draw.item({box.x + 4, box.y + 4, box.w - 8, box.h - 8}, value,
+    if (hotbar)
+        selected = index == game.state.get("selected_hotbar_index", 0).asInt();
+    else if (!active)
+        selected = false;
+    const Color accent = selected ? brass : foreground;
+    const Color fill = dim(background, value.isObject() ? .76f : .51f);
+    chrome::well(draw, box, fill, selected || hover ? accent : dim(outline, .85f));
+    if (selected || hover)
+        draw.rect({box.x + 2, box.y + 2, box.w - 4, box.h - 4},
+                  {accent.r, accent.g, accent.b, selected ? .19f : .10f});
+    const float inset = selected || hover ? 3 : 5;
+    draw.item({box.x + inset, box.y + inset, box.w - 2 * inset, box.h - 2 * inset}, value,
               game.state.get("parts_prestige", 0).asInt(), glint);
+    if (!active && !hotbar && value.isObject())
+        draw.rect({box.x + 2, box.y + 2, box.w - 4, box.h - 4}, {0, 0, 0, .4f});
+    if (selected || hover) {
+        // Short corner brackets keep the stack count and silhouette visible.
+        const float arm = selected ? 11.f : 8.f;
+        const float weight = selected ? 3.f : 2.f;
+        for (int right = 0; right < 2; ++right)
+            for (int bottom = 0; bottom < 2; ++bottom) {
+                draw.rect({box.x + right * (box.w - arm), box.y + bottom * (box.h - weight), arm, weight}, accent);
+                draw.rect({box.x + right * (box.w - weight), box.y + bottom * (box.h - arm), weight, arm}, accent);
+            }
+    }
+    if (selected && !hotbar) {
+        draw.rect({box.x + 1, box.y + 1, 14, 13}, brass);
+        const Color ink{.12f, .09f, .05f, 1};
+        for (int i = 0; i < 3; ++i)
+            draw.rect({box.x + 3 + i * 2, box.y + 6 + i * 2, 2, 2}, ink);
+        for (int i = 1; i <= 3; ++i)
+            draw.rect({box.x + 7 + i * 2, box.y + 10 - i * 2, 2, 2}, ink);
+    }
     if (active && visible(box))
         slots.push_back({box, container, index, value});
 }
@@ -416,14 +483,24 @@ void UI::Impl::inventory(Rect box) {
     const float size = 43;
     const float x = box.x + (box.w - size * 9) * 0.5f;
     const float y = box.y + box.h - 4 * size - 32;
-    label(x, y - 26, "Inventory", 15);
+    const float gridWidth = size * 9 - 2;
     const Json& items = game.state["inventory_slots"];
+    const auto occupied = std::count_if(items.begin(), items.end(), [](const Json& value) { return value.isObject(); });
+    const auto count = std::to_string(occupied) + " / " + std::to_string(items.size());
+    draw.image({x, y - 29, 22, 22}, "textures/inventory_pack.png");
+    label(x + 25, y - 26, "Inventory", 15);
+    draw.rect({x + 109, y - 16, gridWidth - 172, 1}, dim(outline, .7f));
+    draw.text(x + gridWidth - draw.textWidth(count, 14), y - 25, count, brass, 14);
+    draw.rect({x - 3, y - 3, gridWidth + 6, size * 3 + 4}, dim(background, .29f));
+    draw.rect({x - 3, y + 3 * size + 2, gridWidth + 6, size + 4}, dim(outline, .65f));
     for (int row = 0; row < 4; ++row)
         for (int col = 0; col < 9; ++col) {
             int index = row == 3 ? col : 9 + row * 9 + col;
             bool active = true;
             if (page == "pet_food")
                 active = index > 0 && items[index]["id"] == "pet";
+            else if (page == "combinecrystals")
+                active = index > 0 && (items[index]["id"] == "crystal" || items[index]["id"] == "crystal_dust");
             else if (page == "bin")
                 active = index > 0 && items[index].isObject() && items[index]["id"] != "pickaxe";
             slot({x + col * size, y + row * size + (row == 3 ? 5.f : 0.f), size - 2, size - 2}, "inventory",

@@ -389,6 +389,7 @@ void binAndDaily(Fixture& f) {
 void navigation(Fixture& f) {
     f.fresh();
     f.open("pick");
+    f.paint("pickaxe-menu");
     const auto pick = panel(690, 550);
     const auto more = panel(600, 570);
     auto back = [&](Rect box, const std::string& expected) {
@@ -490,7 +491,13 @@ void combineCrystals(Fixture& f) {
     f.game.state["equipped_crystals"][0] = crystals;
     const auto before = f.game.snapshot();
     f.ui.apply(f.game.command("/combinecrystals"));
+    f.motion({15, 400});
     f.paint("combine-crystals-empty");
+    const auto idle = f.pixels();
+    f.motion(inventorySlot(2, 445));
+    check(idle == f.pixels(), "ineligible parts do not light up as combine targets");
+    f.motion(inventorySlot(1, 445));
+    check(idle != f.pixels(), "eligible crystals respond to hover");
     check(f.ui.menu() == "combinecrystals", "combine command opens its selection screen");
     const auto box = panel(690, 445), confirm = panel(690, 460);
     const Point selectAll{box.x + 76, box.y + 167};

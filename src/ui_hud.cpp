@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "ui_chrome.hpp"
 #include "prison/bosses.hpp"
 #include <array>
 
@@ -229,13 +230,20 @@ void UI::Impl::hud() {
     const float size = 46;
     Rect hotbar = hudRect("hotbar", {(width - size * 9) / 2, height - size - 12, size * 9, size});
     int selected = std::clamp(game.state.get("selected_hotbar_index", 0).asInt(), 0, 8);
+    const Rect tray{hotbar.x - 9, hotbar.y - 6, hotbar.w + 16, hotbar.h + 10};
+    chrome::plate(draw, tray, dim(background, 1.15f), outline);
+    for (float x : {tray.x + 2, tray.x + tray.w - 8})
+        chrome::stud(draw, x, tray.y + 24, outline);
     for (int i = 0; i < 9; ++i) {
         Rect box{hotbar.x + i * size, hotbar.y, size - 2, size - 2};
-        slot(box, "hotbar", i, game.state["inventory_slots"][i], false);
+        const Json& item = game.state["inventory_slots"][i];
+        slot(box, "hotbar", i, item, false);
         if (selected == i) {
-            draw.border(box, brass, 2);
-            draw.rect({box.x + 13, box.y - 3, 18, 3}, brass);
+            draw.rect({box.x + 13, box.y - 4, 18, 4}, brass);
+            draw.rect({box.x + 17, box.y, 10, 2}, brass);
         }
+        if (!item.isObject())
+            draw.text(box.x + 18, box.y + 14, std::to_string(i + 1), dim(outline, 1.18f), 13);
     }
     const Json& held = game.state["inventory_slots"][selected];
     if (held.isObject()) {
@@ -249,10 +257,12 @@ void UI::Impl::hud() {
         const auto label = "Level " + std::to_string(level);
         const float start = (width - draw.textWidth(label, 14) - 128) / 2;
         const float track = start + draw.textWidth(label, 14) + 12;
-        draw.rect({start - 8, height - 91, track - start + 132, 24}, {0, 0, 0, .55f});
+        chrome::well(draw, {start - 10, height - 92, track - start + 136, 26}, dim(background, .52f), outline);
         draw.text(start, height - 87, label, foreground, 14);
         draw.rect({track, height - 82, 116, 7}, dim(outline, .7f));
         draw.rect({track, height - 82, float(progress * 116), 7}, brass);
+        for (int i = 1; i < 8; ++i)
+            draw.rect({track + std::floor(i * 14.5f), height - 82, 1, 7}, dim(background, .5f));
     }
     if (ctx.settings.get("show_fps", false).asBool()) {
         std::string text = number(ctx.fps) + " FPS";
@@ -395,8 +405,9 @@ void UI::Impl::tooltip() {
     const float anchor = std::clamp(mouseY + 17, 8.f, std::max(8.f, draw.height() - height - 8));
     const float y = std::clamp(anchor + tooltipScroll, 36.f - height, draw.height() - 36.f);
     tooltipScroll = y - anchor;
-    draw.rect({x, y, width, height}, {background.r * 0.3f, background.g * 0.3f, background.b * 0.3f, 0.97f});
-    draw.border({x, y, width, height}, outline);
+    draw.rect({x + 3, y + 4, width, height}, {0, 0, 0, .45f});
+    chrome::well(draw, {x, y, width, height}, dim(background, .47f), outline);
+    draw.rect({x, y + 4, 3, height - 8}, itemColor(hovered->item));
     const float clipTop = std::max(y, 0.f);
     draw.clip({x + 5, clipTop, width - 10, std::min(y + height, draw.height()) - clipTop});
     float lineY = y + 8;

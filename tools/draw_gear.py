@@ -53,32 +53,42 @@ class Tile:
 
 
 def tools():
-    handle = Image.new("RGBA", (16, 16))
-    wood = ImageDraw.Draw(handle)
-    wood.line((1, 15, 11, 5), "#502b18")
-    wood.line((0, 15, 11, 4), "#91532a")
-    wood.line((4, 11, 9, 6), "#ae6937")
-    for i in (1, 4, 8):
-        wood.line((i, 15 - i, i + 1, 15 - i), "#c18a50")
-    t = Tile()
-    t.plate(
-        137,
-        52,
-        (5, 2),
-        (8, 2),
-        (12, 5),
-        (14, 9),
-        (14, 11),
-        (11, 7),
-        (8, 5),
-        (7, 4),
-        (4, 3),
+    tool = Image.new("RGBA", (16, 16))
+    pen = ImageDraw.Draw(tool)
+    # Alternating grain and darker grip wraps follow the diagonal shaft.
+    pen.line((1, 15, 11, 5), "#472619")
+    pen.line((0, 14, 10, 4), "#a66638")
+    pen.line((1, 14, 10, 5), "#814222")
+    pen.line((5, 9, 8, 6), "#d18b4b")
+    for x in (1, 4):
+        pen.line((x - 1, 15 - x, x, 16 - x), "#64321d")
+        pen.line((x, 15 - x, x + 1, 16 - x), "#391f1b")
+
+    # Mirror one forged tip across the handle. Neutral steel accepts the tier dye.
+    tip = (
+        (4, 1, [236, 236, 236, 236, 83]),
+        (3, 2, [243, 243, 243, 155, 155, 155, 83]),
+        (2, 3, [115, 100, 100, 100, 72, 72, 205, 155]),
+        (1, 4, [115, 42]),
+        (7, 4, [42, 45]),
+        (9, 5, [45]),
     )
-    t.stroke(227, (6, 2), (8, 2), (10, 4))
-    t.stroke(61, (8, 5), (10, 7))
-    t.stroke(168, (9, 5), (10, 6))
-    handle.alpha_composite(t.image.convert("RGBA"))
-    handle.save(ROOT / "prisontest_pickaxe.png")
+    for left, y, row in tip:
+        for x, level in enumerate(row, left):
+            pen.point([(x, y), (15 - y, 15 - x)], (level,) * 3)
+
+    # Brass socket with a recessed rivet.
+    pen.line((11, 3, 12, 4), "#ad7144")
+    pen.line((10, 3, 12, 5), "#653c23")
+    pen.line((9, 4, 11, 6), "#eaa443")
+    pen.line((8, 5, 10, 7), "#a15a22")
+    pen.line((7, 6, 9, 8), "#44271d")
+    pen.point((10, 4), "#965423")
+    pen.point((11, 5), "#5b3921")
+    pen.point((8, 5), "#ffd889")
+    pen.point((9, 4), "#fff4c4")
+    pen.point((10, 5), "#fff1ac")
+    tool.save(ROOT / "prisontest_pickaxe.png")
 
     t = Tile()
     t.plate(126, 63, (1, 10), (5, 6), (10, 6), (14, 9), (9, 8), (6, 8))
