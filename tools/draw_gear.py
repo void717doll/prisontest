@@ -57,12 +57,12 @@ def tools():
     # Each step in the cutting edge aligns with a whole inventory pixel.
     steel = {".": 0, "o": 43, "s": 86, "m": 152, "l": 207, "w": 247}
     edge = (
-        ".....ooooo......",
-        ".....osllwoo....",
-        "......oosmlwo...",
-        "........osmloo..",
-        ".........osmwo..",
-        "..........osllo.",
+        "......oooo......",
+        ".....olllwoo....",
+        ".....ommsmlwo...",
+        ".....osoosmloo..",
+        ".....os..osmwo..",
+        ".....o....osllo.",
         "...........oswo.",
         "............omlo",
         "............oslo",

@@ -3,7 +3,8 @@
 The [generator](../tools/generate_mining_sounds.py) creates mono 16-bit PCM
 clips at 44.1 kHz from filtered noise and pitched tones.
 
-- Mining alternates between three stone knocks and three gravel breaks.
+- Mining uses the same soft knock (`pick_3.wav`) and gravel break
+  (`shale_1.wav`) on every block.
 - Buttons click when pressed. Equipping a crystal or pickaxe part adds a
   short chime.
 - Identifying an item plays two notes. Crafting or combining crystals plays

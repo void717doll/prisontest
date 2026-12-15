@@ -16,12 +16,8 @@ sounds/dust.wav
 sounds/equip.wav
 sounds/feed.wav
 sounds/identify.wav
-sounds/pick_1.wav
-sounds/pick_2.wav
 sounds/pick_3.wav
 sounds/shale_1.wav
-sounds/shale_2.wav
-sounds/shale_3.wav
 textures/environment/bamboo.png
 textures/environment/baobab.png
 textures/environment/birch.png
