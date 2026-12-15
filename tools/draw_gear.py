@@ -54,23 +54,15 @@ class Tile:
 
 def tools():
     tool = Image.new("RGBA", (16, 16))
-    # Each step in the cutting edge aligns with a whole inventory pixel.
+    # Draw one blade up to the handle axis (x + y = 15).
     steel = {".": 0, "o": 43, "s": 86, "m": 152, "l": 207, "w": 247}
     edge = (
-        "......oooo......",
-        ".....olllwoo....",
-        ".....ommsmlwo...",
-        ".....osoosmloo..",
-        ".....os..osmwo..",
-        ".....o....osllo.",
-        "...........oswo.",
-        "............omlo",
-        "............oslo",
-        "............osmo",
-        ".............olo",
-        ".............omo",
-        "............oso.",
-        "............oo..",
+        ".....oooo",
+        ".....osllwoo",
+        "......oosmlwoo",
+        "........osmlw",
+        ".........osm",
+        "..........o",
     )
     pen = ImageDraw.Draw(tool)
     for x in range(11):
@@ -81,7 +73,7 @@ def tools():
     for y, row in enumerate(edge):
         for x, shade in enumerate(row):
             if steel[shade]:
-                pen.point((x, y), (steel[shade],) * 3)
+                pen.point([(x, y), (15 - y, 15 - x)], (steel[shade],) * 3)
     tool.save(ROOT / "prisontest_pickaxe.png")
 
     t = Tile()
