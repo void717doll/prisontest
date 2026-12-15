@@ -444,26 +444,18 @@ void UI::Impl::tooltip() {
         else
             top = box.y + box.h + (ctx.resetting ? (box.y < 76 ? 82 : 20) : (box.y < 46 ? 52 : 20));
     }
-    const float visibleHeight = std::min(height, bottom - top);
-    const float overflow = height - visibleHeight;
-    const float anchor = std::clamp(mouseY + 17, top, bottom - visibleHeight);
-    float y = anchor;
-    if (overflow > 0)
-        tooltipScroll = std::clamp(tooltipScroll, -overflow, 0.f);
-    else {
-        y = std::clamp(anchor + tooltipScroll, top, bottom - height);
-        tooltipScroll = y - anchor;
-    }
-    draw.rect({x + 3, y + 4, width, visibleHeight}, {0, 0, 0, .45f});
-    chrome::well(draw, {x, y, width, visibleHeight}, dim(background, .47f), outline);
-    draw.rect({x, y + 4, 3, visibleHeight - 8}, itemColor(hovered->item));
-    if (overflow > 0) {
-        const float track = visibleHeight - 12;
-        const float thumb = std::max(12.f, track * visibleHeight / height);
-        draw.rect({x + width - 6, y + 6 - tooltipScroll * (track - thumb) / overflow, 3, thumb}, outline);
-    }
-    draw.clip({x + 5, y + 6, width - 12, visibleHeight - 12});
-    float lineY = y + 8 + (overflow > 0 ? tooltipScroll : 0);
+    const float anchor = std::clamp(mouseY + 17, top, std::max(top, bottom - height));
+    // Move the whole tooltip, keeping at least one row visible at either end.
+    const float y = std::clamp(anchor + tooltipScroll, top + 36 - height, bottom - 36);
+    tooltipScroll = y - anchor;
+    draw.clip({0, top, draw.width(), bottom - top});
+    draw.rect({x + 3, y + 4, width, height}, {0, 0, 0, .45f});
+    chrome::well(draw, {x, y, width, height}, dim(background, .47f), outline);
+    draw.rect({x, y + 4, 3, height - 8}, itemColor(hovered->item));
+    draw.unclip();
+    const float clipTop = std::max(y + 6, top);
+    draw.clip({x + 5, clipTop, width - 12, std::min(y + height - 6, bottom) - clipTop});
+    float lineY = y + 8;
     for (const auto& line : lines) {
         loreLine(x + 11, lineY, line, 16);
         lineY += rowHeight(line);

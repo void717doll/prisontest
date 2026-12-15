@@ -1178,6 +1178,14 @@ void itemTooltips(Fixture& f) {
     f.paint("pickaxe-crystal-tiers");
     f.context.settings["show_crystal_tiers"] = false;
     check(f.pixels() == unscrolled, "turning crystal tiers off restores the arrow tooltip");
+    f.wheel(-3);
+    const auto down = f.pixels();
+    check(std::equal(noTooltip.end() - 108 * 1280 * 4, noTooltip.end(), down.end() - 108 * 1280 * 4),
+          "scrolling down moves the tooltip frame away from the top");
+    check(std::equal(noTooltip.begin(), noTooltip.begin() + 108 * 1280 * 4, down.begin()),
+          "scrolling down keeps the tooltip clear of the hotbar");
+    f.wheel(3);
+    check(f.pixels() == unscrolled, "scrolling back restores the tooltip frame");
     f.wheel(3);
     check(f.pixels() != unscrolled, "wheel must move hovered tooltip even when it fits the screen");
     f.paint("scrolled-pick-tooltip");
