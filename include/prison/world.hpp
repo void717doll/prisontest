@@ -150,7 +150,8 @@ class Mine {
     Vec3 confinePlayer(Vec3 feet, float radius = .30f) const;
     bool spaceFree(Vec3 feet, float radius, float height) const;
     MoveResult movePlayer(Vec3 feet, Vec3 displacement, float radius = .30f, float height = 1.80f) const;
-    std::size_t enchantTargetCount(const std::string& id, int level, Cell origin) const;
+    std::size_t enchantTargetCount(const std::string& id, int level, Cell origin,
+                                   std::string* materials = nullptr) const;
     void applyVirtualMining(std::size_t count, std::uint64_t generation);
     bool queueBlast(Cell centre, int radius);
     std::vector<MinedCell> advanceBlasts(std::size_t scanBudget = 128);

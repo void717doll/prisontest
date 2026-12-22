@@ -21,6 +21,7 @@ struct ChatLine {
 struct UiContext {
     bool playing = false;
     bool resetting = false;
+    double resetRemaining = -1;
     Cell mineSize{25, 7, 25};
     double fps = 0;
     Json settings;

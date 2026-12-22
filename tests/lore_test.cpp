@@ -50,14 +50,22 @@ int main(int argc, char** argv) {
         check(plainName("§a§lGreen§r & unknown &#bad") == "Green & unknown &#bad",
               "section-sign codes and literal invalid markup must stay consistent");
         prison::Json earnings;
+        earnings["blocks"] = 125;
         earnings["money"] = 1850000;
         earnings["tokens"] = 159910000;
         const auto summary = miningSummaryText(data, earnings);
-        check(plain(summary) == "[1m] +1.85M | +159.91M" && same(summary[0].color, white) &&
-                  same(summary[1].color, hexColor("#aaaaaa")) && same(summary[2].color, white) &&
-                  same(summary[3].color, {.3f, .9f, .3f, 1}) && same(summary[4].color, white) &&
-                  same(summary[5].color, currencyColor(data, "tokens")),
-              "summary brackets, timer, amounts and separator have independent colors");
+        check(summary.size() == 3 && plain(summary[0]) == "[1m] Money +1,850,000" &&
+                  plain(summary[1]) == "Tokens +159,910,000" && plain(summary[2]) == "Blocks mined +125" &&
+                  same(summary[0][1].color, {.3f, .9f, .3f, 1}) &&
+                  same(summary[1][1].color, currencyColor(data, "tokens")),
+              "minute summary labels and groups each mining total");
+        earnings["rubies"] = 1200;
+        earnings["sapphires"] = 25;
+        earnings["points"] = 3;
+        const auto extras = miningSummaryText(data, earnings);
+        check(extras.size() == 6 && plain(extras[3]) == "Rubies +1,200" &&
+                  plain(extras[4]) == "Sapphires +25" && plain(extras[5]) == "Points +3",
+              "optional totals use the game's wallet labels and fit the six chat rows");
         auto rank = nextRankText(game);
         check(rank[0].text == "B" && same(rank[0].color, hexColor("#6aa9ff")),
               "next rank B uses the blue of its mine");
@@ -154,6 +162,20 @@ int main(int argc, char** argv) {
         enchant = find(itemLoreLines(game, item, white), "Efficiency:");
         check(same(enchant[0].color, hexColor("#102030")) && same(enchant[3].color, hexColor("#304050")),
               "custom enchant colors ignored");
+        game.state["enchant_prestige"]["efficiency"] = 5;
+        game.state["enchants"]["efficiency"] = 100;
+        enchant = find(itemLoreLines(game, item, white), "Efficiency V:");
+        check(plain(enchant) == "Efficiency V: MAX" && same(enchant[0].color, hexColor("#102030")) &&
+                  same(enchant[3].color, hexColor("#304050")), "prestige preserves custom enchant colors");
+        game.state["message_settings"]["show_max_enchant_label"] = false;
+        check(plain(find(itemLoreLines(game, item, white), "Efficiency V:")) == "Efficiency V: 100",
+              "prestige respects numeric level display");
+        game.state["enchant_prestige"]["efficiency"] = 4;
+        game.state["enchants"]["efficiency"] = 0;
+        check(plain(find(itemLoreLines(game, item, white), "Efficiency IV:")) == "Efficiency IV: 0",
+              "prestige stays visible after resetting the level");
+        game.state["enchant_prestige"].removeMember("efficiency");
+        game.state["enchants"]["efficiency"] = 3;
         game.state["enchant_colors_enabled"] = false;
         enchant = find(itemLoreLines(game, item, white), "Efficiency:");
         check(!same(enchant[0].color, hexColor("#102030")), "enchantcolor off retains custom color");

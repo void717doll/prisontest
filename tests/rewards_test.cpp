@@ -26,6 +26,31 @@ void drain(prison::RewardQueue& rewards, prison::Game& game, prison::Mine& mine)
     }
 }
 
+void autoRanksDuringMining(const prison::Data& data) {
+    prison::Game game(data);
+    game.newWorld(true);
+    game.state["settings"]["auto_rankup"] = true;
+    game.state["settings"]["auto_prestige"] = true;
+    game.state["money"] = data.balance["currency_cap"];
+    prison::Mine mine(data);
+    mine.reset(0, 0, 12345);
+    finish(mine);
+    prison::RewardQueue rewards;
+    check(rewards.enqueue(game, mine, {"jackhammer", 1}, {0, -1, 0}), "queue a full layer");
+    rewards.step(game, mine, 7, 10);
+    check(!rewards.empty(), "layer must span multiple updates");
+    const auto pending = rewards.snapshot(mine);
+    const auto result = game.autoProgression(!rewards.empty());
+    check(result.ok && !result.resetMine && game.state["rank_index"] == 25,
+          "auto rank must reach z while mining rewards are pending");
+    mine.setRank(25);
+    check(rewards.snapshot(mine) == pending, "rank changes keep the original payout sample");
+    drain(rewards, game, mine);
+    check(game.state["blocks_mined"].asInt() == 625, "rank changes preserve the full layer");
+    check(game.autoProgression().resetMine && game.state["total_prestige"].asDouble() == 1,
+          "auto prestige waits until the layer is paid");
+}
+
 void savedQueue(const prison::Data& data) {
     prison::Game game(data);
     game.random.seed(445566);
@@ -37,7 +62,7 @@ void savedQueue(const prison::Data& data) {
     prison::RewardQueue rewards;
     check(rewards.enqueue(game, mine, {"jackhammer", 1}, {0, -1, 0}), "jackhammer enqueue failed");
     check(rewards.step(game, mine, 7, 10) == 7, "reward queue ignored sample budget");
-    check(game.state["blocks_mined"].asInt() == 7, "partial queue block count is wrong");
+    check(game.state["blocks_mined"].asInt() == 0, "partial layer credited blocks early");
     game.state["native_reward_jobs"] = rewards.snapshot(mine);
     game.state["mine_state"] = mine.snapshot();
     const auto saved = game.snapshot();
@@ -53,10 +78,25 @@ void savedQueue(const prison::Data& data) {
     check(std::abs(saved["native_reward_jobs"]["jobs"][0]["context"]["rampage_mult"].asDouble() - 101) < 1e-9,
           "saved reward jobs retain the rampage bonus captured at activation");
     auto legacy = saved["native_reward_jobs"];
+    legacy["version"] = 3;
+    auto& oldJob = legacy["jobs"][0];
+    oldJob["paid_money"] = oldJob["pending_money"];
+    oldJob.removeMember("pending_money");
+    oldJob["paid_tokens"] = oldJob["pending_tokens"];
+    oldJob.removeMember("pending_tokens");
+    oldJob.removeMember("pending_blocks");
+    oldJob.removeMember("pending_xp");
     legacy["jobs"][0]["context"]["rampage_mult"] = 1.15;
     prison::RewardQueue legacyRewards;
     check(legacyRewards.restore(legacy, restoredMine), "older rampage bonuses remain valid on reload");
 
+    prison::Game oldGame(data);
+    oldGame.state["blocks_mined"] = 7;
+    prison::Mine oldMine(data);
+    oldMine.reset(0, 0, 12345);
+    finish(oldMine);
+    drain(legacyRewards, oldGame, oldMine);
+    check(oldGame.state["blocks_mined"].asInt() == 625, "old saves must not credit paid blocks again");
     drain(rewards, game, mine);
     drain(restoredRewards, restoredGame, restoredMine);
     for (const char* key :
@@ -77,6 +117,7 @@ void resetsAndCapturedContext(const prison::Data& data) {
     prison::RewardQueue rewards;
     check(rewards.enqueue(game, mine, {"explosive", 1}, {0, -1, 0}), "explosive enqueue failed");
     auto original = rewards.snapshot(mine);
+    original["jobs"][0].removeMember("materials");
     original["jobs"][0]["sample"]["ore_ratio"] = 0;
     check(rewards.restore(original, mine), "deterministic reward sample rejected");
     game.state["enchants"]["fortune"] = 10000;
@@ -112,6 +153,28 @@ void resetsAndCapturedContext(const prison::Data& data) {
           "invalid time budget paid rewards");
 }
 
+void fullLayer(const prison::Data& data) {
+    prison::Game game(data);
+    prison::Mine mine(data);
+    mine.reset(0, prison::MineSizePrestigeCap, 12345);
+    finish(mine);
+    prison::RewardQueue queue;
+    check(queue.enqueue(game, mine, {"jackhammer", 1}, {0, -1, 0}), "queue maximum layer");
+    queue.step(game, mine, 7, 10);
+    const auto saved = queue.snapshot(mine);
+    const auto& job = saved["jobs"][0];
+    check(job["total"].asInt() == 10000 && job["compressed"].asInt() == 250, "full layer limits");
+    const auto materials = job["materials"].asString();
+    int i = 0;
+    for (int z = mine.minimum().z; z <= mine.maximum().z; ++z)
+        for (int x = mine.minimum().x; x <= mine.maximum().x; ++x)
+            check(materials.at(i++) == (mine.blockId({x, -1, z}) == "tier_a_ore" ? '1' : '0'),
+                  "layer must preserve actual ore and stone");
+    check(queue.restore(saved, mine), "resume maximum layer");
+    drain(queue, game, mine);
+    check(game.state["blocks_mined"].asInt() == 10000, "maximum layer credited once");
+}
+
 void invalidSnapshots(const prison::Data& data) {
     prison::Game game(data);
     prison::Mine mine(data);
@@ -123,7 +186,13 @@ void invalidSnapshots(const prison::Data& data) {
     const auto state = game.snapshot();
     std::vector<prison::Json> invalid;
     auto row = original;
-    row["jobs"][0]["total"] = 5001;
+    row["jobs"][0]["pending_money"] = 100;
+    invalid.push_back(row);
+    row = original;
+    row["jobs"][0]["materials"] = "bad";
+    invalid.push_back(row);
+    row = original;
+    row["jobs"][0]["total"] = 10001;
     invalid.push_back(row);
     row = original;
     row["jobs"][0]["remaining"] = 626;
@@ -237,7 +306,11 @@ void visualModes(const prison::Data& data) {
         prison::RewardQueue quietQueue, visibleQueue;
         check(quietQueue.enqueue(quiet, quietMine, {source, 1500}, origin), "nonvisual mode enqueues");
         check(visibleQueue.enqueue(visible, visibleMine, {source, 1500}, origin), "visual mode enqueues");
-        visibleQueue.step(visible, visibleMine, 512, 10);
+        const auto before = visible.snapshot();
+        visibleQueue.step(visible, visibleMine, 1, 10);
+        for (const char* key : {"money", "tokens", "blocks_mined"})
+            check(visible.state[key] == before[key], "partial enchant credited a mining total early");
+        visibleQueue.step(visible, visibleMine, 511, 10);
         const auto queueState = visibleQueue.snapshot(visibleMine);
         prison::Game resumed(data);
         resumed.loadSnapshot(visible.snapshot());
@@ -266,8 +339,10 @@ int main(int argc, char** argv) {
     try {
         prison::Data data;
         data.load(argc > 1 ? argv[1] : "..");
+        autoRanksDuringMining(data);
         savedQueue(data);
         resetsAndCapturedContext(data);
+        fullLayer(data);
         invalidSnapshots(data);
         drill(data);
         visualModes(data);

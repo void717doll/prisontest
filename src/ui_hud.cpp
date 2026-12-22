@@ -164,19 +164,19 @@ void UI::Impl::scoreboard() {
     const Color white = chrome::mix(foreground, {1, 1, 1, 1}, .8f);
     const Color muted = chrome::mix(foreground, chrome::steel, .55f);
     const auto& state = game.state;
-    const double cash = state.get("money", 0).asDouble();
+    const double played = state.get("playtime_seconds", 0).asDouble();
     std::vector<Row> rows;
     rows.reserve(11);
     auto addRow = [&](const std::string& label, const std::string& value, Color ink) {
         rows.push_back({{{label, muted}}, value, ink});
     };
-    addRow("Money", compact(cash), hexColor("#86edaf"));
+    addRow("Money", compact(state.get("money", 0).asDouble()), hexColor("#86edaf"));
     for (const char* wallet : {"tokens", "sapphires", "rubies"})
         addRow(game.currencyName(wallet), compact(state.get(wallet, 0).asDouble()), currencyColor(game.data, wallet));
     addRow("Points", compact(state.get("points", 0).asDouble()), brass);
     const auto wallets = rows.size();
     addRow("Blocks mined", blockCount(state.get("blocks_mined", 0).asDouble()), white);
-    addRow("Playtime", hudTime(state.get("playtime_seconds", 0).asDouble()), white);
+    addRow("Playtime", hudTime(played), white);
     const auto& pet = state["pet_data"]["active_pet"];
     if (pet.isObject())
         addRow("Pet", pet.get("mood", "Joyful").asString() + " " +
@@ -286,12 +286,14 @@ void UI::Impl::hud() {
             draw.text(box.x + 18, box.y + 14, std::to_string(i + 1), dim(outline, 1.18f), 13);
     }
     const Json& held = game.state["inventory_slots"][selected];
-    const float nameY = tray.y >= (ctx.resetting ? 70 : 40) ? tray.y - 35 : tray.y + tray.h + (ctx.resetting ? 46 : 16);
+    const bool showRefill = ctx.resetting || (ctx.resetRemaining > 0 && ctx.resetRemaining <= 5);
+    const float nameY = tray.y >= (showRefill ? 70 : 40) ? tray.y - 35 : tray.y + tray.h + (showRefill ? 46 : 16);
     auto aboveHotbar = [&](float textWidth) {
         return std::clamp(tray.x + (tray.w - textWidth) / 2, 8.f, std::max(8.f, width - textWidth - 8));
     };
-    if (ctx.resetting) {
-        const std::string refill = "Refilling mine…";
+    if (showRefill) {
+        const std::string refill = ctx.resetting ? "Refilling mine…"
+            : "Mine refills in " + std::to_string(static_cast<int>(std::ceil(ctx.resetRemaining))) + "s";
         draw.text(aboveHotbar(draw.textWidth(refill, 17)), nameY - 30, refill, brass, 17);
     }
     if (held.isObject()) {

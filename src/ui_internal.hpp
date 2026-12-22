@@ -127,6 +127,7 @@ struct UI::Impl {
     std::string tutorialInstruction() const;
     void settings();
     void tool();
+    void rankRewards();
     void enchants();
     int remainingEnchant() const;
     void setAmount(int value);

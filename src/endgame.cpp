@@ -33,7 +33,7 @@ void Game::tickEndgame(double seconds) {
 
 double Game::endgameMultiplier(const std::string& id) const {
     const auto& def = data.enchants["defs"][id];
-    if (enchantLevel(id) <= 0 || state["pick_level"].asInt() < def.get("required_pickaxe_level", 1).asInt() ||
+    if (activeEnchantLevel(id) <= 0 || state["pick_level"].asInt() < def.get("required_pickaxe_level", 1).asInt() ||
         state["endgame"][id].get("remaining", 0).asDouble() <= 0)
         return 1;
     const double cap = id == "hyper_surge" ? 1.5 : id == "rage" ? 3 : 2;
@@ -42,7 +42,7 @@ double Game::endgameMultiplier(const std::string& id) const {
 
 bool Game::endgameReady(const std::string& id) const {
     const auto& def = data.enchants["defs"][id];
-    if (enchantLevel(id) <= 0 || state["pick_level"].asInt() < def.get("required_pickaxe_level", 1).asInt() ||
+    if (activeEnchantLevel(id) <= 0 || state["pick_level"].asInt() < def.get("required_pickaxe_level", 1).asInt() ||
         state["endgame"][id].get("cooldown", 0).asDouble() > 0 ||
         state["endgame"][id].get("remaining", 0).asDouble() > 0)
         return false;
@@ -52,7 +52,7 @@ bool Game::endgameReady(const std::string& id) const {
 }
 
 void Game::recordIncome(const MiningReward& reward) {
-    if (enchantLevel("rewind") <= 0 || (reward.money <= 0 && reward.tokens <= 0))
+    if (activeEnchantLevel("rewind") <= 0 || (reward.money <= 0 && reward.tokens <= 0))
         return;
     const double now = std::floor(state["playtime_seconds"].asDouble());
     const double window =
@@ -112,7 +112,7 @@ bool Game::activateEndgame(const std::string& id, std::vector<Proc>& procs) {
         if (state["endgame"].isMember(effect))
             activateEndgame(effect, procs);
         else {
-            procs.push_back({effect, enchantLevel(effect)});
+            procs.push_back({effect, activeEnchantLevel(effect)});
             recordEnchantProc(effect);
         }
     } else if (id == "rewind") {
@@ -130,11 +130,13 @@ bool Game::activateEndgame(const std::string& id, std::vector<Proc>& procs) {
         const double beforeMoney = state["money"].asDouble(), beforeTokens = state["tokens"].asDouble();
         state["money"] = std::min(cap, beforeMoney + money);
         state["tokens"] = std::min(cap, beforeTokens + tokens);
-        addStatistic("money_earned", state["money"].asDouble() - beforeMoney);
-        addStatistic("tokens_earned", state["tokens"].asDouble() - beforeTokens);
-        recordEnchantPayout(id, "money", state["money"].asDouble() - beforeMoney);
-        recordEnchantPayout(id, "tokens", state["tokens"].asDouble() - beforeTokens);
-        recordMiningIncome(state["money"].asDouble() - beforeMoney, state["tokens"].asDouble() - beforeTokens);
+        money = state["money"].asDouble() - beforeMoney;
+        tokens = state["tokens"].asDouble() - beforeTokens;
+        addStatistic("money_earned", money);
+        addStatistic("tokens_earned", tokens);
+        recordEnchantPayout(id, "money", money);
+        recordEnchantPayout(id, "tokens", tokens);
+        recordMiningIncome(money, tokens);
         state["_summary_money"] = std::min(cap, state.get("_summary_money", 0).asDouble() + money);
         state["_summary_tokens"] = std::min(cap, state.get("_summary_tokens", 0).asDouble() + tokens);
         // replayed income never enters the history or advances mining progression.
@@ -146,7 +148,7 @@ bool Game::activateEndgame(const std::string& id, std::vector<Proc>& procs) {
         state["points"] = std::min(9e15, beforePoints + 1);
         addStatistic("points_earned", state["points"].asDouble() - beforePoints);
         recordEnchantPayout(id, "points", state["points"].asDouble() - beforePoints);
-        state["_summary_points"] = state.get("_summary_points", 0).asDouble() + 1;
+        state["_summary_points"] = state.get("_summary_points", 0).asDouble() + (state["points"].asDouble() - beforePoints);
     } else {
         if (id == "rage" && inShaft() && shaftCondition().get("procs", true) != true)
             return false;
@@ -171,7 +173,7 @@ void Game::rollEndgame(std::vector<Proc>& procs) {
         if (!endgameReady(id))
             continue;
         const auto& cfg = data.enchants["effects"][id];
-        const int level = std::min(enchantLevel(id), data.enchants["defs"][id]["max"].asInt());
+        const int level = std::min(activeEnchantLevel(id), data.enchants["defs"][id]["max"].asInt());
         const double chance =
             std::min(cfg["chance_cap"].asDouble(), level * cfg["chance_per_level"].asDouble());
         if (std::generate_canonical<double, 53>(random) < chance)

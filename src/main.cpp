@@ -781,13 +781,14 @@ int run(const Options& options) {
             }
             autoProgressDelay -= elapsed;
             if (autoProgressDelay <= 0 && !ui.capturesInput() && !mine.resetting() &&
-                procJobs.empty() && bombs.empty() && !game.state["_stress"].get("active", false).asBool()) {
+                !game.state["_stress"].get("active", false).asBool()) {
                 autoProgressDelay = .5;
-                const auto result = game.autoProgression();
+                const auto result = game.autoProgression(!procJobs.empty() || !bombs.empty());
                 if (result.ok)
                     apply(result);
             }
             ctx.resetting = mine.resetting();
+            ctx.resetRemaining = game.inShaft() && mine.minedRatio() < .7 ? -1 : mine.resetRemaining();
             ctx.mineSize = {mine.width(), mine.height(), mine.depth()};
             bool input = !ui.capturesInput() && focused && !mine.resetting();
             if (game.tickBoss(elapsed))
@@ -802,11 +803,11 @@ int run(const Options& options) {
                 bool pick = game.state["inventory_slots"][index].get("id", "") == "pickaxe";
                 int speedLevel =
                     pick && game.state["message_settings"].get("speed_effect_enabled", true) != false
-                        ? std::clamp(game.enchantLevel("speed"), 0, 5)
+                        ? std::clamp(game.activeEnchantLevel("speed"), 0, 5)
                         : 0;
                 int jumpLevel =
                     pick && game.state["message_settings"].get("jump_effect_enabled", true) != false
-                        ? std::clamp(game.enchantLevel("jump"), 0, 5)
+                        ? std::clamp(game.activeEnchantLevel("jump"), 0, 5)
                         : 0;
                 float speed = 6.f * (1 + .12f * speedLevel);
                 if (game.inShaft())
@@ -870,9 +871,9 @@ int run(const Options& options) {
                     audio.play(MiningSound::Dig, ctx.settings.get("master_volume", 1).asFloat());
                     digSoundDelay = .25f;
                 }
-                int efficiency = game.enchantLevel("efficiency");
-                double power = 1 + std::clamp(game.enchantLevel("haste"), 0, 5) * .35 +
-                               std::clamp(game.enchantLevel("speed"), 0, 5) * .20;
+                int efficiency = game.activeEnchantLevel("efficiency");
+                double power = 1 + std::clamp(game.activeEnchantLevel("haste"), 0, 5) * .35 +
+                               std::clamp(game.activeEnchantLevel("speed"), 0, 5) * .20;
                 if (efficiency > 0)
                     power += double(efficiency) * efficiency + 1;
                 double duration = power <= 1 ? .48 : std::max(.005, .28 / power);
@@ -907,7 +908,8 @@ int run(const Options& options) {
                 }
             }
             if (game.state.isMember("mining_summary")) {
-                ctx.say(miningSummaryText(game.data, game.state["mining_summary"]));
+                for (auto& line : miningSummaryText(game.data, game.state["mining_summary"]))
+                    ctx.say(std::move(line));
                 game.state.removeMember("mining_summary");
             }
             float gui = std::clamp(ctx.settings.get("gui_scale", 1).asFloat(), .75f, 1.5f);

@@ -401,7 +401,7 @@ struct Renderer::Impl {
             tint(im, c, amount, true);
         if (enchanted)
             tint(im, glint, 32.f / 255);
-        if (id == "pickaxe") {
+        if (path == "prisontest_pickaxe.png") {
             // Only the grayscale metal takes the tier color and enchantment glint.
             for (std::size_t p = 0; p < base.pixels.size(); p += 4) {
                 const auto* rgb = base.pixels.data() + p;

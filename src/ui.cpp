@@ -19,11 +19,7 @@ std::string UI::Impl::number(double value, int precision) {
 }
 
 std::string UI::Impl::blockCount(double value) {
-    const auto count = static_cast<std::uint64_t>(std::isfinite(value) ? std::clamp(value, 0.0, 9e15) : 0);
-    std::string text = std::to_string(count);
-    for (int at = int(text.size()) - 3; at > 0; at -= 3)
-        text.insert(at, ",");
-    return text;
+    return groupedCount(value);
 }
 
 std::string UI::Impl::clockText(double seconds) {
@@ -539,6 +535,8 @@ void UI::Impl::paint() {
         tutorial();
     else if (page == "settings" || page == "itemviewer" || page == "theme")
         settings();
+    else if (page == "rank_rewards")
+        rankRewards();
     else if (page == "pick")
         tool();
     else if (page == "enchants")

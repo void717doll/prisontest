@@ -42,7 +42,7 @@ class Game {
     double statistic(const std::string& id) const;
     void recordEnchantProc(const std::string& id);
     double enchantProcCount(const std::string& id) const;
-    void recordMiningIncome(double money, double tokens);
+    void recordMiningIncome(double money, double tokens, int blocks = 0);
     void recordEnchantPayout(const std::string& id, const std::string& wallet, double amount);
     Json captureRewardContext() const;
     double rampageBonus() const;
@@ -51,14 +51,19 @@ class Game {
     bool tickBoss(double seconds);
     Result claimBossReward();
     MiningReward mineBlock(const std::string& blockId, bool allowProcs = true, bool manual = true,
-                           const std::string& source = "manual", const Json& context = Json());
+                           const std::string& source = "manual", const Json& context = Json(),
+                           MiningReward* pending = nullptr);
+    void payMiningReward(MiningReward& reward, int blocks);
     void finishProc(int virtualBlocks, int compressedBlocks, const Json& context = Json());
     void awardBomb(int removed, int samples, int side, const Json& context, const Json& sample);
     void tick(double seconds, bool pauseRampage = false);
     int tickAutominer(double seconds, const Json& sample);
     int autominerTickCost() const;
-    Result autoProgression();
+    Result autoProgression(bool rewardsPending = false);
     Result rankUp(bool maximum = false);
+    bool rankRewardUnlocked(int index) const;
+    bool rankRewardClaimed(int index) const;
+    Result claimRankReward(int index);
     Result prestige(bool confirmed = false);
     Result rebirth(bool confirmed = false);
     Result buyEnchant(const std::string& id, int count = 1);
@@ -66,6 +71,9 @@ class Game {
     int tutorialStep() const;
     void tutorialEvent(const std::string& event);
     Result tutorialAction(const std::string& action);
+    static constexpr int MaxEnchantPrestige = 5;
+    int enchantPrestige(const std::string& id) const;
+    Result prestigeEnchant(const std::string& id);
     Result prestigeParts();
     double boost(const std::string& kind) const;
     TimedMultiplier activeMultiplier(const std::string& kind) const;
@@ -78,6 +86,7 @@ class Game {
     double prestigeCost() const;
     int nextPrestigeLevel() const;
     double enchantCost(const std::string& id, int count = 1) const;
+    int activeEnchantLevel(const std::string& id) const;
     int enchantLevel(const std::string& id) const;
     std::string enchantCurrency(const std::string& id) const;
     std::string currencyName(const std::string& id) const;
@@ -150,7 +159,7 @@ class Game {
     Result configureFilter(const std::string& action, const Json& args);
     double autominerElapsed_ = 0;
     struct Income {
-        double second = 0, money = 0, tokens = 0;
+        double second = 0, money = 0, tokens = 0, blocks = 0;
     };
     std::deque<Income> recentIncome_;
     std::deque<Income> miningIncome_;

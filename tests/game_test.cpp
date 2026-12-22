@@ -239,6 +239,83 @@ void rampage(const prison::Data& data) {
           "prestiging keeps the active mining streak");
 }
 
+void salary(prison::Data data) {
+    prison::Game game(data);
+    near(game.enchantCost("salary", 1), 36968, "salary starting price");
+    game.state["tokens"] = game.enchantCost("greed", 500);
+    check(game.buyEnchant("salary", 500).ok && game.state["tokens"].asDouble() == 0,
+          "salary follows greed pricing through level 500");
+    game.mineBlock("tier_a_ore", false, false, "explosive");
+    game.state["disabled_enchants"]["salary"] = true;
+    game.mineBlock("tier_a_ore");
+    near(game.state["money"].asDouble(), 0, "area clears and disabled salary pay no bonus");
+    game.state["disabled_enchants"].removeMember("salary");
+    game.mineBlock("tier_a_ore");
+    near(game.state["money"].asDouble(), 500000, "max salary pays on ore");
+    near(game.enchantProcCount("salary"), 1, "salary activation count");
+    game.tick(60);
+    near(game.state["mining_summary"]["money"].asDouble(), 500000, "salary appears in mining income");
+    game.loadSnapshot(game.snapshot());
+    check(game.state["records"]["enchant_payouts"]["money"]["enchant"] == "salary",
+          "salary payout record survives reload");
+    game.newWorld();
+    data.balance["currency_cap"] = 10000;
+    game.state["enchants"]["salary"] = 500;
+    game.state["money"] = 9900;
+    game.mineBlock("tier_a_ore");
+    near(game.state["records"]["enchant_payouts"]["money"]["amount"].asDouble(), 100,
+         "salary records only money accepted by the wallet");
+}
+
+void enchantPrestigeAndRecords(const prison::Data& data) {
+    prison::Game game(data);
+    const int cap = data.enchants["defs"]["greed"]["max"].asInt();
+    game.state["enchants"]["speed"] = 2;
+    game.state["enchants"]["greed"] = cap - 1;
+    check(!game.prestigeEnchant("greed").ok && !game.prestigeEnchant("showoff").ok,
+          "only maxed capped enchants can prestige");
+    for (const char* id : {"efficiency", "speed", "haste", "jump", "hatchery"}) {
+        const int maximum = data.enchants["defs"][id]["max"].asInt();
+        game.state["enchants"][id] = maximum;
+        check(!game.prestigeEnchant(id).ok && game.enchantLevel(id) == maximum,
+              "utility enchants stay maxed without prestige");
+    }
+    game.state["enchant_prestige"]["speed"] = 1;
+    game.loadSnapshot(game.snapshot());
+    check(game.enchantPrestige("speed") == 1, "existing utility prestige survives loading");
+    game.newWorld();
+    game.state["enchants"]["speed"] = 2;
+    const double base = game.boost("money");
+    for (int tier = 1; tier <= prison::Game::MaxEnchantPrestige; ++tier) {
+        game.state["enchants"]["greed"] = cap;
+        check(game.prestigeEnchant("greed").ok && game.enchantLevel("greed") == 0 &&
+                  game.enchantLevel("speed") == 2 && game.enchantPrestige("speed") == 0,
+              "prestige resets only the chosen enchant");
+        game.loadSnapshot(game.snapshot());
+        near(game.boost("money"), base * (1 + tier * .01), "saved enchant prestige bonus");
+    }
+    game.state["enchants"]["greed"] = cap;
+    check(!game.prestigeEnchant("greed").ok && game.enchantLevel("greed") == cap,
+          "prestige cap preserves levels");
+
+    game.newWorld();
+    game.mineBlock("tier_a_smooth", false);
+    game.tick(59);
+    game.loadSnapshot(game.snapshot());
+    game.awardBomb(20, 0, 0, game.captureRewardContext(), prison::Json());
+    game.recordMiningIncome(100, 0);
+    near(game.state["records"]["mining_minute_blocks"]["amount"].asDouble(), 21,
+         "bombs count after reload and replayed money adds no blocks");
+    game.tick(1);
+    game.recordMiningIncome(0, 0, 2);
+    near(game.state["records"]["mining_minute_blocks"]["amount"].asDouble(), 22,
+         "rolling minute expires the first second");
+    game.tick(60);
+    game.loadSnapshot(game.snapshot());
+    near(game.state["records"]["mining_minute_blocks"]["amount"].asDouble(), 22,
+         "best block minute persists after the window expires");
+}
+
 void pickaxePrestige(const prison::Data& data) {
     prison::Game game(data);
     for (int prestige : {0, 1, 10, 100}) {
@@ -361,6 +438,44 @@ void nativeContent(prison::Data data) {
     check(game.command("/contracts").ok, "contracts remain available");
 }
 
+void rankRewards(const prison::Data& data) {
+    prison::Game game(data);
+    check(!game.rankRewardUnlocked(5) && !game.claimRankReward(5).ok,
+          "rank f rewards start locked");
+    game.state["money"] = 1e20;
+    check(game.rankUp(true).ok && game.rankRewardUnlocked(5) && game.rankRewardUnlocked(12) &&
+              game.rankRewardUnlocked(18) && game.rankRewardUnlocked(25),
+          "bulk rank up unlocks every crossed milestone");
+    auto& slots = game.state["inventory_slots"];
+    for (unsigned i = 2; i < slots.size(); ++i)
+        slots[i] = slots[1];
+    check(!game.claimRankReward(5).ok && !game.rankRewardClaimed(5),
+          "full inventory leaves the rank reward available");
+    slots[2] = prison::Json();
+    check(game.claimRankReward(5).ok && game.state["inventory_slots"][2]["id"] == "rename_token" &&
+              game.rankRewardClaimed(5) && !game.claimRankReward(5).ok,
+          "rank f grants one rename token after freeing space");
+    check(game.prestige(true).ok, "rank z can prestige");
+    auto saved = game.snapshot();
+    saved["inventory_slots"][0]["skin"] = "copper";
+    game.loadSnapshot(saved);
+    const auto& pick = game.state["inventory_slots"][0];
+    check(pick["id"] == "pickaxe" && !pick.isMember("skin"), "legacy pickaxes load without cosmetics");
+    check(game.rankRewardUnlocked(12) && !game.rankRewardClaimed(12) && game.rankRewardClaimed(5) &&
+              !game.claimRankReward(5).ok,
+          "reload preserves claims and unclaimed rank rewards");
+    game.newWorld();
+    check(!game.rankRewardClaimed(5) && !game.rankRewardUnlocked(25), "rank rewards belong to each world");
+    check(game.command("/rankrewards").menu == "rank_rewards", "rank reward command opens the menu");
+    game.state["settings"]["auto_rankup"] = true;
+    game.state["settings"]["auto_prestige"] = true;
+    game.state["money"] = 1e20;
+    const auto result = game.autoProgression();
+    check(result.resetMine && result.message.find("/rankrewards") != std::string::npos &&
+              game.claimRankReward(12).ok && game.claimRankReward(18).ok && game.claimRankReward(25).ok,
+          "automatic prestige announces and keeps all rank rewards");
+}
+
 void autoProgression(const prison::Data& data) {
     prison::Game game(data);
     game.state["money"] = game.rankCost(1) + game.rankCost(2);
@@ -414,7 +529,7 @@ void continuingChallenges(const prison::Data& data) {
               deep["dig_scale"].asDouble() > early["dig_scale"].asDouble() &&
               deep["points"].asInt() > early["points"].asInt(), "shaft keeps scaling beyond old caps");
     game.state["total_prestige"] = 1;
-    game.state["shaft"]["best_depth"] = 3000000000LL;
+    game.state["shaft"]["best_depth"] = ::Json::Int64(3000000000LL);
     prison::Json args;
     args["mine"]["seed"] = 1;
     check(game.shaftAction("start", args).ok, "shaft passes the old depth limit");
@@ -434,7 +549,7 @@ void continuingChallenges(const prison::Data& data) {
     check(later["goal"].asInt() > old["goal"].asInt() && later["points"].asInt() > old["points"].asInt(),
           "rebirth ten no longer caps contract terms");
     game.state["progression"]["contracts_completed"] = 15;
-    game.state["progression"]["contract_serial"] = 3000000000LL;
+    game.state["progression"]["contract_serial"] = ::Json::Int64(3000000000LL);
     const auto offer = game.contractChoices()[0];
     check(offer["goal"].asInt() > later["goal"].asInt() && game.progressionAction("contract_accept", offer).ok,
           "contract completions also raise the next offer");
@@ -864,6 +979,7 @@ int main(int argc, char** argv) {
         prison::Data data;
         data.load(argc > 1 ? argv[1] : "..");
         nativeContent(data);
+        rankRewards(data);
         autoProgression(data);
         continuingChallenges(data);
         miningRush(data);
@@ -875,6 +991,8 @@ int main(int argc, char** argv) {
         mineBombDrops(data);
         rampage(data);
         pickaxePrestige(data);
+        salary(data);
+        enchantPrestigeAndRecords(data);
         endgame(data);
         prison::Game game(data);
         game.random.seed(12345);
@@ -998,14 +1116,27 @@ int main(int argc, char** argv) {
         check(game.state["equipped_parts"]["head"].isNull(), "parts prestige consumes equipment");
 
         game.newWorld();
+        game.state["enchants"]["fortune"] = 3;
+        const double upgradePrice = game.enchantCost("fortune", 1);
+        game.state["disabled_enchants"]["fortune"] = true;
+        game.loadSnapshot(game.snapshot());
+        check(game.activeEnchantLevel("fortune") == 0 && game.enchantLevel("fortune") == 3 &&
+                  !game.captureRewardContext()["enchants"].isMember("fortune"),
+              "disabled enchants stay owned and inactive after loading");
+        near(game.enchantCost("fortune", 1), upgradePrice, "disabled upgrades retain their price");
         game.state["blocks_mined"] = 49;
         game.mineBlock("tier_a_smooth", false);
         near(game.state["money"].asDouble(), 5095, "50 block milestone money");
         near(game.state["tokens"].asDouble(), 2500, "50 block milestone tokens");
         game.tick(60);
         near(game.state["mining_summary"]["money"].asDouble(), 5095, "one minute summary includes milestone");
+        near(game.state["mining_summary"]["blocks"].asDouble(), 1, "summary counts this minute only");
+        near(game.state["_summary_blocks"].asDouble(), 0, "summary resets the block counter");
+        game.state["money"] = game.state["tokens"] = data.balance["currency_cap"];
         game.state["blocks_mined"] = 9999;
         game.mineBlock("tier_a_smooth", false);
+        near(game.state["_summary_money"].asDouble(), 0, "capped milestone cash is excluded");
+        near(game.state["_summary_tokens"].asDouble(), 0, "capped milestone tokens are excluded");
         near(game.state["points"].asDouble(), 1, "mined block point boundary");
         game.state["pick_xp"] = 1e30;
         const int before = game.state["pick_level"].asInt();

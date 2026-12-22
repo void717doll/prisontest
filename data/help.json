@@ -96,7 +96,7 @@
           "title": "personal records",
           "body": [
             "open /records or the Records tab in /stats for your fastest prestige, biggest enchant payouts and best mining minute in this world.",
-            "money, tokens and other enchant currencies have separate records. payouts count only currency received, after wallet limits. a mining minute is a rolling 60 seconds of play.",
+            "money, tokens and other enchant currencies have separate records. payouts count only currency received, after wallet limits. money, tokens and blocks mined each have a separate record over a rolling 60 seconds of play. blocks include enchants, bombs and automining.",
             "prestige time runs from the start of a new world or your previous prestige. older worlds start timing at their next prestige. records save with the world; development worlds do not set records."
           ],
           "keywords": ["records", "best", "fastest", "minute", "prestige", "payout"]
@@ -106,12 +106,15 @@
           "title": "Ranks and prestige",
           "body": [
             "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. Rank changes upgrade the remaining blocks in place. At rank Z, open /prestige to review the cost.",
-            "In Settings under Gameplay, Auto Rank Up buys every rank you can afford. Auto Prestige spends your money at rank Z as soon as you can pay the fee. It clears your cash and includes rebirths. Both switches start off in each world.",
+            "open Rank rewards on your pickaxe or use /rankrewards. claim each item once per world. bulk and automatic rank-ups unlock every reward along the way. prestige keeps unclaimed items.",
+            "rank F gives a rename token, M gives 10 minutes of automine time, S gives three tier 5 mine bombs and Z gives an unidentified tier 3 crystal.",
+            "In Settings under Gameplay, Auto Rank Up buys every affordable rank while mining rewards are still coming in. Auto Prestige spends your money at rank Z once you can afford the fee and pending enchant and bomb rewards have settled. It clears your cash and includes rebirths. Both switches start off in each world.",
             "Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
           ],
           "keywords": [
             "rank",
             "rankup",
+            "rankrewards",
             "rebirth",
             "resetmine"
           ]
@@ -198,6 +201,9 @@
           "title": "Enchants and EXP",
           "body": [
             "Open /enchant and choose Tokens, Sapphires or Rubies. Pickaxe EXP unlocks more enchants and crystal slots.",
+            "salary costs the same number of tokens as greed at each level. each level adds 0.2 percentage points to the chance and 1,000 money to the payout. at level 500, every direct pickaxe break pays 500,000 extra on stone or ore. multipliers do not affect this bonus.",
+            "at maximum level, choose Prestige enchant and confirm to reset just that enchant to level 0. each tier adds 1% permanent mining money, up to five tiers per eligible enchant. efficiency, speed, haste, jump boost, hatchery and uncapped enchants cannot prestige. bonuses add together even when the enchant is off. the pickaxe shows prestige tiers I through V beside each enchant name, even at level 0.",
+            "select an owned enchant and choose Turn off or Turn on. fully maxed enchants show only the toggle below their level. each world remembers your choice. levels and upgrade costs stay the same.",
             "Enter a level count or choose Max affordable to preview the purchase. Only Buy spends currency. The amount resets to one after a purchase or when you open another enchant.",
             "Experienced increases pickaxe EXP from mining. It unlocks at level 25.",
             "Drag token enchant books or Liquid EXP onto your pickaxe. Gem enchants must be bought with their own currency.",
@@ -206,6 +212,7 @@
           "keywords": [
             "fortune",
             "token greed",
+            "salary",
             "experienced",
             "books",
             "level"
@@ -413,7 +420,7 @@
             "Use multiplier items to activate them. /boosts shows your equipment bonuses and active effects; matching multipliers extend their duration.",
             "active sell, token and EXP multipliers have blue countdown bars matching their notes. the scoreboard's Multi row shows its strength in brackets and its remaining time. temporary enchant effects use countdown bars too; /boosts lists the full bonuses.",
             "/endmulti returns your active sell multiplier as an item. /combinemulti combines matching sell multipliers into a stronger one.",
-            "/milestones shows extra points you can claim. /rewards shows the daily claim. Mining income appears in a one-minute chat summary."
+            "/milestones shows extra points you can claim. /rewards shows the daily claim. the one-minute chat summary lists credited money, tokens and blocks mined, including enchants, bombs and automining. jackhammer counts every remaining block on the layer, up to 10,000. jackhammer and explosive use the actual stone and ore they hit."
           ],
           "keywords": [
             "boost",
@@ -499,8 +506,8 @@
             "item viewer leaves your held tool visible while adjusting its size, angle, field of view and handedness.",
             "Pet Companion shows or hides your equipped pet beside you. its mining boost stays active when hidden.",
             "Crystal tiers adds coloured tier labels before dark gray arrows on the pickaxe tooltip. percentages and boost types stay visible. turn it off to show only the original coloured arrows.",
-            "Press Right Shift or F8 to edit the HUD. Drag the boss bar to move health and effect timers together. The item name and refill notice follow the hotbar. Reset restores the default positions. Back or Escape returns to the previous menu. Done closes the last menu.",
-            "/scoreboard [on|off|toggle], or /sc, controls scoreboard visibility. This is saved with the world."
+            "Press Right Shift or F8 to edit the HUD. Drag the boss bar to move health and effect timers together. the item name and refill notice follow the hotbar. a countdown shows the last five seconds before a mine refill. Reset restores the default positions. Back or Escape returns to the previous menu. Done closes the last menu.",
+            "/scoreboard [on|off|toggle], or /sc, controls scoreboard visibility. This is saved with the world. money, tokens and blocks mined update as soon as a payout is credited. jackhammer, explosive, veinminer and drill each credit one total per activation. purchases and auto rank-up use your live balance."
           ],
           "keywords": [
             "gui",
@@ -688,6 +695,12 @@
       "usage": "/rank"
     },
     {
+      "command": "rankrewards",
+      "category": "Ranks & Prestige",
+      "description": "preview and claim one-time rank rewards.",
+      "usage": "/rankrewards"
+    },
+    {
       "command": "rankup",
       "category": "Ranks & Prestige",
       "description": "Spend money to rank up.",
@@ -708,7 +721,7 @@
     {
       "command": "resetmine",
       "category": "Mining",
-      "description": "Reset your mine and return to the mine entry.",
+      "description": "refill the mine and return to the entry. the surrounding yard stays in place.",
       "usage": "/resetmine",
       "aliases": [
         "rm"
@@ -759,7 +772,7 @@
     {
       "command": "records",
       "category": "Settings & Chat",
-      "description": "view this world's fastest prestige, best mining minute and biggest enchant payouts.",
+      "description": "view this world's fastest prestige, best minutes for blocks, money and tokens, and biggest enchant payouts.",
       "usage": "/records"
     },
     {

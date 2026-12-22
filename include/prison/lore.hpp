@@ -8,10 +8,12 @@ struct TextSpan {
     TextStyle style{};
 };
 using LoreLine = std::vector<TextSpan>;
+std::string enchantLabel(const Game& game, const std::string& id);
 LoreLine namedText(const std::string& value, Color foreground);
 std::string plainName(const std::string& value);
 LoreLine currencyText(const Data& data, const std::string& text, Color foreground);
-LoreLine miningSummaryText(const Data& data, const Json& summary);
+std::string groupedCount(double value);
+std::vector<LoreLine> miningSummaryText(const Data& data, const Json& summary);
 LoreLine nextRankText(const Game& game);
 Color itemNameColor(const Game& game, const Json& item, Color fallback);
 LoreLine itemTitle(const Game& game, const Json& item, Color foreground);

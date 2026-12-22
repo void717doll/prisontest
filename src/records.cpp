@@ -57,9 +57,10 @@ void Game::loadRecords(const Json& snapshot) {
             state["records"]["enchant_payouts"][wallet]["enchant"] = row["enchant"];
         }
     }
-    for (const char* key : {"mining_minute_money", "mining_minute_tokens"}) {
+    for (const char* key : {"mining_minute_money", "mining_minute_tokens", "mining_minute_blocks"}) {
         const Json row = saved[key];
-        if (row.isObject() && validAmount(row["amount"], incomeLimit) && row["amount"].asDouble() > 0)
+        if (row.isObject() && validAmount(row["amount"], incomeLimit) && row["amount"].asDouble() > 0 &&
+            (std::string(key) != "mining_minute_blocks" || validAmount(row["amount"], timeLimit, true)))
             state["records"][key]["amount"] = row["amount"];
     }
     const double now = state["playtime_seconds"].asDouble();
@@ -78,13 +79,14 @@ void Game::loadRecords(const Json& snapshot) {
     for (const auto& row : window) {
         if (!row.isObject() || !validAmount(row["second"], std::floor(now), true) ||
             row["second"].asDouble() <= previous || !validAmount(row["money"], incomeLimit) ||
-            !validAmount(row["tokens"], incomeLimit)) {
+            !validAmount(row["tokens"], incomeLimit) || !validAmount(row.get("blocks", 0), timeLimit, true)) {
             miningIncome_.clear();
             return;
         }
         previous = row["second"].asDouble();
         if (previous > std::floor(now) - 60)
-            miningIncome_.push_back({previous, row["money"].asDouble(), row["tokens"].asDouble()});
+            miningIncome_.push_back({previous, row["money"].asDouble(), row["tokens"].asDouble(),
+                                     row.get("blocks", 0).asDouble()});
     }
 }
 
@@ -99,6 +101,7 @@ void Game::saveRecords(Json& snapshot) const {
         row["second"] = income.second;
         row["money"] = income.money;
         row["tokens"] = income.tokens;
+        row["blocks"] = income.blocks;
         window.append(std::move(row));
     }
 }
@@ -123,12 +126,12 @@ void Game::completePrestigeRecord() {
     tracking["prestige"] = prestige + 1;
 }
 
-void Game::recordMiningIncome(double money, double tokens) {
+void Game::recordMiningIncome(double money, double tokens, int blocks) {
     if (state["devmode"].asBool())
         return;
     money = std::isfinite(money) ? std::clamp(money, 0.0, incomeLimit) : 0;
     tokens = std::isfinite(tokens) ? std::clamp(tokens, 0.0, incomeLimit) : 0;
-    if (money <= 0 && tokens <= 0)
+    if (money <= 0 && tokens <= 0 && blocks <= 0)
         return;
     // one bucket per playtime second keeps the rolling window bounded.
     const double now = std::floor(state["playtime_seconds"].asDouble());
@@ -139,11 +142,15 @@ void Game::recordMiningIncome(double money, double tokens) {
     auto& latest = miningIncome_.back();
     latest.money = std::min(incomeLimit, latest.money + money);
     latest.tokens = std::min(incomeLimit, latest.tokens + tokens);
-    double minuteMoney = 0, minuteTokens = 0;
+    latest.blocks += std::max(0, blocks);
+    double minuteMoney = 0, minuteTokens = 0, minuteBlocks = 0;
     for (const auto& income : miningIncome_) {
         minuteMoney = std::min(incomeLimit, minuteMoney + income.money);
         minuteTokens = std::min(incomeLimit, minuteTokens + income.tokens);
+        minuteBlocks += income.blocks;
     }
+    if (minuteBlocks > state["records"]["mining_minute_blocks"].get("amount", 0).asDouble())
+        state["records"]["mining_minute_blocks"]["amount"] = minuteBlocks;
     if (minuteMoney > state["records"]["mining_minute_money"].get("amount", 0).asDouble())
         state["records"]["mining_minute_money"]["amount"] = minuteMoney;
     if (minuteTokens > state["records"]["mining_minute_tokens"].get("amount", 0).asDouble())

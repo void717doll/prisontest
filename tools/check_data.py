@@ -55,6 +55,20 @@ def check(root):
     require([row["name"] for row in ranks] == list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"), "ranks: expected A-Z")
     costs = [row["cost"] for row in ranks]
     require(all(numeric(cost) for cost in costs) and costs == sorted(costs), "ranks: invalid costs")
+    for row in ranks:
+        if row["name"] not in ("F", "M", "S", "Z"):
+            require("reward" not in row and "reward_label" not in row, "ranks: unexpected reward")
+            continue
+        reward = row.get("reward")
+        require(isinstance(row.get("reward_label"), str) and row["reward_label"].strip() and
+                isinstance(reward, dict) and reward.get("id") in ("rename_token", "automine_time", "minebomb", "crystal") and
+                type(reward.get("count")) is int and 1 <= reward["count"] <= 100000,
+                f"rank {row['name']}: invalid reward")
+        if reward["id"] == "automine_time":
+            require(numeric(reward.get("duration"), 1), "ranks: invalid automine duration")
+        if reward["id"] in ("minebomb", "crystal"):
+            limit = 20 if reward["id"] == "minebomb" else 1000
+            require(type(reward.get("tier")) is int and 1 <= reward["tier"] <= limit, "ranks: invalid tier")
     balance = tables["balance"]
     require(balance["schema_version"] == 1, "balance: unsupported schema")
     require(numeric(balance["currency_cap"], 1), "balance: invalid currency cap")

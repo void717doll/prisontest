@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
         full.load(root);
         Mine shaft(full);
         prison::Json options;
-        options["shaft"]["depth"] = 3000000001LL;
+        options["shaft"]["depth"] = ::Json::Int64(3000000001LL);
         options["shaft"]["condition"] = "steady";
         shaft.configure(options);
         shaft.reset(0, 1);
@@ -242,6 +242,18 @@ int main(int argc, char** argv) {
         check(largeRestored.snapshot()["cells"] == largeSaved["cells"] &&
                   largeRestored.raycast({0, 4, 0}, {0, -1, 0}, 7).block.find("tier_z_") == 0,
               "max-size mine keeps its tunnel and targets the new tier");
+        const auto surface = largeRestored.chunks().back().revision;
+        check(!largeRestored.chunks().back().vertices.empty(), "missing mine surface");
+        largeRestored.reset(0, MineSizePrestigeCap);
+        check(largeRestored.shellMesh().revision == shell &&
+                  largeRestored.chunks().back().revision == surface &&
+                  !largeRestored.chunks().back().vertices.empty(),
+              "refill must keep the yard and visible surface while generating blocks");
+        while (largeRestored.resetting() && !largeRestored.pendingChunks())
+            largeRestored.step(8192, 0);
+        check(largeRestored.pendingChunks() == 400, "full refill should mesh only the 20 by 20 surface");
+        finish(largeRestored);
+        check(largeRestored.solid({0, -1, 0}), "refill did not close the tunnel");
         auto legacy = saved;
         legacy.removeMember("minimum");
         legacy["total_prestige"] = MineSizePrestigeCap;

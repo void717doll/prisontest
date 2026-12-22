@@ -1212,7 +1212,7 @@ void Game::tickItems(double, int blocks, int hatcheryLevel) {
         return;
     const double scale =
         1 +
-        std::clamp(hatcheryLevel >= 0 ? hatcheryLevel : state["enchants"].get("hatchery", 0).asInt(), 0, 5) *
+        std::clamp(hatcheryLevel >= 0 ? hatcheryLevel : activeEnchantLevel("hatchery"), 0, 5) *
             .03;
     for (auto& egg : state["pet_data"]["hatchery"])
         if (egg.isObject() && !egg.get("ready", false).asBool()) {
@@ -1300,11 +1300,11 @@ std::vector<std::string> Game::itemLore(const Json& item) const {
         for (const auto& key : data.enchants["order"]) {
             const std::string enchant = key.asString();
             const int current = state["enchants"].get(enchant, 0).asInt();
-            if (current <= 0)
+            if (current <= 0 && enchantPrestige(enchant) == 0)
                 continue;
             const auto& def = data.enchants["defs"][enchant];
             const int maximum = def.get("max", -1).asInt();
-            lines.push_back(def.get("label", enchant).asString() + ": " +
+            lines.push_back(enchantLabel(*this, enchant) + ": " +
                             (showMax && maximum > 0 && current == maximum ? "MAX" : std::to_string(current)));
         }
         lines.push_back("");

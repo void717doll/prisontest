@@ -22,11 +22,13 @@ class RewardQueue {
 
   private:
     struct Job {
-        std::string source;
+        std::string source, materials;
         int total = 0, remaining = 0, compressed = 0;
         int terrainTotal = 0, terrainCursor = 0;
         bool visual = false, rewardsFinished = false, cross = false;
         bool trackPayout = true;
+        MiningReward pending;
+        int pendingBlocks = 0;
         double paidMoney = 0, paidTokens = 0;
         std::uint64_t generation = 0;
         Json context, sample;

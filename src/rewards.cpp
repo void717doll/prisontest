@@ -5,6 +5,7 @@ namespace prison {
 namespace {
 constexpr std::size_t maximumJobs = 64;
 constexpr int maximumBlocks = 5000;
+constexpr int maximumLayer = 100 * 100;
 
 bool validNumber(const Json& value, double low, double high, bool integer = false) {
     if (!value.isNumeric())
@@ -103,7 +104,8 @@ bool RewardQueue::enqueue(Game& game, Mine& mine, const Proc& proc, Cell origin,
         jobs_.push_back(std::move(job));
         return true;
     }
-    auto count = mine.enchantTargetCount(proc.id, proc.level, origin);
+    Job job;
+    auto count = mine.enchantTargetCount(proc.id, proc.level, origin, &job.materials);
     if (proc.id == "veinminer") {
         const auto& config = game.data.enchants["effects"]["veinminer"];
         const auto scaled = std::floor(count * config.get("virtual_block_ratio", .20).asDouble() +
@@ -111,10 +113,9 @@ bool RewardQueue::enqueue(Game& game, Mine& mine, const Proc& proc, Cell origin,
         count = std::min<std::size_t>(config.get("virtual_block_cap", maximumBlocks).asUInt(),
                                       std::max(0.0, scaled));
     }
-    count = std::min<std::size_t>(count, maximumBlocks);
+    count = std::min<std::size_t>(count, proc.id == "jackhammer" ? maximumLayer : maximumBlocks);
     if (count == 0)
         return true;
-    Job job;
     job.source = proc.id;
     job.total = job.remaining = static_cast<int>(count);
     job.compressed = std::clamp(
@@ -157,14 +158,24 @@ std::size_t RewardQueue::step(Game& game, Mine& mine, std::size_t budget, double
                           std::chrono::duration<double, std::milli>(std::min(milliseconds, 10.0));
     std::size_t processed = 0;
     std::size_t terrainWork = 0;
+    auto pay = [&](Job& job) {
+        if (job.pendingBlocks) {
+            game.payMiningReward(job.pending, job.pendingBlocks);
+            job.paidMoney += job.pending.money;
+            job.paidTokens += job.pending.tokens;
+            job.pending = {};
+            job.pendingBlocks = 0;
+        }
+        if (job.trackPayout) {
+            game.recordEnchantPayout(job.source, "money", job.paidMoney);
+            game.recordEnchantPayout(job.source, "tokens", job.paidTokens);
+        }
+    };
     while (!jobs_.empty() && processed < budget && std::chrono::steady_clock::now() < deadline) {
         auto& job = jobs_.front();
         if (job.source == "drill") {
             if (job.remaining == 0 || job.generation != mine.generation() || game.shaftComplete()) {
-                if (job.trackPayout) {
-                    game.recordEnchantPayout(job.source, "money", job.paidMoney);
-                    game.recordEnchantPayout(job.source, "tokens", job.paidTokens);
-                }
+                pay(job);
                 jobs_.pop_front();
                 continue;
             }
@@ -176,9 +187,8 @@ std::size_t RewardQueue::step(Game& game, Mine& mine, std::size_t budget, double
                             job.low.z + (offset / width) % depth};
             const auto block = job.visual ? mine.dig(cell) : mine.blockId(cell);
             if (!block.empty()) {
-                const auto reward = game.mineBlock(block, false, false, "drill", job.context);
-                job.paidMoney += reward.money;
-                job.paidTokens += reward.tokens;
+                game.mineBlock(block, false, false, "drill", job.context, &job.pending);
+                ++job.pendingBlocks;
                 game.recordShaftMining(1);
                 if (!job.visual)
                     mine.applyVirtualMining(1, job.generation);
@@ -186,17 +196,28 @@ std::size_t RewardQueue::step(Game& game, Mine& mine, std::size_t budget, double
             --job.remaining;
             ++processed;
             ++terrainWork;
+            if (!job.remaining || game.shaftComplete()) {
+                pay(job);
+                jobs_.pop_front();
+            }
             continue;
         }
         if (job.remaining > 0) {
-            const bool ore =
-                std::generate_canonical<double, 53>(game.random) < job.sample["ore_ratio"].asDouble();
-            const auto reward = game.mineBlock(job.sample[ore ? "ore" : "smooth"].asString(), false,
-                                               false, job.source, job.context);
-            job.paidMoney += reward.money;
-            job.paidTokens += reward.tokens;
+            bool ore;
+            std::string block;
+            if (!job.materials.empty()) {
+                const int index = job.materials[job.total - job.remaining] - '0';
+                block = game.data.mine["blocks"][index]["id"].asString();
+                ore = index % 2 == 1;
+            } else {
+                // veinminer and older saves use a sample of the mine.
+                ore = std::generate_canonical<double, 53>(game.random) < job.sample["ore_ratio"].asDouble();
+                block = job.sample[ore ? "ore" : "smooth"].asString();
+            }
+            game.mineBlock(block, false, false, job.source, job.context, &job.pending);
+            ++job.pendingBlocks;
             --job.remaining;
-            // spread compressed progression across payouts; remaining also persists across saves.
+            // spread compressed progression across samples; remaining also persists across saves.
             const int completed = job.total - job.remaining;
             if (completed * job.compressed / job.total > (completed - 1) * job.compressed / job.total)
                 game.recordMining(1, ore ? 1 : 0, job.context);
@@ -207,10 +228,7 @@ std::size_t RewardQueue::step(Game& game, Mine& mine, std::size_t budget, double
             if (job.generation == mine.generation() && mine.resetting())
                 break;
             if (!job.rewardsFinished) {
-                if (job.trackPayout) {
-                    game.recordEnchantPayout(job.source, "money", job.paidMoney);
-                    game.recordEnchantPayout(job.source, "tokens", job.paidTokens);
-                }
+                pay(job);
                 game.finishProc(job.total, job.compressed, job.context);
                 if (!job.visual)
                     mine.applyVirtualMining(job.compressed, job.generation);
@@ -253,7 +271,7 @@ std::size_t RewardQueue::step(Game& game, Mine& mine, std::size_t budget, double
 
 Json RewardQueue::snapshot(const Mine& mine) const {
     Json value;
-    value["version"] = 3;
+    value["version"] = 4;
     value["jobs"] = Json(::Json::arrayValue);
     for (const auto& job : jobs_) {
         Json row;
@@ -266,10 +284,16 @@ Json RewardQueue::snapshot(const Mine& mine) const {
         row["track_payout"] = job.trackPayout;
         row["paid_money"] = job.paidMoney;
         row["paid_tokens"] = job.paidTokens;
+        row["pending_blocks"] = job.pendingBlocks;
+        row["pending_money"] = job.pending.money;
+        row["pending_tokens"] = job.pending.tokens;
+        row["pending_xp"] = job.pending.xp;
         row["terrain_cursor"] = job.terrainCursor;
         row["terrain_pending"] = job.generation == mine.generation();
         row["context"] = job.context;
         row["sample"] = job.sample;
+        if (!job.materials.empty())
+            row["materials"] = job.materials;
         if (job.source == "drill" || job.visual) {
             for (const int n : {job.low.x, job.low.y, job.low.z})
                 row["low"].append(n);
@@ -291,13 +315,13 @@ bool RewardQueue::restore(const Json& value, Mine& mine) {
         clear();
         return true;
     }
-    if (!value.isObject() || !validNumber(value["version"], 1, 3, true) || !value["jobs"].isArray() ||
+    if (!value.isObject() || !validNumber(value["version"], 1, 4, true) || !value["jobs"].isArray() ||
         value["jobs"].size() > maximumJobs)
         return false;
     std::deque<Job> restored;
     for (const auto& row : value["jobs"]) {
         if (!row.isObject() || !row["source"].isString() || !validSource(row["source"].asString()) ||
-            !validNumber(row["total"], 1, maximumBlocks, true) ||
+            !validNumber(row["total"], 1, row["source"] == "jackhammer" ? maximumLayer : maximumBlocks, true) ||
             !validNumber(row["remaining"], 0, row["total"].asDouble(), true) ||
             !validNumber(row["compressed"], 0, 250, true) || !row["terrain_pending"].isBool() ||
             !validContext(row["context"]))
@@ -305,6 +329,15 @@ bool RewardQueue::restore(const Json& value, Mine& mine) {
         Job job;
         job.source = row["source"].asString();
         job.total = row["total"].asInt();
+        if (row.isMember("materials")) {
+            if (!row["materials"].isString() || (job.source != "jackhammer" && job.source != "explosive"))
+                return false;
+            job.materials = row["materials"].asString();
+            if (job.materials.size() != static_cast<std::size_t>(job.total) ||
+                std::any_of(job.materials.begin(), job.materials.end(),
+                            [](char c) { return c < '0' || c >= '0' + 52; }))
+                return false;
+        }
         job.remaining = row["remaining"].asInt();
         job.compressed = row["compressed"].asInt();
         if (value["version"].asInt() >= 2) {
@@ -330,7 +363,21 @@ bool RewardQueue::restore(const Json& value, Mine& mine) {
             // a partially paid legacy proc has no reliable total to record.
             job.trackPayout = job.remaining == job.total;
         }
-        if (job.source == "drill" && !row["terrain_pending"].asBool() &&
+        // older saves already credited every processed block.
+        if (value["version"].asInt() >= 4) {
+            if (!validNumber(row["pending_blocks"], 0, job.total - job.remaining, true))
+                return false;
+            job.pendingBlocks = row["pending_blocks"].asInt();
+            const double limit = job.pendingBlocks ? 1e300 : 0;
+            if ((job.rewardsFinished && job.pendingBlocks) ||
+                !validNumber(row["pending_money"], 0, limit) ||
+                !validNumber(row["pending_tokens"], 0, limit) || !validNumber(row["pending_xp"], 0, limit))
+                return false;
+            job.pending.money = row["pending_money"].asDouble();
+            job.pending.tokens = row["pending_tokens"].asDouble();
+            job.pending.xp = row["pending_xp"].asDouble();
+        }
+        if (job.source == "drill" && !job.pendingBlocks && !row["terrain_pending"].asBool() &&
             (!job.trackPayout || (job.paidMoney == 0 && job.paidTokens == 0)))
             continue;
         if (job.source == "drill" || job.visual) {

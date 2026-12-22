@@ -54,7 +54,7 @@ const std::vector<StatisticDefinition>& statisticDefinitions() {
 
 const std::vector<std::string>& procEnchantIds() {
     static const std::vector<std::string> ids = {
-        "greed", "crystalfinder", "partfinder", "timefinder", "lucky", "combo",
+        "greed", "crystalfinder", "partfinder", "timefinder", "lucky", "combo", "salary",
         "explosive", "jackhammer", "veinminer", "ruby_greed", "sapphire_greed", "fuel_finder",
         "drill", "jackpot", "hyper_surge", "adrenaline", "rage", "credit_finder", "rewind",
         "energizer", "overdrive",
@@ -344,7 +344,7 @@ double singleEnchantCost(const Game& game, const Json& enchant, int level) {
 int finderInterval(const Game& game, const char* id, const Json& context = Json()) {
     const Json& cfg = game.data.enchants["effects"][id];
     const int level =
-        std::clamp(context.isObject() ? integer(context["enchants"], id) : game.enchantLevel(id), 0,
+        std::clamp(context.isObject() ? integer(context["enchants"], id) : game.activeEnchantLevel(id), 0,
                    integer(cfg, "max_level", 1000));
     return std::max({1, integer(cfg, "blocks_per_drop_min", 1),
                      integer(cfg, "blocks_per_drop_base", 1) -
@@ -354,7 +354,7 @@ int crystalTier(const Game& game, const Json& context = Json()) {
     const double prestige =
         context.isObject() ? field(context, "prestige") : field(game.state, "total_prestige");
     const int level = context.isObject() ? integer(context["enchants"], "crystalfinder")
-                                         : game.enchantLevel("crystalfinder");
+                                         : game.activeEnchantLevel("crystalfinder");
     const double tier = 1 + std::floor((prestige + level / 100.0) / 5.0);
     return static_cast<int>(
         std::clamp(tier, 1.0, std::max(1.0, field(game.data.balance, "crystal_drop_tier_cap", 10))));
@@ -392,7 +392,7 @@ void finderDrops(Game& game, bool bulk, int rolls = 1, const Json& context = Jso
             context.isObject() ? integer(context, "parts_prestige") : integer(game.state, "parts_prestige");
         drop["tier"] = part ? std::min(2147483646, partsPrestige) + 1 : crystalTier(game, context);
         drop["identified"] = false;
-        const int level = context.isObject() ? integer(context["enchants"], id) : game.enchantLevel(id);
+        const int level = context.isObject() ? integer(context["enchants"], id) : game.activeEnchantLevel(id);
         if (level > 0)
             game.recordEnchantProc(id);
         game.giveItem(drop, true);
@@ -419,7 +419,7 @@ void finderDrops(Game& game, bool bulk, int rolls = 1, const Json& context = Jso
         drop["tier_id"] = eggTier(game.data.systems["pets"]["tiers"], unit(game));
         game.giveItem(drop, true);
     }
-    if (game.enchantLevel("timefinder") <= 0 || boolean(game.state, "autominer_active"))
+    if (game.activeEnchantLevel("timefinder") <= 0 || boolean(game.state, "autominer_active"))
         return;
     double progress = field(game.state, "timefinder_progress") + 1.0;
     const int interval = finderInterval(game, "timefinder");
@@ -436,7 +436,7 @@ void finderDrops(Game& game, bool bulk, int rolls = 1, const Json& context = Jso
     game.state["timefinder_progress"] = progress;
 }
 void luckyReward(Game& game, MiningReward& reward) {
-    const int level = game.enchantLevel("lucky");
+    const int level = game.activeEnchantLevel("lucky");
     const double now = field(game.state, "playtime_seconds");
     const Json& cfg = game.data.systems["lucky"];
     if (level <= 0 || now < field(game.state, "_lucky_cooldown"))
@@ -625,7 +625,7 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
                            rampage * (rush == 3 ? 2 : 1));
     return reward;
 }
-void applyMiningReward(Game& game, MiningReward& reward) {
+void applyMiningReward(Game& game, MiningReward& reward, int blocks) {
     game.recordIncome(reward);
     const double money = field(game.state, "money"), tokens = field(game.state, "tokens");
     game.state["money"] = currency(game, field(game.state, "money") + reward.money);
@@ -634,7 +634,7 @@ void applyMiningReward(Game& game, MiningReward& reward) {
     reward.tokens = game.state["tokens"].asDouble() - tokens;
     game.addStatistic("money_earned", reward.money);
     game.addStatistic("tokens_earned", reward.tokens);
-    game.recordMiningIncome(reward.money, reward.tokens);
+    game.recordMiningIncome(reward.money, reward.tokens, blocks);
     game.state["xp"] = currency(game, field(game.state, "xp") + reward.xp);
     game.state["_summary_money"] = currency(game, field(game.state, "_summary_money") + reward.money);
     game.state["_summary_tokens"] = currency(game, field(game.state, "_summary_tokens") + reward.tokens);
@@ -644,6 +644,7 @@ void awardBlocks(Game& game, int removed) {
     const double previous = field(game.state, "blocks_mined", 0, progressLimit);
     const double blocks = std::min(progressLimit, previous + removed);
     game.state["blocks_mined"] = blocks;
+    game.state["_summary_blocks"] = field(game.state, "_summary_blocks") + removed;
     const int perPoint = std::max(1, integer(game.data.systems, "points_blocks_per_point", 10000));
     const double points = field(game.state, "points");
     game.state["points"] =
@@ -665,9 +666,10 @@ void awardBlocks(Game& game, int removed) {
         for (const char* kind : {"money", "tokens"}) {
             const double before = field(game.state, kind);
             game.state[kind] = currency(game, before + field(row, kind));
-            game.addStatistic(std::string(kind) + "_earned", game.state[kind].asDouble() - before);
+            const double credited = game.state[kind].asDouble() - before;
+            game.addStatistic(std::string(kind) + "_earned", credited);
             const std::string summary = std::string("_summary_") + kind;
-            game.state[summary] = currency(game, field(game.state, summary.c_str()) + field(row, kind));
+            game.state[summary] = currency(game, field(game.state, summary.c_str()) + credited);
         }
     }
 }
@@ -715,9 +717,10 @@ void Game::newWorld(bool devmode) {
     state["enchant_label_color"] = "";
     state["enchant_value_color"] = "";
     state["enchant_colors_enabled"] = true;
-    for (const char* key : {"enchants", "reward_claims", "message_settings", "mine_state", "inventory",
+    for (const char* key : {"enchants", "disabled_enchants", "reward_claims", "message_settings", "mine_state", "inventory",
                             "statistics", "enchant_procs"})
         state[key] = Json(::Json::objectValue);
+    state["enchant_prestige"] = Json(::Json::objectValue);
     state["settings"]["auto_rankup"] = false;
     state["settings"]["auto_prestige"] = false;
     state["settings"]["auto_combine_multipliers"] = false;
@@ -725,6 +728,7 @@ void Game::newWorld(bool devmode) {
     state["message_settings"]["visual_enchants"] = false;
     for (const char* kind : {"money", "token", "xp"})
         state["boosts"][kind] = Json(::Json::arrayValue);
+    state["rank_claims"] = Json(::Json::objectValue);
     state["inventory_slots"] = cleanSlots(Json(), 36);
     Json pick = item("pickaxe");
     pick["instance_id"] = "pickaxe";
@@ -823,7 +827,7 @@ void Game::loadSnapshot(const Json& snapshot) {
         state["settings"][key] = boolean(state["settings"], key);
     for (const char* key : {"show_scoreboard", "show_max_labels"})
         state["settings"][key] = boolean(state["settings"], key, true);
-    for (const char* key : {"enchants", "reward_claims", "inventory", "message_settings", "mine_state"})
+    for (const char* key : {"enchants", "disabled_enchants", "reward_claims", "inventory", "message_settings", "mine_state"})
         if (!state[key].isObject())
             state[key] = Json(::Json::objectValue);
     auto& messages = state["message_settings"];
@@ -836,6 +840,13 @@ void Game::loadSnapshot(const Json& snapshot) {
     messages["visual_enchants"] = visual;
     for (const auto& id : state["enchants"].getMemberNames())
         state["enchants"][id] = integer(state["enchants"], id.c_str(), 0, 100000000);
+    state["enchant_prestige"] = Json(::Json::objectValue);
+    for (const auto& entry : data.enchants["order"]) {
+        const auto id = entry.asString();
+        const int tier = integer(snapshot["enchant_prestige"], id.c_str(), 0, MaxEnchantPrestige);
+        if (tier > 0 && integer(data.enchants["defs"][id], "max") > 0)
+            state["enchant_prestige"][id] = tier;
+    }
     for (const auto& id : state["reward_claims"].getMemberNames())
         state["reward_claims"][id] = boolean(state["reward_claims"], id.c_str());
     const Json boosts = snapshot["boosts"];
@@ -873,6 +884,15 @@ void Game::loadSnapshot(const Json& snapshot) {
     Json pick = item("pickaxe");
     pick["instance_id"] = "pickaxe";
     pick["locked"] = true;
+    state["rank_claims"] = Json(::Json::objectValue);
+    for (int i = 1; i < static_cast<int>(data.ranks.size()); ++i) {
+        const auto& rank = data.ranks[i];
+        if (!rankRewardUnlocked(i))
+            continue;
+        const auto name = string(rank, "name");
+        if (boolean(snapshot["rank_claims"], name.c_str()))
+            state["rank_claims"][name] = true;
+    }
     state["inventory_slots"][0] = pick;
     for (int i = 1; i < 36; ++i)
         if (string(state["inventory_slots"][i], "id") == "pickaxe")
@@ -1047,6 +1067,10 @@ double Game::enchantProcCount(const std::string& id) const {
     return std::floor(field(state["enchant_procs"], id.c_str(), 0, progressLimit));
 }
 
+int Game::activeEnchantLevel(const std::string& id) const {
+    return boolean(state["disabled_enchants"], id.c_str()) ? 0 : enchantLevel(id);
+}
+
 int Game::enchantLevel(const std::string& id) const {
     return integer(state["enchants"], id.c_str(), 0, 100000000);
 }
@@ -1082,6 +1106,12 @@ double Game::boost(const std::string& type) const {
         return 1.0;
     double value =
         1 + field(state, "total_prestige") * field(data.balance, "prestige_money_boost_per_level", .1);
+    if (kind == "money") {
+        int tiers = 0;
+        for (const auto& tier : state["enchant_prestige"])
+            tiers += tier.asInt();
+        value *= 1 + tiers * .01;
+    }
     const double timed = activeMultiplier(kind).amount;
     for (const auto& row : state["boosts"][kind]) {
         if (row.isNumeric())
@@ -1146,7 +1176,7 @@ double Game::prestigeCost() const {
     return std::max(1.0, std::floor(currency(*this, cost)));
 }
 
-Result Game::autoProgression() {
+Result Game::autoProgression(bool rewardsPending) {
     const bool ranks = boolean(state["settings"], "auto_rankup");
     const bool prestiges = boolean(state["settings"], "auto_prestige");
     if ((!ranks && !prestiges) || inShaft() || boolean(state["boss"], "active") || !validProgression(*this))
@@ -1156,9 +1186,36 @@ Result Game::autoProgression() {
     const int last = static_cast<int>(data.ranks.size()) - 1;
     if (ranks && integer(state, "rank_index") < last)
         result = rankUp(true);
-    if (prestiges && integer(state, "rank_index") == last && field(state, "money") >= prestigeCost())
-        return prestige(true);
+    // rank changes keep the current mine, but prestige resets it and clears the wallet.
+    if (prestiges && !rewardsPending && integer(state, "rank_index") == last &&
+        field(state, "money") >= prestigeCost()) {
+        auto next = prestige(true);
+        if (result.ok && field(state, "total_prestige") == 1)
+            next.message = result.message + " " + next.message;
+        return next;
+    }
     return result;
+}
+
+bool Game::rankRewardUnlocked(int index) const {
+    return index >= 0 && index < static_cast<int>(data.ranks.size()) && data.ranks[index]["reward"].isObject() &&
+           (index <= integer(state, "rank_index") || field(state, "total_prestige") > 0);
+}
+
+bool Game::rankRewardClaimed(int index) const {
+    return rankRewardUnlocked(index) && state["rank_claims"][data.ranks[index]["name"].asString()] == true;
+}
+
+Result Game::claimRankReward(int index) {
+    if (!rankRewardUnlocked(index))
+        return {false, "Rank reward unavailable."};
+    if (rankRewardClaimed(index))
+        return {false, "Already claimed."};
+    const auto& rank = data.ranks[index];
+    if (!giveItem(rank["reward"], false))
+        return {false, "Make room in your inventory first."};
+    state["rank_claims"][rank["name"].asString()] = true;
+    return {true, "Received " + rank["reward_label"].asString() + "."};
 }
 
 Result Game::rankUp(bool maximum) {
@@ -1194,7 +1251,15 @@ Result Game::rankUp(bool maximum) {
     addStatistic("rankups", count);
     updateDerived(*this);
     tutorialEvent("ranked");
-    return {true, "Rank " + string(state, "rank_name") + "."};
+    std::string message = "Rank " + string(state, "rank_name") + ".";
+    if (field(state, "total_prestige") == 0) {
+        for (int i = rank - count + 1; i <= rank; ++i)
+            if (data.ranks[i].isMember("reward")) {
+                message += " New rewards in /rankrewards.";
+                break;
+            }
+    }
+    return {true, message};
 }
 Result Game::prestige(bool confirmed) {
     if (inShaft())
@@ -1358,7 +1423,7 @@ void Game::premiumDrops(const Json& context) {
     const auto triggeredLevel = [&](const char* id) {
         const auto& def = data.enchants["defs"][id];
         const auto& cfg = data.enchants["effects"][id];
-        const int level = std::min(enchantLevel(id), integer(def, "max"));
+        const int level = std::min(activeEnchantLevel(id), integer(def, "max"));
         if (level <= 0 || integer(state, "pick_level", 1) < integer(def, "required_pickaxe_level", 1))
             return 0;
         const double chance = field(cfg, "chance_base") + level * field(cfg, "chance_per_level");
@@ -1455,6 +1520,28 @@ Result Game::buyEnchant(const std::string& id, int count) {
     tutorialEvent("enchanted");
     return {true, string(definition, "label", id) + ": " + std::to_string(current + bought) + "."};
 }
+
+int Game::enchantPrestige(const std::string& id) const {
+    return integer(state["enchant_prestige"], id.c_str(), 0, MaxEnchantPrestige);
+}
+
+Result Game::prestigeEnchant(const std::string& id) {
+    const auto& def = data.enchants["defs"][id];
+    const int limit = integer(def, "max");
+    if (!boolean(def, "prestige", true))
+        return {false, "This enchant cannot prestige."};
+    if (limit <= 0 || enchantLevel(id) < limit)
+        return {false, "Reach the maximum enchant level first."};
+    if (integer(state, "pick_level") < integer(def, "required_pickaxe_level", 1))
+        return {false, "Pickaxe level too low."};
+    const int tier = enchantPrestige(id);
+    if (tier >= MaxEnchantPrestige)
+        return {false, "Maximum enchant prestige reached."};
+    state["enchants"][id] = 0;
+    state["enchant_prestige"][id] = tier + 1;
+    return {true, string(def, "label", id) + " prestige " + std::to_string(tier + 1) + ". +1% mining money."};
+}
+
 Result Game::prestigeParts() {
     const int required = std::min(integer(state, "parts_prestige"), 2147483646) + 1;
     for (const char* slot : {"head", "binding", "rod"}) {
@@ -1495,6 +1582,9 @@ Json Game::captureRewardContext() const {
         context[std::string("pace_") + kind] = pace(*this, kind);
     }
     context["enchants"] = state["enchants"];
+    for (const auto& id : state["disabled_enchants"].getMemberNames())
+        if (boolean(state["disabled_enchants"], id.c_str()))
+            context["enchants"].removeMember(id);
     context["parts_prestige"] = state["parts_prestige"];
     context["prestige"] = state["total_prestige"];
     context["region"] = inShaft() ? state["shaft"]["floor"]["region"] : state["progression"]["mine"];
@@ -1519,8 +1609,13 @@ void Game::awardPocketDrops(int count) {
         giveItem(drop, true);
 }
 
+void Game::payMiningReward(MiningReward& reward, int blocks) {
+    applyMiningReward(*this, reward, blocks);
+    awardBlocks(*this, blocks);
+}
+
 MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool manual,
-                             const std::string& source, const Json& context) {
+                             const std::string& source, const Json& context, MiningReward* pending) {
     MiningReward reward;
     if (manual && (boolean(state, "autominer_active") || shaftComplete())) {
         reward.ok = false;
@@ -1532,11 +1627,28 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
     if (source == "manual" || source == "drill")
         current["robots"] = consumeRobotFuel(1);
     const Json& captured = current.isObject() ? current : context;
-    reward = rollMiningReward(*this, blockId, source, captured, allowProcs);
+    reward = rollMiningReward(*this, blockId, source, captured, allowProcs,
+                              pending ? pending->money : 0, pending ? pending->tokens : 0);
     if (allowProcs)
         reward.context = captured;
-    applyMiningReward(*this, reward);
-    awardBlocks(*this, 1);
+    const bool canProc = allowProcs && (!inShaft() || shaftCondition().get("procs", true) == true);
+    if (manual && source == "manual" && canProc) {
+        const int salary = std::min(activeEnchantLevel("salary"), integer(data.enchants["defs"]["salary"], "max"));
+        const auto& effect = data.enchants["effects"]["salary"];
+        if (salary > 0 && unit(*this) < salary * field(effect, "chance_per_level")) {
+            recordEnchantProc("salary");
+            const double withoutSalary = currency(*this, field(state, "money") + reward.money);
+            reward.money = currency(*this, reward.money + salary * field(effect, "money_per_level"));
+            const double withSalary = currency(*this, field(state, "money") + reward.money);
+            recordEnchantPayout("salary", "money", withSalary - withoutSalary);
+        }
+    }
+    if (pending) {
+        pending->money = currency(*this, pending->money + reward.money);
+        pending->tokens = currency(*this, pending->tokens + reward.tokens);
+        pending->xp = currency(*this, pending->xp + reward.xp);
+    } else
+        payMiningReward(reward, 1);
     const bool bulk = source == "jackhammer" || source == "veinminer" || source == "explosive";
     if (!bulk) {
         recordMining(1, blockId.size() >= 4 && blockId.compare(blockId.size() - 4, 4, "_ore") == 0 ? 1 : 0,
@@ -1559,9 +1671,9 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
         tutorialEvent("mined");
         premiumDrops(captured);
     }
-    if (allowProcs && (!inShaft() || shaftCondition().get("procs", true) == true))
+    if (canProc)
         for (const char* id : {"explosive", "jackhammer", "veinminer", "drill"}) {
-            const int level = enchantLevel(id);
+            const int level = activeEnchantLevel(id);
             if (level > 0 &&
                 unit(*this) < std::min(1.0, procChance(*this, id, level) * endgameMultiplier("rage"))) {
                 recordEnchantProc(id);
@@ -1579,7 +1691,7 @@ void Game::finishProc(int virtualBlocks, int compressedBlocks, const Json& conte
     const int compressed =
         std::clamp(compressedBlocks, 0, integer(data.balance, "proc_reward_block_cap", 250));
     const int hatchery =
-        context.isObject() ? integer(context["enchants"], "hatchery") : enchantLevel("hatchery");
+        context.isObject() ? integer(context["enchants"], "hatchery") : activeEnchantLevel("hatchery");
     tickItems(0, std::min(virtualBlocks, std::numeric_limits<int>::max() - compressed) + compressed,
               hatchery);
     finderDrops(*this, true, compressed, context);
@@ -1602,7 +1714,7 @@ void Game::awardBomb(int removed, int samples, int side, const Json& context, co
         reward.money = currency(*this, reward.money + rolled.money);
         reward.tokens = currency(*this, reward.tokens + rolled.tokens);
     }
-    applyMiningReward(*this, reward);
+    applyMiningReward(*this, reward, removed);
     awardBlocks(*this, removed);
     tickItems(0, side, integer(context["enchants"], "hatchery"));
     finderDrops(*this, true, side, context);
@@ -1662,7 +1774,7 @@ int Game::tickAutominer(double seconds, const Json& sample) {
         finderDrops(*this, false, 1, context, true);
         tickItems(0, 1, integer(context["enchants"], "hatchery"));
     }
-    applyMiningReward(*this, total);
+    applyMiningReward(*this, total, bps);
     awardBlocks(*this, bps);
     addStatistic("autominer_seconds");
     addStatistic("autominer_blocks", bps);
@@ -1718,13 +1830,14 @@ void Game::tick(double seconds, bool pauseRampage) {
     state["_summary_elapsed"] = std::fmod(elapsed, 60.0);
     if (elapsed >= 60) {
         if (boolean(state["message_settings"], "minute_summary_messages", true) &&
-            (field(state, "_summary_money") > 0 || field(state, "_summary_tokens") > 0 ||
+            (field(state, "_summary_blocks") > 0 || field(state, "_summary_money") > 0 ||
+             field(state, "_summary_tokens") > 0 ||
              field(state, "_summary_rubies") > 0 || field(state, "_summary_sapphires") > 0 ||
              field(state, "_summary_points") > 0)) {
-            for (const char* key : {"money", "tokens", "rubies", "sapphires", "points"})
+            for (const char* key : {"blocks", "money", "tokens", "rubies", "sapphires", "points"})
                 state["mining_summary"][key] = field(state, (std::string("_summary_") + key).c_str());
         }
-        for (const char* key : {"money", "tokens", "rubies", "sapphires", "points"})
+        for (const char* key : {"blocks", "money", "tokens", "rubies", "sapphires", "points"})
             state[std::string("_summary_") + key] = 0.0;
     }
     addPickXp(*this, 0);

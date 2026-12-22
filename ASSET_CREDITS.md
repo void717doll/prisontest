@@ -2,7 +2,7 @@
 
 - [Gear and mine materials](tools/draw_gear.py) generates 24
   textures from geometry and shaded surfaces. Prestige and enchantments tint the
-  pickaxe head. The steel handle keeps its original shades.
+  classic pickaxe head. the steel handle keeps its original shades.
 - [Game lettering](src/ui_lettering.hpp) draws the 6×8 pixel font throughout the game.
   DejaVu Sans covers additional characters.
   [the web font exporter](tools/export_ui_font.py) uses the same glyphs for the website.

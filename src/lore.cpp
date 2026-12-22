@@ -15,6 +15,12 @@ LoreLine splitValue(const std::string& text, const std::string& prefix, Color fo
 }
 } // namespace
 
+std::string enchantLabel(const Game& game, const std::string& id) {
+    static constexpr const char* suffix[] = {"", " I", " II", " III", " IV", " V"};
+    static_assert(std::size(suffix) == Game::MaxEnchantPrestige + 1);
+    return game.data.enchants["defs"][id].get("label", id).asString() + suffix[game.enchantPrestige(id)];
+}
+
 LoreLine namedText(const std::string& value, Color foreground) {
     static const char* palette[] = {"#000000", "#0000aa", "#00aa00", "#00aaaa", "#aa0000", "#aa00aa",
                                     "#ffaa00", "#aaaaaa", "#555555", "#5555ff", "#55ff55", "#55ffff",
@@ -175,22 +181,31 @@ LoreLine currencyText(const Data& data, const std::string& text, Color foregroun
     return line;
 }
 
-LoreLine miningSummaryText(const Data& data, const Json& summary) {
-    const Color white{1, 1, 1, 1}, money{.3f, .9f, .3f, 1};
-    LoreLine line{
-        {"[", white},   {"1m", hexColor("#aaaaaa")},
-        {"] ", white},  {"+" + compact(summary.get("money", 0).asDouble()), money},
-        {" | ", white}, {"+" + compact(summary.get("tokens", 0).asDouble()), currencyColor(data, "tokens")}};
+std::string groupedCount(double value) {
+    const auto count = static_cast<std::uint64_t>(std::isfinite(value) ? std::clamp(value, 0.0, 9e15) : 0);
+    std::string text = std::to_string(count);
+    for (int at = int(text.size()) - 3; at > 0; at -= 3)
+        text.insert(at, ",");
+    return text;
+}
+
+std::vector<LoreLine> miningSummaryText(const Data& data, const Json& summary) {
+    const Color white{1, 1, 1, 1};
+    std::vector<LoreLine> lines;
+    auto add = [&](const std::string& label, const char* key, Color ink) {
+        const double value = summary.get(key, 0).asDouble();
+        const auto amount = value > 9e15 ? compact(value) : groupedCount(std::round(value));
+        lines.push_back({{label + " ", white}, {"+" + amount, ink}});
+    };
+    add("[1m] Money", "money", {.3f, .9f, .3f, 1});
+    add("Tokens", "tokens", currencyColor(data, "tokens"));
+    add("Blocks mined", "blocks", white);
     for (const char* wallet : {"rubies", "sapphires"})
-        if (summary.get(wallet, 0).asDouble() > 0) {
-            line.push_back({" | ", white});
-            line.push_back({"+" + compact(summary[wallet].asDouble()), currencyColor(data, wallet)});
-        }
-    if (summary.get("points", 0).asDouble() > 0) {
-        line.push_back({" | ", white});
-        line.push_back({"+" + compact(summary["points"].asDouble()) + " points", hexColor("#55ff55")});
-    }
-    return line;
+        if (summary.get(wallet, 0).asDouble() > 0)
+            add(data.systems["currencies"][wallet]["label"].asString(), wallet, currencyColor(data, wallet));
+    if (summary.get("points", 0).asDouble() > 0)
+        add("Points", "points", hexColor("#55ff55"));
+    return lines;
 }
 
 LoreLine nextRankText(const Game& game) {
@@ -296,7 +311,7 @@ std::vector<LoreLine> itemLoreLines(const Game& game, const Json& item, Color fo
             } else {
                 for (const auto& key : game.data.enchants["order"]) {
                     const auto& def = game.data.enchants["defs"][key.asString()];
-                    const auto label = def.get("label", key).asString();
+                    const auto label = enchantLabel(game, key.asString());
                     if (line.rfind(label + ": ", 0) != 0)
                         continue;
                     Color value = hexColor(def.get("value_color", def.get("color", "#c6c6c6")).asString());

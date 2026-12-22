@@ -266,9 +266,7 @@ void Mine::reset(int rank, std::int64_t prestige, std::uint64_t seed) {
 
 void Mine::beginReset(int rank, std::int64_t prestige, std::uint64_t seed, const MineBounds& bounds) {
     const bool resized = resize(bounds);
-    const bool newTheme = themeName_.empty() || rank_ != rank ||
-                          options_["region"] != nextOptions_["region"] ||
-                          options_["shaft"] != nextOptions_["shaft"];
+    const bool layoutChanged = resized || options_["shaft"].isObject() != nextOptions_["shaft"].isObject();
     options_ = nextOptions_;
     rank_ = rank;
     prestige_ = prestige;
@@ -289,12 +287,12 @@ void Mine::beginReset(int rank, std::int64_t prestige, std::uint64_t seed, const
     std::fill(livePositions_.begin(), livePositions_.end(), Missing);
     dirty_.clear();
     std::fill(dirtyFlags_.begin(), dirtyFlags_.end(), false);
-    for (auto& chunk : chunks_) {
-        chunk.vertices.clear();
-        chunk.revision = nextMeshRevision();
-    }
+    // keep the previous surface visible during an ordinary refill.
+    if (layoutChanged || seed)
+        for (auto& chunk : chunks_)
+            chunk.vertices.clear();
     updateMaterials();
-    if (resized || newTheme)
+    if (layoutChanged)
         buildShell();
     generateDiscoveries();
 }
@@ -450,7 +448,11 @@ void Mine::markDirty(Cell c) {
     }
 }
 void Mine::markAllDirty() {
-    for (std::size_t i = 0; i < chunks_.size(); ++i)
+    // the walls and floor enclose a fresh fill. only saved tunnels expose lower chunks.
+    const auto first = restoring_ ? 0 : chunks_.size() - chunkX_ * chunkZ_;
+    for (std::size_t i = 0; i < first; ++i)
+        chunks_[i].vertices.clear();
+    for (std::size_t i = first; i < chunks_.size(); ++i)
         if (!dirtyFlags_[i]) {
             dirtyFlags_[i] = true;
             dirty_.push_back(i);
@@ -556,17 +558,28 @@ void Mine::tick(double seconds) {
             reset(rank_, prestige_);
     }
 }
-std::size_t Mine::enchantTargetCount(const std::string& id, int level, Cell origin) const {
+std::size_t Mine::enchantTargetCount(const std::string& id, int level, Cell origin,
+                                     std::string* materials) const {
+    if (materials)
+        materials->clear();
     if (building_)
         return 0;
     if (id == "veinminer")
         return virtualMined_ >= live_.size() ? 0 : live_.size() - virtualMined_;
     std::size_t count = 0;
+    auto capture = [&](Cell cell) {
+        const int block = blockCode(code(cell));
+        if (!block)
+            return;
+        ++count;
+        // one printable byte per block preserves the active tier across rank changes and saves.
+        if (materials)
+            materials->push_back(static_cast<char>('0' + block - 1));
+    };
     if (id == "jackhammer") {
         for (int z = minimum_.z; z <= maximum_.z; ++z)
             for (int x = minimum_.x; x <= maximum_.x; ++x)
-                if (code({x, origin.y, z}))
-                    ++count;
+                capture({x, origin.y, z});
         return count;
     }
     const int radius = level >= 2500 ? 2 : 1;
@@ -577,8 +590,7 @@ std::size_t Mine::enchantTargetCount(const std::string& id, int level, Cell orig
                     continue;
                 if (level < 250 && (y != 0 || std::abs(x) + std::abs(z) > 1))
                     continue;
-                if (code({origin.x + x, origin.y + y, origin.z + z}))
-                    ++count;
+                capture({origin.x + x, origin.y + y, origin.z + z});
             }
     return count;
 }

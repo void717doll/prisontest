@@ -200,6 +200,23 @@ struct Fixture {
     }
 };
 
+void rankRewards(Fixture& f) {
+    f.fresh();
+    f.open("pick");
+    const auto pick = panel(690, 550);
+    f.click({pick.x + 390, pick.y + 99});
+    check(f.ui.menu() == "rank_rewards", "pickaxe opens rank rewards");
+    const auto box = panel(510, 390);
+    const Point claim{box.x + box.w - 78, box.y + 120};
+    f.click(claim);
+    check(!f.game.rankRewardClaimed(5), "rank f rewards start locked");
+    f.game.state["rank_index"] = 5;
+    f.paint();
+    f.click(claim);
+    check(f.game.rankRewardClaimed(5), "rank f item can be claimed");
+    f.paint("rank-rewards");
+}
+
 void enchants(Fixture& f) {
     f.fresh();
     f.game.state["tokens"] = 1000000000.0;
@@ -238,6 +255,11 @@ void enchants(Fixture& f) {
     f.click({grid.x + 280, grid.y + 168});
     f.click({640, detail.y + 398});
     check(f.game.enchantLevel("speed") == 1, "switching enchants drops the previous maximum");
+    f.game.state["enchants"]["speed"] = 10;
+    f.paint();
+    f.click({640, detail.y + 398});
+    check(f.ui.menu() == "enchant_detail" && f.game.enchantLevel("speed") == 10,
+          "maxed speed has no prestige action");
     f.key(SDLK_ESCAPE);
     f.click({grid.x + 60, grid.y + 168});
     f.click({640, detail.y + 235});
@@ -262,27 +284,56 @@ void enchants(Fixture& f) {
 
     f.open("enchants");
     f.click({grid.x + 60, grid.y + 168});
-    check(f.ui.menu() == "enchants", "unaffordable enchant ignores clicks");
-    const auto priceHint = f.pixels();
-    f.motion({0, 0});
-    check(f.pixels() != priceHint, "disabled enchant still shows its price on hover");
-    const int cap = f.game.data.enchants["defs"]["efficiency"]["max"].asInt();
+    check(f.ui.menu() == "enchant_detail", "owned enchants open even without upgrade funds");
+    f.click({x + width - 80, detail.y + 105});
+    check(f.game.activeEnchantLevel("efficiency") == 0 && f.game.enchantLevel("efficiency") == 22,
+          "turning off an enchant keeps its levels");
+    f.click({x + width - 80, detail.y + 105});
+    check(f.game.activeEnchantLevel("efficiency") == 22, "turning on restores the effect");
+    f.game.state["enchants"]["efficiency"] = 100;
+    f.paint();
+    f.click({640, detail.y + 398});
+    check(f.ui.menu() == "enchant_detail" && f.game.enchantLevel("efficiency") == 100,
+          "maxed efficiency has no prestige action");
+    const Point maxToggle{640, panel(420, 150).y + 105};
+    f.click(maxToggle);
+    check(f.game.activeEnchantLevel("efficiency") == 0, "compact maxed enchant can turn off");
+    f.click(maxToggle);
+    check(f.game.activeEnchantLevel("efficiency") == 100, "compact maxed enchant can turn back on");
+    const Point greedCard{grid.x + 60, grid.y + 168 + 2 * 64};
+    const int cap = f.game.data.enchants["defs"]["greed"]["max"].asInt();
     for (int level : {cap, cap + 1}) {
-        f.game.state["enchants"]["efficiency"] = level;
+        f.game.state["enchants"]["greed"] = level;
         f.open("enchants");
         const auto capped = f.game.snapshot();
-        f.click({grid.x + 60, grid.y + 168});
-        check(f.ui.menu() == "enchants" && f.game.snapshot() == capped,
-              "maxed enchant cards cannot open a purchase or change the world");
+        f.click(greedCard);
+        check(f.ui.menu() == "enchant_detail", "maxed enchants still have a toggle");
+        f.click({640, detail.y + 398});
+        check(f.ui.menu() == "confirm" && f.game.snapshot() == capped, "prestige requires confirmation");
+        f.click({760, panel(530, 330).y + 264});
+        check(f.ui.menu() == "enchant_detail" && f.game.snapshot() == capped, "cancel keeps levels");
+        f.open("enchants");
     }
-    f.game.state["enchants"]["efficiency"] = cap - 1;
-    f.game.state["tokens"] = f.game.enchantCost("efficiency", 1);
+    f.game.state["enchant_prestige"]["greed"] = Game::MaxEnchantPrestige;
+    f.game.state["enchants"]["greed"] = cap;
+    f.click(greedCard);
+    f.click(maxToggle);
+    check(f.game.activeEnchantLevel("greed") == 0, "final prestige shows the compact toggle");
+    f.click(maxToggle);
+    f.open("enchants");
+    f.game.state["enchant_prestige"]["greed"] = 0;
+    f.game.state["enchants"]["greed"] = cap - 1;
+    f.game.state["tokens"] = f.game.enchantCost("greed", 1);
     f.paint();
-    f.click({grid.x + 60, grid.y + 168});
+    f.click(greedCard);
     check(f.ui.menu() == "enchant_detail", "enchant cards stay available until the last level");
     f.click({640, detail.y + 398});
-    check(f.game.state["enchants"]["efficiency"].asInt() == cap && f.game.state["tokens"].asDouble() == 0,
+    check(f.game.state["enchants"]["greed"].asInt() == cap && f.game.state["tokens"].asDouble() == 0,
           "last remaining level can be purchased");
+    f.click({640, detail.y + 398});
+    f.click({520, panel(530, 330).y + 264});
+    check(f.ui.menu() == "enchant_detail" && f.game.enchantPrestige("greed") == 1 &&
+              f.game.enchantLevel("greed") == 0, "confirmed prestige resets the selected enchant");
     f.open("enchants");
     f.game.state["tokens"] = 1000000000.0;
     f.paint();
@@ -985,6 +1036,12 @@ void feedbackAndMultipliers(Fixture& f) {
     check(f.ui.menu().empty() && !f.game.state["autominer_active"].asBool(), "autominer stop closes to game");
 
     f.fresh();
+    for (const char* key : {"money", "tokens", "blocks_mined"}) {
+        before = f.pixels();
+        f.game.state[key] = f.game.state[key].asDouble() + 625;
+        check(f.pixels() != before, "scoreboard reflects each credited total without advancing time");
+    }
+    f.fresh();
     check(f.game.command("/givemultiplier 2 1h 4").ok, "create combinable sell multiplier stack");
     f.open("combinemulti");
     f.paint("combine-multipliers");
@@ -1197,6 +1254,21 @@ void miningHover(Fixture& f) {
     check(baseline == hover,
           "hovering gameplay hotbar cannot highlight slots or display item lore while mining");
     f.paint("mining-hover");
+    f.context.resetRemaining = 5.01;
+    check(f.pixels() == baseline, "refill warning stays hidden before the last five seconds");
+    f.context.resetRemaining = 5;
+    const auto countdown = f.pixels();
+    check(countdown != baseline, "refill warning appears at five seconds");
+    f.context.resetRemaining = 4.1;
+    check(f.pixels() == countdown, "refill countdown rounds fractional seconds up");
+    f.context.resetRemaining = .1;
+    const auto lastSecond = f.pixels();
+    check(lastSecond != countdown && lastSecond != baseline, "refill countdown updates through the last second");
+    f.context.resetting = true;
+    const auto refilling = f.pixels();
+    f.context.resetRemaining = -1;
+    check(refilling != lastSecond && f.pixels() == refilling, "refilling replaces the countdown");
+    f.context.resetting = false;
 }
 
 void itemTooltips(Fixture& f) {
@@ -1967,6 +2039,7 @@ int main(int argc, char** argv) {
         data.load(argc > 1 ? argv[1] : PRISON_RESOURCE_DIR);
         Sdl sdl;
         Fixture fixture(data, argc > 2 ? argv[2] : "");
+        rankRewards(fixture);
         enchants(fixture);
         inventory(fixture);
         binAndDaily(fixture);
