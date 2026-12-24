@@ -1114,7 +1114,154 @@ void Renderer::mineHologram(const Mine& mine, Vec3 eye, float yaw, float pitch, 
         text(left, top, lines[line], tint, 18);
     }
 }
-void Renderer::held(const Json& value, int prestige, const Json& settings, float swing) {
+PlayerCamera playerCamera(const Mine& mine, Vec3 eye, float yaw, float pitch, ViewMode view) {
+    if (view == ViewMode::First)
+        return {eye, yaw, pitch, false};
+    const bool front = view == ViewMode::Front;
+    const Vec3 forward{-std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch)};
+    const Vec3 direction = forward * (front ? 1.f : -1.f);
+    float distance = 4;
+    // probe the camera corners too, so the near plane stays out of adjacent walls.
+    for (float x : {-.12f, .12f})
+        for (float y : {-.12f, .12f})
+            for (float z : {-.12f, .12f}) {
+                auto hit = mine.raycast(eye + Vec3{x, y, z}, direction, distance);
+                if (hit.hit)
+                    distance = std::max(0.f, hit.distance - .12f);
+            }
+    if (distance < .75f)
+        return {eye, yaw, pitch, false};
+    return {eye + direction * distance, yaw + (front ? 3.14159265f : 0.f), front ? -pitch : pitch, true};
+}
+
+namespace {
+constexpr Color workwear{.94f, .39f, .09f, 1}, glove{.21f, .22f, .26f, 1},
+    trim{1, .79f, .29f, 1}, coal{.1f, .11f, .14f, 1}, steel{.64f, .68f, .72f, 1};
+
+void minerBox(float x, float y, float z, float w, float h, float d, Color paint) {
+    constexpr int faces[][4] = {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 4, 6, 2},
+                                {1, 3, 7, 5}, {2, 6, 7, 3}, {0, 1, 5, 4}};
+    constexpr float light[] = {.94f, .86f, .72f, .76f, 1.f, .54f};
+    glBegin(GL_QUADS);
+    for (int face = 0; face < 6; ++face) {
+        glColor3f(paint.r * light[face], paint.g * light[face], paint.b * light[face]);
+        for (int corner : faces[face])
+            glVertex3f(x + (corner & 1 ? w : -w) / 2, y + (corner & 2 ? h : -h) / 2,
+                       z + (corner & 4 ? d : -d) / 2);
+    }
+    glEnd();
+}
+
+void minerArm(Color jacket) {
+    minerBox(0, -2, 0, 4, 8, 4, jacket);
+    minerBox(0, -3, 0, 4.08f, 1, 4.08f, trim);
+    minerBox(0, -6, 0, 4.2f, 2, 4.2f, coal);
+    minerBox(0, -8.5f, 0, 4, 3, 4, glove);
+    minerBox(0, -8, -2, 3, 1, .25f, steel);
+}
+} // namespace
+
+void Renderer::player(const PlayerRenderState& a) {
+    p->flushUi();
+    glPushMatrix();
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_TEXTURE_2D);
+    glEnable(GL_DEPTH_TEST);
+    glTranslatef(a.feet.x, a.feet.y, a.feet.z);
+    glRotatef(a.yaw * 57.29578f, 0, 1, 0);
+    glScalef(.055f, .055f, .055f);
+    const float breath = std::sin(a.idle * 2.2f);
+    const float strike = std::sin(a.swing * 3.14159265f);
+    for (int side : {-1, 1}) {
+        glPushMatrix();
+        glTranslatef(side * 2, 12, 0);
+        glRotatef(side * (a.airborne ? 23 : 36 * a.stride), 1, 0, 0);
+        minerBox(0, -5, 0, 3.96f, 10, 4, glove);
+        minerBox(0, -10.5f, -.3f, 4, 3, 4.6f, coal);
+        minerBox(0, -8, 0, 4, 1, 4.1f, a.jacket);
+        glPopMatrix();
+    }
+    glTranslatef(0, .13f * breath, 0);
+    minerBox(0, 18, 0, 8, 12, 4, a.jacket);
+    minerBox(0, 13, 0, 8.2f, 2, 4.2f, coal);
+    minerBox(0, 13, -2.2f, 2, 1.5f, .4f, steel);
+    for (int side : {-1, 1}) {
+        minerBox(side * 2, 20, 0, 1, 8.2f, 4.15f, trim);
+        minerBox(side * 2, 17, -2.2f, 2, 2, .4f, glove);
+    }
+    glPushMatrix();
+    glTranslatef(0, 24, 0);
+    glRotatef(a.headTurn * 57.29578f, 0, 1, 0);
+    glRotatef(a.pitch * 57.29578f, 1, 0, 0);
+    minerBox(0, 4, 0, 8, 8, 8, {.8f, .52f, .35f, 1});
+    minerBox(0, 4, 2, 8.1f, 7, 4.1f, coal);
+    minerBox(0, 1, -4, 4, 2, .3f, {.34f, .19f, .13f, 1});
+    for (int side : {-1, 1}) {
+        minerBox(side * 2, 3.6f, -4, 2, 1, .25f, {1, 1, 1, 1});
+        minerBox(side * 1.55f, 3.6f, -4.2f, 1, 1, .25f, coal);
+        minerBox(side * 2, 4.8f, -4, 2, .55f, .35f, coal);
+    }
+    minerBox(0, 7, 0, 8.6f, 3, 8.6f, trim);
+    minerBox(0, 6, -.6f, 9, 1, 10, {.95f, .52f, .08f, 1});
+    minerBox(0, 7, -4.6f, 3, 3, 1.5f, glove);
+    minerBox(0, 7, -5.5f, 2, 2, .5f, {1, 1, .78f, 1});
+    glPopMatrix();
+    for (int side : {-1, 1}) {
+        const bool holding = (side < 0) == a.left;
+        glPushMatrix();
+        glTranslatef(side * 6, 22, 0);
+        glRotatef(side * (a.airborne ? 24 : 4 + breath * 2), 0, 0, 1);
+        glRotatef(-side * a.stride * 32 + (holding ? strike * 82 + (a.item.isObject() ? 24 : 0) : 0), 1, 0, 0);
+        minerArm(a.jacket);
+        if (holding && a.item.isObject()) {
+            glPushMatrix();
+            glTranslatef(0, -8, -2);
+            glRotatef(90, 0, 1, 0);
+            glEnable(GL_TEXTURE_2D);
+            glColor3f(1, 1, 1);
+            if (a.item.get("id", "") == "pet") {
+                glScalef(6, 6, 6);
+                p->petCube(a.item, a.glint);
+            } else {
+                auto& texture = p->itemTexture(a.item, a.tier, a.glint);
+                if (a.item.get("id", "") == "pickaxe")
+                    glTranslatef(4, 4, 0);
+                glScalef(14, 14, 14);
+                glBindTexture(GL_TEXTURE_2D, texture.id);
+                p->heldItem(texture);
+            }
+            glDisable(GL_TEXTURE_2D);
+            glPopMatrix();
+        }
+        glPopMatrix();
+    }
+    glPopMatrix();
+    glColor3f(1, 1, 1);
+}
+
+void Renderer::previewPlayer(Rect box, PlayerRenderState actor, float mx, float my) {
+    p->flushUi();
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrtho(0, width(), height(), 0, -200, 200);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    float x = box.x + box.w / 2;
+    glTranslatef(x, box.y + box.h - 4, 0);
+    float scale = (box.h - 10) / 1.8f;
+    glScalef(scale, -scale, scale);
+    actor.feet = {};
+    actor.headTurn = std::clamp((mx - x) / 330, -.7f, .7f);
+    actor.yaw = 3.14159265f + actor.headTurn * .4f;
+    actor.pitch = std::clamp((box.y + 21 - my) / 300, -.45f, .45f);
+    actor.airborne = false;
+    actor.stride = actor.swing = 0;
+    player(actor);
+    beginUI();
+}
+
+void Renderer::held(const Json& value, int prestige, const Json& settings, float swing, float lower, float bob) {
     p->flushUi();
     glEnable(GL_BLEND);
     glClear(GL_DEPTH_BUFFER_BIT);
@@ -1126,6 +1273,7 @@ void Renderer::held(const Json& value, int prestige, const Json& settings, float
     // mirror the complete held layer, including the model, arm and swing.
     glScalef(settings.get("left_handed", false).asBool() ? -1.f : 1.f, 1, 1);
     const float motion = std::sin(swing * 3.14159f);
+    glTranslatef(.025f * bob, -.85f * lower - .025f * std::abs(bob), 0);
     glTranslatef(.58f - motion * .15f, -.43f - motion * .06f, -1.05f + motion * .06f);
     glRotatef(-motion * 51.57f, 1, 0, 0);
     glRotatef(-motion * 22.92f, 0, 0, 1);
@@ -1134,21 +1282,11 @@ void Renderer::held(const Json& value, int prestige, const Json& settings, float
     glScalef(s, s, s);
     if (!value.isObject()) {
         glDisable(GL_TEXTURE_2D);
-        glBegin(GL_QUADS);
-        const float faces[6][4][3] = {
-            {{-.14f, -.8f, .12f}, {.14f, -.8f, .12f}, {.14f, .05f, .12f}, {-.14f, .05f, .12f}},
-            {{.14f, -.8f, -.12f}, {-.14f, -.8f, -.12f}, {-.14f, .05f, -.12f}, {.14f, .05f, -.12f}},
-            {{-.14f, -.8f, -.12f}, {-.14f, -.8f, .12f}, {-.14f, .05f, .12f}, {-.14f, .05f, -.12f}},
-            {{.14f, -.8f, .12f}, {.14f, -.8f, -.12f}, {.14f, .05f, -.12f}, {.14f, .05f, .12f}},
-            {{-.14f, .05f, .12f}, {.14f, .05f, .12f}, {.14f, .05f, -.12f}, {-.14f, .05f, -.12f}},
-            {{-.14f, -.8f, -.12f}, {.14f, -.8f, -.12f}, {.14f, -.8f, .12f}, {-.14f, -.8f, .12f}}};
-        for (int side = 0; side < 6; ++side) {
-            float shade = side == 4 ? 1.f : side < 2 ? .85f : .7f;
-            color({.68f * shade, .49f * shade, .36f * shade, 1});
-            for (const auto& vertex : faces[side])
-                glVertex3fv(vertex);
-        }
-        glEnd();
+        glTranslatef(.22f, -.94f, .6f);
+        glRotatef(142, 1, 0, 0);
+        glRotatef(-20, 0, 0, 1);
+        glScalef(.14f, .14f, .14f);
+        minerArm(workwear);
         return;
     }
     Color glint = hexColor(settings.get("glint", "#b56cff").asString());

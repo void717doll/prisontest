@@ -19,6 +19,7 @@ struct ChatLine {
     LoreLine spans;
 };
 struct UiContext {
+    PlayerRenderState player;
     bool playing = false;
     bool resetting = false;
     double resetRemaining = -1;

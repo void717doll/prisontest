@@ -323,7 +323,10 @@ int run(const Options& options) {
         ui.open(options.menu);
     else
         ui.open("title");
-    float yardTime = 0;
+    float yardTime = 0, gait = 0, walking = 0, lower = 0;
+    ViewMode view = ViewMode::First;
+    Json shownItem;
+    int shownTier = 0, shownSlot = -1;
     Vec3 position = mine.spawn();
     Vec3 velocity{};
     float yaw = 0, pitch = -.25f, vertical = 0;
@@ -480,6 +483,11 @@ int run(const Options& options) {
             if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
                 focused = true;
             bool gameInput = ctx.playing && !ui.capturesInput() && focused && !mine.resetting();
+            if (gameInput && event.type == SDL_KEYDOWN && !event.key.repeat && event.key.keysym.sym == SDLK_F5) {
+                view = view == ViewMode::First ? ViewMode::Rear :
+                       view == ViewMode::Rear ? ViewMode::Front : ViewMode::First;
+                continue;
+            }
             if (gameInput && event.type == SDL_MOUSEMOTION) {
                 const float sensitivity = .0025f * ctx.settings["mouse_sensitivity"].asFloat();
                 yaw -= event.motion.xrel * sensitivity;
@@ -880,7 +888,7 @@ int run(const Options& options) {
                 if (game.inShaft())
                     duration = std::max(.08, duration) * game.state["shaft"]["floor"]["dig_scale"].asDouble();
                 damage += dt / duration;
-                swing = std::fmod(swing + float(dt) * 4, 1.f);
+
                 if (damage >= 1) {
                     auto block = mine.dig(hit.cell);
                     if (!block.empty()) {
@@ -892,7 +900,6 @@ int run(const Options& options) {
             } else {
                 damage = 0;
                 digSoundDelay = 0;
-                swing = std::max(0.f, swing - float(dt) * 4);
             }
             game.awardPocketDrops(mine.takePocketDrops());
             if (!shaftWasComplete && game.shaftComplete())
@@ -922,24 +929,9 @@ int run(const Options& options) {
             int ww, wh;
             SDL_GetWindowSize(window.get(), &ww, &wh);
             gui = std::min(gui, std::min(ww / 760.f, wh / 600.f));
-            renderer.begin(gui, mine.skyColor());
-            renderer.world(mine, eye, yaw, pitch,
-                           std::clamp(ctx.settings.get("fov", 72).asFloat(), 50.f, 120.f));
-            if (!game.inShaft()) {
-                if (input)
-                    yardTime += dt;
-                drawYardLife(mine, eye, yardTime);
-            }
-            if (input && hit.mineable && mine.solid(hit.cell))
-                renderer.selection(hit.cell, damage);
-            renderer.boss(game.state["boss"], mine.bossOrigin());
-            for (const auto& bomb : bombs.projectiles())
-                renderer.billboard(bomb.position, .45f, "textures/minebomb.png", yaw, pitch);
-            renderer.companion(companion, activePet, yaw, pitch);
-            renderer.beginUI();
-            renderer.mineHologram(mine, eye, yaw, pitch, ctx.settings.get("fov", 72).asFloat(),
-                                  game.state["rank_index"].asInt(), game.state["shaft"]);
-            Json heldItem = game.state["inventory_slots"][index];
+            auto& actor = ctx.player;
+            auto& heldItem = actor.item;
+            heldItem = game.state["inventory_slots"][index];
             int tier = game.state.get("parts_prestige", 0).asInt();
             if (heldItem.get("id", "") == "pickaxe") {
                 heldItem["enchanted"] = !game.state["enchants"].empty();
@@ -947,9 +939,66 @@ int run(const Options& options) {
                     if (part.isObject())
                         tier = std::max(tier, part.get("tier", 1).asInt() - 1);
             }
-            renderer.held(heldItem, tier, ctx.settings, swing);
-        } else
+            if (input && held)
+                swing = std::fmod(swing + float(dt) * 4, 1.f);
+            else if (swing > 0) {
+                swing += float(dt) * 4;
+                if (swing >= 1)
+                    swing = 0;
+            }
+            const float speed = std::hypot(velocity.x, velocity.z);
+            const float step = std::min(float(dt), .1f);
+            walking += ((input && grounded ? std::min(1.f, speed / 5) : 0.f) - walking) * step * 10;
+            gait = std::fmod(gait + std::min(speed, 9.f) * step * 1.9f, 6.283185f);
+            actor.feet = position;
+            const float sideways = velocity.x * std::cos(yaw) - velocity.z * std::sin(yaw);
+            actor.headTurn += (std::clamp(sideways * .065f, -.5f, .5f) - actor.headTurn) * step * 8;
+            actor.yaw = yaw - actor.headTurn;
+            actor.pitch = pitch;
+            actor.stride = walking * std::sin(gait);
+            actor.swing = swing;
+            actor.airborne = !grounded && input;
+            actor.idle = std::fmod(actor.idle + step, 100.f);
+            actor.tier = tier;
+            actor.left = ctx.settings["left_handed"].asBool();
+            actor.glint = hexColor(ctx.settings.get("glint", "#b56cff").asString());
+            const bool changed = shownSlot != index || shownItem.get("id", "") != heldItem.get("id", "");
+            lower = std::clamp(lower + (changed ? 1 : -1) * step * 8, 0.f, 1.f);
+            if (!changed || shownSlot < 0 || lower >= 1 || ui.menu() == "itemviewer") {
+                if (shownSlot < 0 || ui.menu() == "itemviewer")
+                    lower = 0;
+                shownSlot = index;
+                shownItem = heldItem;
+                shownTier = tier;
+            }
+            const auto camera = playerCamera(mine, eye, yaw, pitch, view);
+            renderer.begin(gui, mine.skyColor());
+            renderer.world(mine, camera.eye, camera.yaw, camera.pitch,
+                           std::clamp(ctx.settings.get("fov", 72).asFloat(), 50.f, 120.f));
+            if (camera.body)
+                renderer.player(actor);
+            if (!game.inShaft()) {
+                if (input)
+                    yardTime += dt;
+                drawYardLife(mine, camera.eye, yardTime);
+            }
+            if (input && hit.mineable && mine.solid(hit.cell))
+                renderer.selection(hit.cell, damage);
+            renderer.boss(game.state["boss"], mine.bossOrigin());
+            for (const auto& bomb : bombs.projectiles())
+                renderer.billboard(bomb.position, .45f, "textures/minebomb.png", camera.yaw, camera.pitch);
+            renderer.companion(companion, activePet, camera.yaw, camera.pitch);
+            renderer.beginUI();
+            renderer.mineHologram(mine, camera.eye, camera.yaw, camera.pitch, ctx.settings.get("fov", 72).asFloat(),
+                                  game.state["rank_index"].asInt(), game.state["shaft"]);
+            if (!camera.body || ui.menu() == "itemviewer")
+                renderer.held(shownItem, shownTier, ctx.settings, swing, lower, actor.stride);
+        } else {
+            view = ViewMode::First;
+            shownSlot = -1;
+            swing = walking = ctx.player.headTurn = 0;
             renderer.begin(ctx.settings.get("gui_scale", 1).asFloat());
+        }
         ctx.fps = dt > 0 ? ctx.fps * .9 + (1 / dt) * .1 : ctx.fps;
         renderer.beginUI();
         ui.draw();

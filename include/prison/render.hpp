@@ -24,6 +24,22 @@ struct RenderStats {
     std::size_t terrainVertices = 0, terrainDraws = 0, terrainUploads = 0, culledChunks = 0, uiDraws = 0;
     std::size_t heldUploads = 0;
 };
+enum class ViewMode { First, Rear, Front };
+struct PlayerRenderState {
+    Vec3 feet;
+    float yaw = 0, pitch = 0, headTurn = 0, stride = 0, swing = 0, idle = 0;
+    bool airborne = false, left = false;
+    Color jacket{.94f, .39f, .09f, 1};
+    Color glint{.71f, .42f, 1, 1};
+    Json item;
+    int tier = 0;
+};
+struct PlayerCamera {
+    Vec3 eye;
+    float yaw, pitch;
+    bool body;
+};
+PlayerCamera playerCamera(const Mine& mine, Vec3 eye, float yaw, float pitch, ViewMode view);
 class Renderer {
   public:
     Renderer(SDL_Window* window, const Data& data);
@@ -53,7 +69,10 @@ class Renderer {
     void billboard(Vec3 position, float size, const std::string& path, float yaw, float pitch);
     void mineHologram(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov, int rank,
                       const Json& shaft = Json());
-    void held(const Json& item, int partsPrestige, const Json& settings, float swing);
+    void player(const PlayerRenderState& state);
+    void previewPlayer(Rect box, PlayerRenderState state, float mouseX, float mouseY);
+    void held(const Json& item, int partsPrestige, const Json& settings, float swing,
+              float lower = 0, float bob = 0);
     void screenshot(const std::filesystem::path& path);
     const RenderStats& stats() const;
 

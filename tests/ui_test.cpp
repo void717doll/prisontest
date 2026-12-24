@@ -521,7 +521,7 @@ void navigation(Fixture& f) {
     back(pick, "");
     f.open("inventory");
     const auto inventory = panel(690, 400);
-    f.click({inventory.x + 540, inventory.y + 80});
+    f.click({inventory.x + 540, inventory.y + 137});
     back(more, "inventory");
     f.key(SDLK_ESCAPE);
     check(!f.ui.capturesInput(), "root inventory closes to gameplay");
@@ -1744,6 +1744,53 @@ void quarryArt(Fixture& f) {
     }
 }
 
+void playerViews(Fixture& f) {
+    Mine mine(f.game.data);
+    mine.reset(0, 0, 123);
+    while (mine.resetting())
+        mine.step();
+    const Vec3 eye{0, 1.62f, 0};
+    const auto rear = playerCamera(mine, eye, 0, 0, ViewMode::Rear);
+    const auto front = playerCamera(mine, eye, 0, 0, ViewMode::Front);
+    check(rear.body && front.body && rear.eye.z == 4 && front.eye.z == -4 &&
+              !playerCamera(mine, eye, 0, 0, ViewMode::First).body, "camera directions");
+    const auto wall = playerCamera(mine, eye, 0, 1.4f, ViewMode::Rear);
+    check(wall.eye.y > -.5f && wall.eye.y < eye.y, "camera stops above mine surface");
+    PlayerRenderState actor;
+    actor.yaw = front.yaw;
+    actor.item = item("crystal");
+    f.renderer.begin(1);
+    f.renderer.world(mine, rear.eye, 0, -.15f, 72);
+    auto empty = f.readPixels();
+    actor.feet.x = -.8f;
+    f.renderer.player(actor);
+    auto one = f.readPixels();
+    actor.feet.x = .8f;
+    actor.airborne = true;
+    actor.swing = .4f;
+    actor.jacket = {.2f, .6f, .8f, 1};
+    f.renderer.player(actor);
+    check(one != empty && one != f.readPixels(), "two independently posed players render together");
+    if (!f.screenshots.empty())
+        f.renderer.screenshot(f.screenshots / "miners.png");
+    f.renderer.begin(1);
+    f.renderer.held(Value(), 0, defaultSettings(), 0);
+    if (!f.screenshots.empty())
+        f.renderer.screenshot(f.screenshots / "glove.png");
+    f.fresh();
+    f.open("inventory");
+    f.context.player.item = item("pickaxe");
+    f.motion({640, 280});
+    f.paint("miner-inventory");
+    f.context.player = {};
+    f.renderer.begin(1);
+    f.renderer.held(item("crystal"), 0, defaultSettings(), 0);
+    const auto equipped = f.readPixels();
+    f.renderer.begin(1);
+    f.renderer.held(item("crystal"), 0, defaultSettings(), 0, .75f);
+    check(equipped != f.readPixels(), "equip animation lowers the held item");
+}
+
 void rendererChecks(Fixture& f) {
     Mine mine(f.game.data);
     mine.reset(0, 0, 1234);
@@ -2039,6 +2086,7 @@ int main(int argc, char** argv) {
         data.load(argc > 1 ? argv[1] : PRISON_RESOURCE_DIR);
         Sdl sdl;
         Fixture fixture(data, argc > 2 ? argv[2] : "");
+        playerViews(fixture);
         rankRewards(fixture);
         enchants(fixture);
         inventory(fixture);

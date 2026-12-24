@@ -941,10 +941,11 @@ void UI::Impl::storage() {
                  rows[i]);
         endScroll(top.y - scroll + storageHeight);
     } else {
-        pageButton({box.x + 24, box.y + 65, 140, 38}, "Pickaxe", "pick");
-        pageButton({box.x + 174, box.y + 65, 140, 38}, "Pets", "pets");
-        pageButton({box.x + 324, box.y + 65, 140, 38}, "Vault", "vault");
-        pageButton({box.x + 474, box.y + 65, 140, 38}, "More", "more");
+        draw.previewPlayer({box.x + 18, box.y + 58, 112, 126}, ctx.player, mouseX, mouseY);
+        pageButton({box.x + 150, box.y + 67, 220, 38}, "Pickaxe", "pick");
+        pageButton({box.x + 382, box.y + 67, 220, 38}, "Pets", "pets");
+        pageButton({box.x + 150, box.y + 118, 220, 38}, "Vault", "vault");
+        pageButton({box.x + 382, box.y + 118, 220, 38}, "More", "more");
     }
     inventory(box);
 }
