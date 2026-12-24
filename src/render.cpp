@@ -1208,8 +1208,11 @@ void Renderer::player(const PlayerRenderState& a) {
     glPopMatrix();
     for (int side : {-1, 1}) {
         const bool holding = (side < 0) == a.left;
+        const bool pickaxe = holding && a.item.isObject() && a.item.get("id", "") == "pickaxe";
         glPushMatrix();
         glTranslatef(side * 6, 22, 0);
+        if (pickaxe)
+            glRotatef(-side * strike * 28, 0, 1, 0);
         glRotatef(side * (a.airborne ? 24 : 4 + breath * 2), 0, 0, 1);
         glRotatef(-side * a.stride * 32 + (holding ? strike * 82 + (a.item.isObject() ? 24 : 0) : 0), 1, 0, 0);
         minerArm(a.jacket);
@@ -1224,8 +1227,12 @@ void Renderer::player(const PlayerRenderState& a) {
                 p->petCube(a.item, a.glint);
             } else {
                 auto& texture = p->itemTexture(a.item, a.tier, a.glint);
-                if (a.item.get("id", "") == "pickaxe")
+                if (pickaxe) {
+                    // angle the handle out from the glove and compensate for the raised arm.
+                    glRotatef(-side * 36, 0, 1, 0);
+                    glRotatef(-42, 0, 0, 1);
                     glTranslatef(4, 4, 0);
+                }
                 glScalef(14, 14, 14);
                 glBindTexture(GL_TEXTURE_2D, texture.id);
                 p->heldItem(texture);

@@ -1758,7 +1758,7 @@ void playerViews(Fixture& f) {
     check(wall.eye.y > -.5f && wall.eye.y < eye.y, "camera stops above mine surface");
     PlayerRenderState actor;
     actor.yaw = front.yaw;
-    actor.item = item("crystal");
+    actor.item = item("pickaxe");
     f.renderer.begin(1);
     f.renderer.world(mine, rear.eye, 0, -.15f, 72);
     auto empty = f.readPixels();
@@ -1766,6 +1766,7 @@ void playerViews(Fixture& f) {
     f.renderer.player(actor);
     auto one = f.readPixels();
     actor.feet.x = .8f;
+    actor.left = true;
     actor.airborne = true;
     actor.swing = .4f;
     actor.jacket = {.2f, .6f, .8f, 1};
