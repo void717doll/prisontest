@@ -483,14 +483,17 @@ int run(const Options& options) {
                 running = false;
                 continue;
             }
-            if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
-                focused = false;
-                held = false;
-                vertical = 0;
+            if (event.type == SDL_WINDOWEVENT) {
+                if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+                    focused = false;
+                else if (event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
+                    focused = true;
+                ui.event(event);
+                continue;
             }
-            if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
-                focused = true;
-            bool gameInput = ctx.playing && !ui.capturesInput() && focused && !mine.resetting();
+            if (!focused)
+                continue;
+            bool gameInput = ctx.playing && !ui.capturesInput() && !mine.resetting();
             if (gameInput && event.type == SDL_KEYDOWN && !event.key.repeat && event.key.keysym.sym == SDLK_F5) {
                 view = view == ViewMode::First ? ViewMode::Rear :
                        view == ViewMode::Rear ? ViewMode::Front : ViewMode::First;
@@ -747,6 +750,10 @@ int run(const Options& options) {
         }
         if (!running)
             break;
+        if (!options.frames && (SDL_GetWindowFlags(window.get()) & SDL_WINDOW_MINIMIZED)) {
+            SDL_Delay(50);
+            continue;
+        }
         if (ctx.playing) {
             const bool shaftWasComplete = game.shaftComplete();
             procJobs.step(game, mine);

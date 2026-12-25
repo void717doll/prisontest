@@ -776,6 +776,32 @@ void storage(Fixture& f) {
     }
 }
 
+void focusLoss(Fixture& f) {
+    f.fresh();
+    SDL_Event event{};
+    event.type = SDL_WINDOWEVENT;
+    event.window.event = SDL_WINDOWEVENT_FOCUS_LOST;
+    f.ui.event(event);
+    check(f.ui.paused() && f.ui.menu() == "pause", "switching windows pauses gameplay");
+    event.window.event = SDL_WINDOWEVENT_FOCUS_GAINED;
+    f.ui.event(event);
+    check(f.ui.paused(), "refocusing waits for the player to resume");
+    f.key(SDLK_ESCAPE);
+    check(!f.ui.capturesInput(), "escape resumes after focus loss");
+
+    event.window.event = SDL_WINDOWEVENT_MINIMIZED;
+    f.ui.event(event);
+    check(f.ui.paused(), "minimizing pauses gameplay");
+    f.open("inventory");
+    event.window.event = SDL_WINDOWEVENT_FOCUS_LOST;
+    f.ui.event(event);
+    check(f.ui.menu() == "inventory", "focus loss preserves open menus");
+    f.context.playing = false;
+    f.open("title");
+    f.ui.event(event);
+    check(f.ui.menu() == "title", "focus loss outside a world leaves the title open");
+}
+
 void settings(Fixture& f) {
     f.fresh();
     f.key(SDLK_ESCAPE);
@@ -2287,6 +2313,7 @@ int main(int argc, char** argv) {
         combineCrystals(fixture);
         filtersAndCurrencies(fixture);
         storage(fixture);
+        focusLoss(fixture);
         settings(fixture);
         tutorial(fixture);
         chatAndWorlds(fixture);

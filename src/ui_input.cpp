@@ -67,6 +67,17 @@ void UI::Impl::transferTo(const Slot& target) {
 }
 
 void UI::Impl::event(const SDL_Event& event) {
+    if (event.type == SDL_WINDOWEVENT && (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST ||
+                                          event.window.event == SDL_WINDOWEVENT_MINIMIZED)) {
+        leftDown = false;
+        if (!sliderKey.empty() || !movingHud.empty())
+            settingsChanged();
+        sliderKey.clear();
+        movingHud.clear();
+        if (ctx.playing && page.empty())
+            setPage("pause");
+        return;
+    }
     if (event.type == SDL_MOUSEMOTION) {
         mouseX = event.motion.x / draw.scale();
         mouseY = event.motion.y / draw.scale();
