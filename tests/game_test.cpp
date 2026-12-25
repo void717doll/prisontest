@@ -441,11 +441,15 @@ void nativeContent(prison::Data data) {
 void rankRewards(const prison::Data& data) {
     prison::Game game(data);
     check(!game.rankRewardUnlocked(5) && !game.claimRankReward(5).ok,
-          "rank f rewards start locked");
+          "prestige rewards start locked");
     game.state["money"] = 1e20;
-    check(game.rankUp(true).ok && game.rankRewardUnlocked(5) && game.rankRewardUnlocked(12) &&
-              game.rankRewardUnlocked(18) && game.rankRewardUnlocked(25),
-          "bulk rank up unlocks every crossed milestone");
+    const auto ranks = game.rankUp(true);
+    check(ranks.ok && !game.rankRewardUnlocked(5) && ranks.message.find("/rankrewards") == std::string::npos,
+          "ordinary ranks do not unlock or announce prestige rewards");
+    game.state["total_prestige"] = 9;
+    game.state["prestige_level"] = 9;
+    check(game.prestige(true).ok && game.rankRewardUnlocked(5) && !game.rankRewardUnlocked(12),
+          "first milestone unlocks at p10");
     auto& slots = game.state["inventory_slots"];
     for (unsigned i = 2; i < slots.size(); ++i)
         slots[i] = slots[1];
@@ -454,8 +458,9 @@ void rankRewards(const prison::Data& data) {
     slots[2] = prison::Json();
     check(game.claimRankReward(5).ok && game.state["inventory_slots"][2]["id"] == "rename_token" &&
               game.rankRewardClaimed(5) && !game.claimRankReward(5).ok,
-          "rank f grants one rename token after freeing space");
-    check(game.prestige(true).ok, "rank z can prestige");
+          "p10 grants one rename token after freeing space");
+    game.state["total_prestige"] = 25;
+    game.state["prestige_level"] = 25;
     auto saved = game.snapshot();
     saved["inventory_slots"][0]["skin"] = "copper";
     game.loadSnapshot(saved);
@@ -470,10 +475,22 @@ void rankRewards(const prison::Data& data) {
     game.state["settings"]["auto_rankup"] = true;
     game.state["settings"]["auto_prestige"] = true;
     game.state["money"] = 1e20;
+    game.state["prestige_level"] = 100;
+    game.state["total_prestige"] = 100;
+    check(!game.rankRewardUnlocked(25), "crystal stays locked until rebirth");
     const auto result = game.autoProgression();
     check(result.resetMine && result.message.find("/rankrewards") != std::string::npos &&
               game.claimRankReward(12).ok && game.claimRankReward(18).ok && game.claimRankReward(25).ok,
-          "automatic prestige announces and keeps all rank rewards");
+          "automatic rebirth announces and keeps all rewards");
+    game.state["total_prestige"] = 212;
+    auto repeated = game.snapshot();
+    repeated["rank_claims"]["M"] = true;
+    game.loadSnapshot(repeated);
+    check(game.rankRewardPending(5) == 3 && game.rankRewardPending(12) == 1 &&
+              game.rankRewardPending(25) == 1, "claims stack across rebirths and preserve legacy claims");
+    check(game.claimRankReward(5).ok && game.rankRewardPending(5) == 2, "claim one cycle at a time");
+    game.loadSnapshot(game.snapshot());
+    check(game.rankRewardPending(5) == 2, "pending rewards survive reload");
 }
 
 void autoProgression(const prison::Data& data) {

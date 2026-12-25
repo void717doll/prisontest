@@ -890,8 +890,11 @@ void Game::loadSnapshot(const Json& snapshot) {
         if (!rankRewardUnlocked(i))
             continue;
         const auto name = string(rank, "name");
-        if (boolean(snapshot["rank_claims"], name.c_str()))
-            state["rank_claims"][name] = true;
+        const auto& claims = snapshot["rank_claims"];
+        if (claims.isObject()) {
+            const auto& value = claims[name];
+            state["rank_claims"][name] = value == true ? 1 : progressCount(value, rankRewardEarned(i));
+        }
     }
     state["inventory_slots"][0] = pick;
     for (int i = 1; i < 36; ++i)
@@ -1197,24 +1200,41 @@ Result Game::autoProgression(bool rewardsPending) {
     return result;
 }
 
+::Json::Int64 Game::rankRewardEarned(int index) const {
+    if (index < 0 || index >= static_cast<int>(data.ranks.size()) || !data.ranks[index]["reward"].isObject())
+        return 0;
+    const int goal = integer(data.ranks[index], "reward_prestige");
+    const auto total = progressCount(state["total_prestige"]);
+    const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
+    return goal > 0 && total >= goal ? 1 + (total - goal) / cycle : 0;
+}
+
+::Json::Int64 Game::rankRewardPending(int index) const {
+    const auto earned = rankRewardEarned(index);
+    if (!earned)
+        return 0;
+    const auto name = data.ranks[index]["name"].asString();
+    return earned - progressCount(state["rank_claims"][name], earned);
+}
+
 bool Game::rankRewardUnlocked(int index) const {
-    return index >= 0 && index < static_cast<int>(data.ranks.size()) && data.ranks[index]["reward"].isObject() &&
-           (index <= integer(state, "rank_index") || field(state, "total_prestige") > 0);
+    return rankRewardEarned(index) > 0;
 }
 
 bool Game::rankRewardClaimed(int index) const {
-    return rankRewardUnlocked(index) && state["rank_claims"][data.ranks[index]["name"].asString()] == true;
+    return rankRewardUnlocked(index) && rankRewardPending(index) == 0;
 }
 
 Result Game::claimRankReward(int index) {
     if (!rankRewardUnlocked(index))
-        return {false, "Rank reward unavailable."};
+        return {false, "Prestige reward unavailable."};
     if (rankRewardClaimed(index))
         return {false, "Already claimed."};
     const auto& rank = data.ranks[index];
     if (!giveItem(rank["reward"], false))
         return {false, "Make room in your inventory first."};
-    state["rank_claims"][rank["name"].asString()] = true;
+    auto& claimed = state["rank_claims"][rank["name"].asString()];
+    claimed = progressCount(claimed) + 1;
     return {true, "Received " + rank["reward_label"].asString() + "."};
 }
 
@@ -1251,15 +1271,7 @@ Result Game::rankUp(bool maximum) {
     addStatistic("rankups", count);
     updateDerived(*this);
     tutorialEvent("ranked");
-    std::string message = "Rank " + string(state, "rank_name") + ".";
-    if (field(state, "total_prestige") == 0) {
-        for (int i = rank - count + 1; i <= rank; ++i)
-            if (data.ranks[i].isMember("reward")) {
-                message += " New rewards in /rankrewards.";
-                break;
-            }
-    }
-    return {true, message};
+    return {true, "Rank " + string(state, "rank_name") + "."};
 }
 Result Game::prestige(bool confirmed) {
     if (inShaft())
@@ -1292,7 +1304,15 @@ Result Game::prestige(bool confirmed) {
     state["rebirth"] = field(state, "rebirth") + (next == 0 ? 1 : 0);
     state["rank_index"] = 0;
     updateDerived(*this);
-    return {true, "Prestige P" + std::to_string(next) + ".", "", true};
+    std::string message = "Prestige P" + std::to_string(next) + ".";
+    const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
+    const int milestone = static_cast<int>(std::fmod(total, cycle)) + 1;
+    for (const auto& rank : data.ranks)
+        if (integer(rank, "reward_prestige") == milestone) {
+            message += " New reward in /rankrewards.";
+            break;
+        }
+    return {true, message, "", true};
 }
 Result Game::rebirth(bool confirmed) {
     if (integer(state, "prestige_level") !=

@@ -209,11 +209,11 @@ void rankRewards(Fixture& f) {
     const auto box = panel(510, 390);
     const Point claim{box.x + box.w - 78, box.y + 120};
     f.click(claim);
-    check(!f.game.rankRewardClaimed(5), "rank f rewards start locked");
-    f.game.state["rank_index"] = 5;
+    check(!f.game.rankRewardClaimed(5), "prestige rewards start locked");
+    f.game.state["total_prestige"] = 10;
     f.paint();
     f.click(claim);
-    check(f.game.rankRewardClaimed(5), "rank f item can be claimed");
+    check(f.game.rankRewardClaimed(5), "p10 item can be claimed");
     f.paint("rank-rewards");
 }
 

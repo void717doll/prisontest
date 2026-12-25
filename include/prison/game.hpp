@@ -61,6 +61,8 @@ class Game {
     int autominerTickCost() const;
     Result autoProgression(bool rewardsPending = false);
     Result rankUp(bool maximum = false);
+    ::Json::Int64 rankRewardEarned(int index) const;
+    ::Json::Int64 rankRewardPending(int index) const;
     bool rankRewardUnlocked(int index) const;
     bool rankRewardClaimed(int index) const;
     Result claimRankReward(int index);

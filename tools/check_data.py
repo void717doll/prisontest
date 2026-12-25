@@ -59,6 +59,9 @@ def check(root):
         if row["name"] not in ("F", "M", "S", "Z"):
             require("reward" not in row and "reward_label" not in row, "ranks: unexpected reward")
             continue
+        require(type(row.get("reward_prestige")) is int and
+                1 <= row["reward_prestige"] <= tables["balance"]["prestiges_per_rebirth"],
+                "ranks: invalid prestige milestone")
         reward = row.get("reward")
         require(isinstance(row.get("reward_label"), str) and row["reward_label"].strip() and
                 isinstance(reward, dict) and reward.get("id") in ("rename_token", "automine_time", "minebomb", "crystal") and
