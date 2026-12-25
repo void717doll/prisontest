@@ -1076,9 +1076,19 @@ void nativeEconomy(prison::Data data) {
     check(!game.itemAction("robot_upgrade", upgrade).ok && game.snapshot() == beforeUpgrade,
           "insufficient sapphire upgrade cannot spend rubies or change fuel");
     game.state["sapphires"] = upgrade["sapphires"];
-    check(game.itemAction("robot_upgrade", upgrade).ok && game.state["robot_slots"][0]["level"] == 101 &&
-              game.state["robot_slots"][0]["fuel"] == 250,
-          "quoted gem upgrade applies once and preserves loaded fuel");
+    auto sent = upgrade;
+    sent["rubies"] = upgrade["rubies"].asInt64();
+    sent["sapphires"] = upgrade["sapphires"].asInt64();
+    game.state["robot_slots"][0]["fuel"] = 212;
+    game.state["robot_slots"][0]["fuel_credit"] = 12;
+    auto changed = sent;
+    changed["rubies"] = 1;
+    check(!game.itemAction("robot_upgrade", changed).ok, "robot price changes are rejected");
+    check(game.itemAction("robot_upgrade", sent).ok && game.state["robot_slots"][0]["level"] == 101 &&
+              game.state["robot_slots"][0]["fuel"] == 212 &&
+              game.state["robot_slots"][0]["fuel_credit"] == 12,
+          "network upgrade preserves live fuel and credit");
+    check(!game.itemAction("robot_upgrade", sent).ok, "stale robot level is rejected");
 
     game.newWorld();
     auto legacy = game.snapshot();

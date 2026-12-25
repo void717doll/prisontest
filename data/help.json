@@ -364,7 +364,7 @@
           "title": "Robots and fuel",
           "body": [
             "Rare mining drops and Jackpot can find sell, EXP or token robots. Equip one of each in /robots.",
-            "FuelFinder supplies Robot Fuel. Drag fuel onto a robot or choose Load Fuel. Robots only boost mining while fueled; idle and offline time do not burn fuel.",
+            "FuelFinder supplies Robot Fuel. Drag fuel onto a robot or choose Load Fuel. The button is disabled when the tank is full or your inventory has no fuel. Robots only boost mining while fueled; idle and offline time do not burn fuel.",
             "Upgrades cost gems and increase both the boost and fuel demand. Review costs in /robots, where ruby balances are red and sapphire balances are blue. Returning a robot keeps its level and fuel."
           ],
           "keywords": [
