@@ -95,7 +95,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build pkg-config libsdl2-dev libgl-dev libfreetype-dev libpng-dev libjsoncpp-dev libcurl4-openssl-dev dpkg-dev rpm file desktop-file-utils
+          sudo apt-get install -y ninja-build pkg-config libsdl2-dev libgl-dev libfreetype-dev libpng-dev libjsoncpp-dev libcurl4-openssl-dev file desktop-file-utils
       - name: macos intel dependencies
         if: matrix.name == 'macos-x64'
         run: |
@@ -117,7 +117,7 @@ jobs:
           cmake -S . -B build -G "$GENERATOR" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DPRISON_VERSION="$PRISON_VERSION"
           cmake --build build --parallel 2
       - name: package
-        run: cpack --config build/CPackConfig.cmake -B build/packages
+        run: cpack -G "${{ runner.os == 'Linux' && 'TGZ' || 'ZIP' }}" --config build/CPackConfig.cmake -B build/packages
       - name: appimage
         if: runner.os == 'Linux'
         env:
@@ -129,8 +129,6 @@ jobs:
           name: prisontest-${{ matrix.name }}
           path: |
             build/packages/*.tar.gz
-            build/packages/*.deb
-            build/packages/*.rpm
             build/packages/*.AppImage
             build/packages/*.zip
           if-no-files-found: error
@@ -244,41 +242,53 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  chromeos:
+  linux-packages:
     needs: prepare
-    runs-on: ${{ matrix.runner }}
-    container: debian:bookworm
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    container: ${{ matrix.image }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-24.04
-            arch: x64
-          - runner: ubuntu-24.04-arm
-            arch: arm64
+          - { target: ubuntu-22.04-x64, image: 'ubuntu:22.04' }
+          - { target: ubuntu-24.04-x64, image: 'ubuntu:24.04' }
+          - { target: ubuntu-26.04-x64, image: 'ubuntu:26.04' }
+          - { target: debian-12-x64, image: 'debian:12' }
+          - { target: debian-13-x64, image: 'debian:13' }
+          - { target: fedora-44-x64, image: 'fedora:44', rpm: true }
+          - { target: fedora-45-x64, image: 'fedora:45', rpm: true }
+          - { target: chromeos-x64, image: 'debian:12' }
+          - { target: chromeos-arm64, image: 'debian:12', runner: ubuntu-24.04-arm }
     steps:
-      - name: linux environment dependencies
+      - name: deb dependencies
+        if: ${{ !matrix.rpm }}
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git build-essential cmake ninja-build pkg-config libsdl2-dev libgl-dev libfreetype-dev libpng-dev libjsoncpp-dev libcurl4-openssl-dev dpkg-dev file
+      - name: rpm dependencies
+        if: matrix.rpm
+        run: |
+          dnf install -y --allowerasing ca-certificates git gcc-c++ cmake ninja-build pkgconf-pkg-config sdl2-compat-devel libglvnd-devel freetype-devel libpng-devel jsoncpp-devel libcurl-devel rpm-build file
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: package for chromeos linux
+      - name: build native package
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DPRISON_VERSION="${{ needs.prepare.outputs.version }}"
           cmake --build build --parallel 2
-          cpack -G DEB --config build/CPackConfig.cmake -B build/packages
+          cpack -G "${{ matrix.rpm && 'RPM' || 'DEB' }}" --config build/CPackConfig.cmake -B build/packages
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: prisontest-chromeos-${{ matrix.arch }}
-          path: build/packages/*.deb
+          name: prisontest-${{ matrix.target }}
+          path: build/packages/*.${{ matrix.rpm && 'rpm' || 'deb' }}
           if-no-files-found: error
           retention-days: 14
 
   packages:
-    needs: [prepare, unix, windows, bsd, chromeos]
+    needs: [prepare, unix, windows, bsd, linux-packages]
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     env:

@@ -1,7 +1,7 @@
 # desktop builds
 
 `.github/workflows/prisoncpp.yml` builds this native source on branch pushes,
-pull requests, `v*` tags and manual runs. every successful run uploads all 14
+pull requests, `v*` tags and manual runs. every successful run uploads all 19
 packages, checksums and release notes as the `prisontest-packages` artifact.
 pushes to the default branch, version tags and manual runs also publish a release
 in this same repository after every platform succeeds. pull requests and pushes
@@ -14,12 +14,12 @@ to other branches only upload artifacts.
    or enter a new version such as `v0.1.5` to override it.
 3. when the run succeeds, download a package from this repository's release,
    or get `prisontest-packages` from the run's artifacts or summary link.
-4. the artifact contains the 14 packages and `SHA256SUMS.txt` in `assets/`,
+4. the artifact contains the 19 packages and `SHA256SUMS.txt` in `assets/`,
    with the release description in `notes.md`.
 
 artifacts expire after 14 days; release attachments remain available. each
 platform also uploads its own artifact, even if another platform fails later.
-the combined bundle and release require all nine platform builds to pass.
+the combined bundle and release require all platform builds to pass.
 
 releases use the built-in `GITHUB_TOKEN`, with `contents: write` granted only
 to the release job. no cross-repository token or secret is needed. new tags
@@ -34,7 +34,10 @@ published versions stay unchanged; use a new version for new packages.
 | chromeos linux x64 and arm64 | debian bookworm on ubuntu 24.04 | deb for the linux environment |
 | freebsd x64 | freebsd 15.2 vm | tar.gz with system dependencies |
 | openbsd x64 | openbsd 8.0 vm | tar.gz with system dependencies |
-| linux x64 | ubuntu 22.04 | deb, rpm, AppImage and tar.gz |
+| ubuntu x64 | 22.04, 24.04 and 26.04 lts | deb per release |
+| debian x64 | 12 and 13 | deb per release |
+| fedora x64 | 44 and 45 | rpm per release |
+| portable linux x64 | ubuntu 22.04 | AppImage and tar.gz |
 | windows x64 | windows 2022, MSYS2 UCRT64 | .exe installer and portable zip |
 | windows x86 (win32) | windows 2022, MSYS2 MINGW32 | 32-bit .exe installer and portable zip |
 | macos arm64 | macos 15 | zip containing `prisontest.app` and its libraries |
@@ -76,13 +79,13 @@ Ubuntu's `libjsoncpp25` on Debian releases that provide `libjsoncpp26`.
 its [upstream license](https://github.com/open-source-parsers/jsoncpp/blob/1.9.6/LICENSE)
 is installed under `share/prisoncpp/licenses`.
 
-install a downloaded deb with `sudo apt install ./prisontest-v0.1.0-linux-x64.deb`,
+install a downloaded deb with `sudo apt install ./prisontest-v0.1.0-debian-13-x64.deb`,
 using its actual filename. apt installs the remaining runtime dependencies;
 `dpkg -i` alone does not fetch them. the tar.gz needs those system libraries too;
 use the AppImage to bundle those dependencies. do not symlink different
 JsonCpp sonames to each other.
 
-install the rpm with `sudo dnf install ./prisontest-v0.1.0-linux-x64.rpm`, using
+install the rpm with `sudo dnf install ./prisontest-v0.1.0-fedora-45-x64.rpm`, using
 its actual filename. rpm dependencies are generated from the linked libraries;
 the private JsonCpp library is excluded from system provides and requirements.
 
