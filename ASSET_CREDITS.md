@@ -15,6 +15,6 @@
   based on the v0.1.48 header. The [icon generator](tools/generate_icon.mjs)
   draws the transparent steel gate, brass lock and world globe with Node 22 and ffmpeg.
 - OpenAI ImageGen created the lift shaft backdrop and milestone medal.
-- [Game sounds](sounds/README.md) are synthesized locally from tones and
-  filtered noise. The demo uses no recordings.
+- block breaks use [breaking rock](https://opengameart.org/content/breaking-rock) by themightyglider (CC0), trimmed, filtered and pitch adjusted.
+- other [game sounds](sounds/README.md) are synthesized locally.
 - DejaVu Sans and DejaVu Sans Bold retain their [license](fonts/LICENSE-DejaVu.txt).

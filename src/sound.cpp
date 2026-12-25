@@ -19,7 +19,8 @@ SoundManager::SoundManager(const std::filesystem::path& root) {
         std::cerr << "Audio unavailable: " << SDL_GetError() << '\n';
         return;
     }
-    constexpr const char* clips[] = {"pick_3", "shale_1", "button", "equip", "feed", "dust", "craft", "identify"};
+    constexpr const char* clips[] = {"pick_1", "pick_2", "pick_3", "rock_1", "rock_2", "rock_3",
+                                     "button", "equip", "feed", "dust", "craft", "identify"};
     static_assert(std::size(clips) == miningClips + unsigned(ActionSound::None));
     for (unsigned i = 0; i < sounds_.size(); ++i) {
         SDL_AudioSpec src;
@@ -75,12 +76,13 @@ void SoundManager::play(MiningSound sound, float volume) {
     Uint32 now = SDL_GetTicks();
     if (lastPlay_[family] && now - lastPlay_[family] < 60)
         return;
-    const auto& sample = sounds_[family];
+    const auto& sample = sounds_[family * variants + nextClip_[family]];
+    nextClip_[family] = (nextClip_[family] + 1) % variants;
     if (sample.empty())
         return;
     const bool rapid = lastPlay_[family] && now - lastPlay_[family] < 180;
     lastPlay_[family] = now;
-    const float gain = sound == MiningSound::Break ? (rapid ? .68f : 1.f) : .35f;
+    const float gain = sound == MiningSound::Break ? (rapid ? .57f : 1.f) : .42f;
     queue(sample, volume * gain);
 }
 
