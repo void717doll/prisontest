@@ -1481,7 +1481,8 @@ Result Game::prestige(bool confirmed) {
             break;
         }
     }
-    return {true, message, "", true};
+    const bool fixedSize = state["devmode"] == true && state["dev_mine_prestige"].isInt();
+    return {true, message, "", !fixedSize && total < MineSizePrestigeCap};
 }
 Result Game::rebirth(bool confirmed) {
     if (nextPrestigeLevel())

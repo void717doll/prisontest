@@ -175,7 +175,7 @@ Json stress(Game& game, Mine& mine, const std::string& type, int iterations) {
             auto result = game.rankUp(true);
             if (!result.ok)
                 throw std::runtime_error(result.message);
-            mine.setRank(game.state["rank_index"].asInt());
+            mine.setProgress(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
         } else if (type == "prestige") {
             game.state["rank_index"] = 25;
             game.state["rank_name"] = "Z";
@@ -184,8 +184,11 @@ Json stress(Game& game, Mine& mine, const std::string& type, int iterations) {
             auto result = game.prestige(true);
             if (!result.ok)
                 throw std::runtime_error(result.message);
-            mine.reset(0, game.state["total_prestige"].asInt64());
-            finishReset(mine);
+            if (result.resetMine) {
+                mine.reset(25, game.state["total_prestige"].asInt64());
+                finishReset(mine);
+            } else
+                mine.setProgress(25, game.state["total_prestige"].asInt64());
         } else if (type == "mine") {
             Cell cell;
             if (!mine.nextTarget(cell)) {
@@ -266,7 +269,7 @@ int run(const Options& options) {
                 mine.reset(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
                 finishReset(mine);
             } else
-                mine.setRank(game.state["rank_index"].asInt());
+                mine.setProgress(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
         }
         if (!options.stress.empty())
             std::cout << jsonText(stress(game, mine, options.stress, options.iterations)) << '\n';
@@ -410,7 +413,7 @@ int run(const Options& options) {
             reset();
         else if (r.ok) {
             configureMine(mine, game);
-            mine.setRank(game.state["rank_index"].asInt());
+            mine.setProgress(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
         }
     };
     for (const auto& command : options.commands)

@@ -297,6 +297,12 @@ void Mine::beginReset(int rank, std::int64_t prestige, std::uint64_t seed, const
     generateDiscoveries();
 }
 
+void Mine::setProgress(int rank, std::int64_t prestige) {
+    // saves validate the lifetime count even when the excavation stays in place.
+    prestige_ = prestige;
+    setRank(rank);
+}
+
 void Mine::setRank(int rank) {
     rank = std::clamp(rank, 0, 25);
     if (rank == rank_)

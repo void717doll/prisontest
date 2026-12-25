@@ -610,7 +610,7 @@ void rankRewards(const prison::Data& data) {
     game.state["total_prestige"] = 1000;
     check(!game.rankRewardUnlocked(25), "crystal stays locked until rebirth");
     const auto result = game.autoProgression();
-    check(result.resetMine && result.message.find("/rankrewards") != std::string::npos &&
+    check(result.ok && !result.resetMine && result.message.find("/rankrewards") != std::string::npos &&
               game.claimRankReward(12).ok && game.claimRankReward(18).ok && game.claimRankReward(25).ok,
           "automatic rebirth announces and keeps all rewards");
     check(game.state["inventory_slots"][2]["duration"] == 21600 &&
@@ -643,6 +643,13 @@ void rankRewards(const prison::Data& data) {
 
 void autoProgression(const prison::Data& data) {
     prison::Game game(data);
+    game.state["money"] = 1e30;
+    game.state["total_prestige"] = 49;
+    game.state["prestige_level"] = 49;
+    check(game.prestige(true).resetMine, "p50 expands the mine once");
+    const auto next = game.prestige(true);
+    check(next.ok && !next.resetMine, "p51 keeps the max size mine");
+    game.newWorld();
     game.state["money"] = game.rankCost(1) + game.rankCost(2);
     check(!game.autoProgression().ok && game.state["rank_index"].asInt() == 0, "automation defaults off");
     game.state["settings"]["auto_rankup"] = true;

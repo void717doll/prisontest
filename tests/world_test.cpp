@@ -242,6 +242,15 @@ int main(int argc, char** argv) {
         check(largeRestored.snapshot()["cells"] == largeSaved["cells"] &&
                   largeRestored.raycast({0, 4, 0}, {0, -1, 0}, 7).block.find("tier_z_") == 0,
               "max-size mine keeps its tunnel and targets the new tier");
+        largeRestored.setProgress(25, 51);
+        const auto advanced = largeRestored.snapshot();
+        check(advanced["total_prestige"] == 51 && advanced["cells"] == largeSaved["cells"] &&
+                  largeRestored.generation() == largeGeneration && !largeRestored.pendingChunks() &&
+                  largeRestored.shellMesh().revision == shell, "prestige preserves excavation and meshes");
+        Mine afterPrestige(data);
+        check(afterPrestige.loadSnapshot(advanced, 25, 51), "max size prestige reloads");
+        finish(afterPrestige);
+        check(afterPrestige.snapshot()["cells"] == advanced["cells"], "reload keeps holes after prestige");
         const auto surface = largeRestored.chunks().back().revision;
         check(!largeRestored.chunks().back().vertices.empty(), "missing mine surface");
         largeRestored.reset(0, MineSizePrestigeCap);

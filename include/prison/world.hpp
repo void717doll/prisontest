@@ -73,6 +73,7 @@ class Mine {
     }
     int upgradeLevel(const std::string& id) const;
     void setRank(int rank);
+    void setProgress(int rank, std::int64_t prestige);
     int stoneTile() const { return smooth_ - 1; }
     int oreTile() const { return ore_ - 1; }
     void reset(int rank, std::int64_t totalPrestige = 0, std::uint64_t seed = 0);
