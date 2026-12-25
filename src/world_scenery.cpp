@@ -168,7 +168,7 @@ void lakeRun(const Add& add) {
         add({x - w, top - .4f, z - d}, {x + w, top - .24f, z + d}, TerrainAmberTile);
         add({x - w, top - .24f, z - d}, {x + w, top, z + d}, tile);
         if (rest)
-            add({x - 1, top - .7f, z - 1}, {x + 1, top - .4f, z + 1}, TerrainCopperTile);
+            add({x - 1.f, top - .7f, z - 1.f}, {x + 1.f, top - .4f, z + 1.f}, TerrainCopperTile);
     }
     for (float x : {33.f, 35.f}) {
         add({x - .15f, top, 31}, {x + .15f, top + 3, 31.3f}, TerrainCopperTile);
