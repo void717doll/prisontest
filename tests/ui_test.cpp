@@ -933,6 +933,21 @@ void chatAndWorlds(Fixture& f) {
               std::abs(f.context.messages.back().color.r - .55f) < .001f &&
               f.context.messages.back().color.g == 1,
           "command success preserves source green color");
+    const auto checkBadge = [&](const std::string& badge) {
+        f.key(SDLK_t);
+        f.text("hello");
+        f.key(SDLK_RETURN);
+        check(f.context.messages.back().text == badge + " [Miner] Player: hello", "single progression badge");
+    };
+    checkBadge("[A]");
+    f.game.state["rank_name"] = "Z";
+    checkBadge("[Z]");
+    f.game.state["prestige_level"] = 1;
+    checkBadge("[P1]");
+    f.game.state["rebirth"] = 1;
+    checkBadge("[R1]");
+    f.game.state["prestige_level"] = 0;
+    checkBadge("[R1]");
     f.game.state["rebirth"] = 2;
     f.game.state["secret_aurum"] = true;
     f.game.state["cape"] = int(std::size(capes)) - 1;

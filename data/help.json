@@ -473,7 +473,7 @@
           "title": "Point Shop",
           "body": [
             "Choose Player effects in /pointshop or /prestigeshop. Mining points buy Stars, Fire or Snow. Prestige points buy Blood trail, Rainbow trail or Void. Buying equips it for this world. Switch or remove it free. Press F5 to see the effect.",
-            "Set your chat name with /playername. Use /tags or Chat tags in the Point Shop to buy and equip coloured tags. Messages show [rebirth] [tag] name: text. Remove a tag to show your secret cape title. The default title is Miner and the default name is Player.",
+            "Set your chat name with /playername. Use /tags or Chat tags in the Point Shop to buy and equip coloured tags. Chat shows one badge before your tag and name. It starts with your letter rank [A] through [Z], switches to prestige [P1] and then shows your rebirth [R1] even as you prestige again. Remove a tag to show your secret cape title. The default title is Miner and the default name is Player.",
             "Spend mining points in /pointshop on eggs, multipliers, automine time, Liquid EXP, rename tokens and pouches.",
             "The shop shows each item's price in points."
           ],

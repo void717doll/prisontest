@@ -245,7 +245,14 @@ void UI::Impl::event(const SDL_Event& event) {
                         const std::string title = cape >= 0 && capes[cape].title ? capes[cape].title : "Miner";
                         const auto& name = game.state["player_name"];
                         const std::string player = name.isString() ? name.asString() : "Player";
-                        LoreLine line{{"[R" + std::to_string(progressCount(game.state["rebirth"])) + "] ", brass}};
+                        const auto rebirth = progressCount(game.state["rebirth"]);
+                        const auto prestige = progressCount(game.state["prestige_level"]);
+                        std::string badge = game.state.get("rank_name", "A").asString();
+                        if (rebirth > 0)
+                            badge = "R" + std::to_string(rebirth);
+                        else if (prestige > 0)
+                            badge = "P" + std::to_string(prestige);
+                        LoreLine line{{"[" + badge + "] ", brass}};
                         LoreLine tag{{"[" + title + "]", hexColor("#9fe1b9")}};
                         for (const auto& cosmetic : playerCosmetics)
                             if (cosmetic.tagColor && game.state["chat_tag"] == cosmetic.id)
