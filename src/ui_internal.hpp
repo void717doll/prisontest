@@ -33,7 +33,12 @@ struct UI::Impl {
     std::vector<Button> buttons;
     std::vector<std::pair<Rect, std::string>> hints;
     std::vector<Slot> slots;
-    std::vector<std::pair<std::string, Rect>> hudBoxes;
+    struct HudBox {
+        std::string name;
+        Rect bounds;
+        float scale;
+    };
+    std::vector<HudBox> hudBoxes;
     std::string selectedWorld, selectedWorldName, selectedPlaytime;
     std::string fitWorldText(std::string text, float width, int size);
     std::string selectedContainer;
@@ -43,7 +48,10 @@ struct UI::Impl {
     Rect sliderBox{};
     double sliderMin = 0, sliderMax = 1;
     std::string movingHud;
-    float hudOffsetX = 0, hudOffsetY = 0;
+    Rect hudStart{};
+    float hudStartScale = 1;
+    int hudEdgeX = 0, hudEdgeY = 0;
+    void dragHud();
     Json confirmArgs;
     std::string confirmAction;
     std::map<int, Json> petFoodSelection;

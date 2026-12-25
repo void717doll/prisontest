@@ -74,6 +74,8 @@ class Renderer {
     float textWidth(const std::string& value, int size = 16, TextStyle style = {});
     void image(Rect box, const std::string& path, Color tint = {1, 1, 1, 1});
     void item(Rect box, const Json& value, int partsPrestige = 0, Color glint = {.71f, .42f, 1, 1});
+    void setHudScale(Rect origin = {}, float factor = 1);
+    Rect hudBounds(Rect box) const;
     void clip(Rect box);
     void unclip();
     void world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov);

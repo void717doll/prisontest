@@ -911,12 +911,21 @@ void settings(Fixture& f) {
     f.key(SDLK_RSHIFT);
     check(f.ui.menu() == "hud" && f.ui.capturesInput(), "right shift opens hud editor and gates gameplay");
     f.paint("hud-editor");
+    f.drag({522, 710}, {394, 680});
+    const auto chatScale = f.context.settings["hud"]["chat"]["scale"].asDouble();
+    check(chatScale > .73 && chatScale < .77, "corner drag shrinks chat proportionally");
+    f.drag({1170, 710}, {1121, 710});
+    check(f.context.settings["hud"]["inventory"]["scale"].asDouble() > 1.4,
+          "dragging the left edge enlarges inventory");
+    check(f.context.settings["hud"]["chat"]["scale"].asDouble() == chatScale,
+          "resizing inventory preserves chat size");
     f.drag({640, 40}, {410, 230});
     const Value moved = f.context.settings["hud"]["bossbar"];
     check(moved["y"].asDouble() > .2 && f.action("settings"), "boss preview can be dragged without a fight");
     saveSettings(settingsFile, f.context.settings);
     f.context.settings = loadSettings(settingsFile);
     std::filesystem::remove(settingsFile);
+    check(f.context.settings["hud"]["chat"]["scale"].asDouble() == chatScale, "hud scale survives reload");
     check(f.context.settings["hud"]["bossbar"] == moved, "boss bar position survives a reload");
     const Value hudBefore = f.context.settings["hud"];
     f.drag({640, 400}, {690, 440});

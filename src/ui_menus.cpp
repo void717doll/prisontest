@@ -680,8 +680,7 @@ void UI::Impl::settings() {
                     "Let area enchants break blocks in the mine. You earn the rewards either way.");
     } else if (settingsTab == "Display") {
         label(x, y, "Screen", 17);
-        slider({x, y + 30, half, 36}, "Field of view", "fov", 50, 120);
-        slider({right, y + 30, half, 36}, "UI scale", "gui_scale", .75, 1.5, "%", 100);
+        slider({x, y + 30, width, 36}, "Field of view", "fov", 50, 120);
         button({x, y + 74, half, 36},
                std::string("Fullscreen: ") + (ctx.settings["fullscreen"].asBool() ? "On" : "Off"), [this] {
                    ctx.settings["fullscreen"] = !ctx.settings["fullscreen"].asBool();

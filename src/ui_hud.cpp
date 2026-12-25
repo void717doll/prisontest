@@ -7,15 +7,20 @@
 namespace prison {
 Rect UI::Impl::hudRect(const std::string& name, Rect fallback) {
     const Json& position = ctx.settings["hud"][name];
+    float scale = 1;
     if (position.isObject()) {
+        if (position["scale"].isNumeric() && std::isfinite(position["scale"].asDouble()))
+            scale = std::clamp(position["scale"].asFloat(), .5f, 2.5f);
         if (position["x"].isNumeric() && std::isfinite(position["x"].asDouble()))
             fallback.x = std::clamp(position["x"].asDouble(), 0.0, 1.0) * draw.width();
         if (position["y"].isNumeric() && std::isfinite(position["y"].asDouble()))
             fallback.y = std::clamp(position["y"].asDouble(), 0.0, 1.0) * draw.height();
     }
-    fallback.x = std::clamp(fallback.x, 0.f, std::max(0.f, draw.width() - fallback.w));
-    fallback.y = std::clamp(fallback.y, 0.f, std::max(0.f, draw.height() - fallback.h));
-    hudBoxes.push_back({name, fallback});
+    scale = std::min({scale, draw.width() / fallback.w, draw.height() / fallback.h});
+    fallback.x = std::clamp(fallback.x, 0.f, std::max(0.f, draw.width() - fallback.w * scale));
+    fallback.y = std::clamp(fallback.y, 0.f, std::max(0.f, draw.height() - fallback.h * scale));
+    draw.setHudScale(fallback, scale);
+    hudBoxes.push_back({name, draw.hudBounds(fallback), scale});
     return fallback;
 }
 
@@ -91,7 +96,7 @@ Rect UI::Impl::bossBars() {
 
     float width = std::min(398.f, draw.width() - 32);
     float x = std::floor((draw.width() - width) / 2);
-    for (const auto& [name, box] : hudBoxes) {
+    for (const auto& [name, box, scale] : hudBoxes) {
         if (name != "scoreboard" || box.x >= x + width || box.x + box.w <= x)
             continue;
         const float left = box.x - 24, right = draw.width() - box.x - box.w - 24;
@@ -287,7 +292,9 @@ void UI::Impl::hud() {
     }
     if (editing || game.state["settings"].get("show_scoreboard", true).asBool())
         scoreboard();
-    const Rect timers = bossBars();
+    draw.setHudScale();
+    const Rect timers = draw.hudBounds(bossBars());
+    draw.setHudScale();
     tutorialHud(timers);
     const float size = 46;
     Rect hotbar = hudRect("hotbar", {(width - size * 9) / 2, height - size - 12, size * 9, size});
@@ -313,10 +320,13 @@ void UI::Impl::hud() {
     const bool showRefill = ctx.resetting || (ctx.resetRemaining > 0 && ctx.resetRemaining <= 5);
     const bool showLevel = held.get("id", "") == "pickaxe";
     const float offset = showLevel ? 59 : 35;
-    const float nameY = tray.y >= offset + (showRefill ? 35 : 5)
+    const float scale = hudBoxes.back().scale;
+    const float nameY = tray.y >= (offset + (showRefill ? 35 : 5)) * scale
                             ? tray.y - offset : tray.y + tray.h + (showRefill ? 46 : 16);
     auto aboveHotbar = [&](float textWidth) {
-        return std::clamp(tray.x + (tray.w - textWidth) / 2, 8.f, std::max(8.f, width - textWidth - 8));
+        const float left = hotbar.x + (8 - hotbar.x) / scale;
+        const float right = hotbar.x + (width - 8 - hotbar.x) / scale - textWidth;
+        return std::clamp(tray.x + (tray.w - textWidth) / 2, left, std::max(left, right));
     };
     if (showRefill) {
         const std::string refill = ctx.resetting ? "Refilling mine…"
@@ -341,11 +351,14 @@ void UI::Impl::hud() {
                       14);
         draw.text(start + 84, nameY + 24, "]", foreground, 14);
     }
-    if (ctx.settings.get("show_fps", false).asBool()) {
-        std::string text = number(ctx.fps) + " FPS";
-        draw.text(width - draw.textWidth(text, 13) - 12, height - 25, text, foreground, 13);
+    draw.setHudScale();
+    if (editing || ctx.settings.get("show_fps", false).asBool()) {
+        const std::string text = number(ctx.fps) + " FPS";
+        const Rect fps = hudRect("fps", {width - 92, height - 28, 80, 22});
+        draw.text(fps.x + fps.w - draw.textWidth(text, 13), fps.y + 3, text, foreground, 13);
+        draw.setHudScale();
     }
-    if (ctx.settings.get("show_inventory_icon", true).asBool()) {
+    if (editing || ctx.settings.get("show_inventory_icon", true).asBool()) {
         const auto& slots = game.state["inventory_slots"];
         const auto occupied = std::count_if(slots.begin(), slots.end(), [](const Json& slot) {
             return slot.isObject();
@@ -368,11 +381,23 @@ void UI::Impl::hud() {
                 draw.border({pack.x, pack.y + 36, 28, 28}, {1, .38f, .32f, 1}, 2);
         }
     }
+    draw.setHudScale();
     chat();
+    draw.setHudScale();
     if (editing) {
-        for (const auto& [name, box] : hudBoxes) {
+        for (const auto& [name, box, factor] : hudBoxes) {
             const bool hover = movingHud == name || box.contains(mouseX, mouseY);
-            draw.border(box, hover ? brass : foreground, hover ? 2 : 1);
+            const Color edge = hover ? brass : foreground;
+            draw.border(box, edge, hover ? 2 : 1);
+            for (int i = 0; i < 3; ++i)
+                for (int j = 0; j < 3; ++j) {
+                    if (i == 1 && j == 1) continue;
+                    const float x = box.x + box.w * i / 2, y = box.y + box.h * j / 2;
+                    draw.rect({x - 4, y - 4, 8, 8}, background);
+                    draw.rect({x - 3, y - 3, 6, 6}, edge);
+                }
+            if (hover)
+                label(18, 43, std::to_string(int(std::round(factor * 100))) + "%", 14);
         }
         chrome::cut(draw, {10, 6, 100, 31}, background);
         label(18, 12, "Edit HUD", 17);
@@ -451,8 +476,9 @@ void UI::Impl::chat() {
             if (page == "chat" && row.message->share) {
                 const auto& share = row.message->share;
                 for (const auto& span : row.spans) {
-                    const Rect hit{x, y, draw.textWidth(span.text, 13, span.style), 18};
-                    x += hit.w;
+                    const float spanWidth = draw.textWidth(span.text, 13, span.style);
+                    const Rect hit = draw.hudBounds({x, y, spanWidth, 18});
+                    x += spanWidth;
                     if (span.link == ChatLink::Inventory) {
                         hints.push_back({hit, "Click to view inventory"});
                         region(hit, [this, share] {
