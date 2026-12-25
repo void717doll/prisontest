@@ -1767,13 +1767,23 @@ void playerViews(Fixture& f) {
     auto one = f.readPixels();
     actor.feet.x = .8f;
     actor.left = true;
-    actor.airborne = true;
+    actor.stride = .65f;
     actor.swing = .4f;
     actor.jacket = {.2f, .6f, .8f, 1};
     f.renderer.player(actor);
     check(one != empty && one != f.readPixels(), "two independently posed players render together");
     if (!f.screenshots.empty())
         f.renderer.screenshot(f.screenshots / "miners.png");
+    if (!f.screenshots.empty()) {
+        const auto above = playerCamera(mine, eye, 0, .9f, ViewMode::Front);
+        actor = {};
+        actor.pitch = .9f;
+        actor.item = item("pickaxe");
+        f.renderer.begin(1);
+        f.renderer.world(mine, above.eye, above.yaw, above.pitch, 72);
+        f.renderer.player(actor);
+        f.renderer.screenshot(f.screenshots / "pickaxe-front.png");
+    }
     f.renderer.begin(1);
     f.renderer.held(Value(), 0, defaultSettings(), 0);
     if (!f.screenshots.empty())

@@ -54,7 +54,7 @@ struct PlayerRenderState {
     float yaw = 0, pitch = 0, headTurn = 0, stride = 0, swing = 0, idle = 0;
     int cape = -1;
     float capeLift = 0, capeSway = 0;
-    bool airborne = false, left = false;
+    bool left = false;
     Color jacket{.94f, .39f, .09f, 1};
     Color glint{.71f, .42f, 1, 1};
     Json item;

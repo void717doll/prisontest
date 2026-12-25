@@ -1172,12 +1172,12 @@ void Renderer::player(const PlayerRenderState& a) {
     glScalef(.055f, .055f, .055f);
     const float breath = std::sin(a.idle * 2.2f);
     const float strike = std::sin(a.swing * 3.14159265f);
-    const float stride = a.airborne ? 0.f : a.stride;
+    const float stride = a.stride;
     glTranslatef(0, -.95f * stride * stride, 0);
     for (int side : {-1, 1}) {
         glPushMatrix();
         glTranslatef(side * 2, 12, 0);
-        glRotatef(side * (a.airborne ? 23 : 36 * stride), 1, 0, 0);
+        glRotatef(side * 36 * stride, 1, 0, 0);
         minerBox(0, -5, 0, 3.96f, 10, 4, glove);
         minerBox(0, -10.5f, -.3f, 4, 3, 4.6f, coal);
         minerBox(0, -8, 0, 4, 1, 4.1f, a.jacket);
@@ -1235,17 +1235,22 @@ void Renderer::player(const PlayerRenderState& a) {
     glPopMatrix();
     for (int side : {-1, 1}) {
         const bool holding = (side < 0) == a.left;
-        const bool pickaxe = holding && a.item.isObject() && a.item.get("id", "") == "pickaxe";
+        const bool carrying = holding && a.item.isObject();
+        const bool pickaxe = carrying && a.item.get("id", "") == "pickaxe";
         glPushMatrix();
         glTranslatef(side * 6, 22, 0);
-        if (pickaxe)
-            glRotatef(-side * strike * 28, 0, 1, 0);
-        glRotatef(side * (a.airborne ? 24 : 4 + breath * 2), 0, 0, 1);
-        glRotatef(-side * stride * 27 + (holding ? strike * 82 + (a.item.isObject() ? 24 : 0) : 0), 1, 0, 0);
+        glRotatef(side * (4 + breath * 2), 0, 0, 1);
+        float arm = -side * stride * 27;
+        if (carrying)
+            arm = arm * .5f + 18;
+        glRotatef(arm + (holding ? strike * 82 : 0), 1, 0, 0);
         minerArm(a.jacket);
-        if (holding && a.item.isObject()) {
+        if (carrying) {
             glPushMatrix();
-            glTranslatef(0, -8, -2);
+            if (pickaxe)
+                glTranslatef(0, -8.5f, 0);
+            else
+                glTranslatef(0, -8, -2);
             glRotatef(90, 0, 1, 0);
             glEnable(GL_TEXTURE_2D);
             glColor3f(1, 1, 1);
@@ -1255,10 +1260,10 @@ void Renderer::player(const PlayerRenderState& a) {
             } else {
                 auto& texture = p->itemTexture(a.item, a.tier, a.glint);
                 if (pickaxe) {
-                    // angle the handle out from the glove and compensate for the raised arm.
-                    glRotatef(-side * 36, 0, 1, 0);
-                    glRotatef(-42, 0, 0, 1);
-                    glTranslatef(4, 4, 0);
+                    // pivot around the lower handle, keeping the shaft inside the glove.
+                    glRotatef(-side * 10, 0, 1, 0);
+                    glRotatef(-35, 0, 0, 1);
+                    glTranslatef(3.5f, 3.5f, 0);
                 }
                 glScalef(14, 14, 14);
                 glBindTexture(GL_TEXTURE_2D, texture.id);
@@ -1289,7 +1294,6 @@ void Renderer::previewPlayer(Rect box, PlayerRenderState actor, float mx, float 
     actor.headTurn = std::clamp((mx - x) / 330, -.7f, .7f);
     actor.yaw = rear ? 0.f : 3.14159265f + actor.headTurn * .4f;
     actor.pitch = std::clamp((box.y + 21 - my) / 300, -.45f, .45f);
-    actor.airborne = false;
     actor.stride = actor.swing = 0;
     player(actor);
     beginUI();

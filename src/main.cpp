@@ -948,7 +948,7 @@ int run(const Options& options) {
             }
             const float speed = std::hypot(velocity.x, velocity.z);
             const float step = std::min(float(dt), .1f);
-            walking += ((input && grounded ? std::min(1.f, speed / 5) : 0.f) - walking) * step * 10;
+            walking += ((input ? std::min(1.f, speed / 5) : 0.f) - walking) * step * 10;
             gait = std::fmod(gait + std::min(speed, 9.f) * step * 1.9f, 6.283185f);
             actor.feet = position;
             const float sideways = velocity.x * std::cos(yaw) - velocity.z * std::sin(yaw);
@@ -962,7 +962,6 @@ int run(const Options& options) {
             actor.capeLift += (lift - actor.capeLift) * step * 7;
             actor.capeSway += (std::clamp(sideways * 3, -24.f, 24.f) - actor.capeSway) * step * 7;
             actor.swing = swing;
-            actor.airborne = !grounded && input;
             actor.idle = std::fmod(actor.idle + step, 100.f);
             actor.tier = tier;
             actor.left = ctx.settings["left_handed"].asBool();
