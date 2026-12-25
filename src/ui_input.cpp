@@ -261,7 +261,7 @@ void UI::Impl::event(const SDL_Event& event) {
                     bool serverCommand = false;
                     for (const auto name : {"/mine", "/spawn", "/leaderboard", "/lb", "/seen", "/mute", "/ban", "/banip",
                                             "/unmute", "/unban", "/unbanip", "/warn",
-                                            "/enchantcolor", "/enchntcolor"}) {
+                                            "/enchantcolor"}) {
                         if (SDL_strcasecmp(verb.c_str(), name) == 0) {
                             serverCommand = true;
                             break;

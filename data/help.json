@@ -831,9 +831,6 @@
     },
     {
       "command": "enchantcolor",
-      "aliases": [
-        "enchntcolor"
-      ],
       "category": "Pickaxe",
       "description": "Set held pickaxe enchant colors with two #RRGGBB colors, or toggle them with on/off (true/false). Off keeps your saved colors and displays the defaults.",
       "usage": "/enchantcolor <#RRGGBB> <#RRGGBB> or <on|off|true|false>"
