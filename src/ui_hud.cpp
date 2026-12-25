@@ -276,6 +276,16 @@ void UI::Impl::hud() {
         draw.rect({width / 2 - 5, height / 2, 11, 1}, foreground);
         draw.rect({width / 2, height / 2 - 5, 1, 11}, foreground);
     }
+    if (ctx.online) {
+        if (page.empty()) {
+            draw.text(18, 16, ctx.worldName, brass, 19);
+            draw.text(18, 42, ctx.profile["mine"].asBool() ?
+                compact(ctx.profile["blocks"].asDouble()) + " blocks  /spawn" :
+                "/mine   /cosmetics", foreground, 15);
+        }
+        chat();
+        return;
+    }
     if (editing || game.state["settings"].get("show_scoreboard", true).asBool())
         scoreboard();
     const Rect timers = bossBars();

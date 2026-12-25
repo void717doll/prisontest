@@ -15,12 +15,12 @@ LoreLine splitValue(const std::string& text, const std::string& prefix, Color fo
 }
 } // namespace
 
-LoreLine chatTag(const PlayerCosmetic& tag) {
-    const std::string name = tag.label;
-    const Color first = hexColor(tag.tagColor);
-    if (!tag.endColor)
+LoreLine chatTag(const Json& tag) {
+    const std::string name = tag["label"].asString();
+    const Color first = hexColor(tag["colors"][0].asString());
+    if (tag["colors"].size() < 2)
         return {{"[" + name + "]", first}};
-    const Color last = hexColor(tag.endColor);
+    const Color last = hexColor(tag["colors"][1].asString());
     LoreLine result{{"[", first}};
     for (size_t i = 0; i < name.size(); ++i) {
         const float t = float(i) / std::max<size_t>(1, name.size() - 1);

@@ -8,7 +8,7 @@ struct TextSpan {
     TextStyle style{};
 };
 using LoreLine = std::vector<TextSpan>;
-LoreLine chatTag(const PlayerCosmetic& tag);
+LoreLine chatTag(const Json& tag);
 std::string enchantLabel(const Game& game, const std::string& id);
 LoreLine namedText(const std::string& value, Color foreground);
 std::string plainName(const std::string& value);

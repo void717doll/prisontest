@@ -786,8 +786,9 @@ void Game::loadSnapshot(const Json& snapshot) {
         if (key.empty() || key[0] != '_')
             state[key] = snapshot[key];
     }
-    if (!state["seasonal_capes"].isObject())
-        state.removeMember("seasonal_capes");
+    for (const auto key : {"seasonal_capes", "cape", "owned_cosmetics", "player_effect", "chat_tag",
+                           "player_name", "secret_prism", "secret_aurum", "secret_eclipse", "found_strikes", "found_ore"})
+        state.removeMember(key);
     state.removeMember("guardian");
     state.removeMember("equipment_sets");
     loadDailyRewards();
@@ -837,9 +838,6 @@ void Game::loadSnapshot(const Json& snapshot) {
         if (state["mine_state"].isObject() && state["mine_state"]["rank_index"] == snapshot["rank_index"])
             state["mine_state"]["rank_index"] = state["rank_index"];
     }
-    state["owned_cosmetics"] = Json(::Json::objectValue);
-    state["player_effect"] = "";
-    state["chat_tag"] = "";
     for (bool perk : {false, true}) {
         const char* key = perk ? "rebirth_perks" : "prestige_shop";
         state[key] = Json(::Json::objectValue);
@@ -850,16 +848,6 @@ void Game::loadSnapshot(const Json& snapshot) {
             const auto spent = perk ? level : level * (level + 1) / 2;
             if (level > 0 && spent <= permanentBalance(perk))
                 state[key][kind] = level;
-        }
-    }
-    if (snapshot["owned_cosmetics"].isObject()) {
-        for (const auto& effect : playerCosmetics) {
-            if (!boolean(snapshot["owned_cosmetics"], effect.id) ||
-                (effect.prestige && permanentBalance(false) < effect.price))
-                continue;
-            state["owned_cosmetics"][effect.id] = true;
-            if (snapshot[effect.slot()] == effect.id)
-                state[effect.slot()] = effect.id;
         }
     }
     state["pick_custom_name"] = string(snapshot, "pick_custom_name", "Prison Tool");
@@ -1157,35 +1145,7 @@ TimedMultiplier Game::activeMultiplier(const std::string& type) const {
         const auto level = progressCount(levels[kind], perk ? MaxProgress : PrestigeShopCap);
         available -= perk ? level : level * (level + 1) / 2;
     }
-    if (!perk)
-        for (const auto& effect : playerCosmetics)
-            if (effect.prestige && boolean(state["owned_cosmetics"], effect.id))
-                available -= effect.price;
     return std::max<::Json::Int64>(0, available);
-}
-
-Result Game::toggleCosmetic(const std::string& id) {
-    for (const auto& effect : playerCosmetics) {
-        if (id != effect.id)
-            continue;
-        if (!boolean(state["owned_cosmetics"], effect.id)) {
-            if (effect.prestige) {
-                if (permanentBalance(false) < effect.price)
-                    return {false, "Not enough prestige points."};
-            } else {
-                const auto points = progressCount(state["points"]);
-                if (points < effect.price)
-                    return {false, "Not enough mining points."};
-                state["points"] = points - effect.price;
-            }
-            state["owned_cosmetics"][id] = true;
-        }
-        auto& equipped = state[effect.slot()];
-        const bool remove = equipped == id;
-        equipped = remove ? "" : id;
-        return {true, std::string(effect.label) + (remove ? " removed." : " equipped.")};
-    }
-    return {false, "Unknown cosmetic."};
 }
 
 Result Game::buyPermanent(const std::string& kind, bool perk) {
@@ -1769,19 +1729,6 @@ std::string Game::collectGoldenBlock() {
     state["_double_ore"] = !strikes;
     std::string message = strikes ? std::to_string(charges) + " guaranteed area enchants" : "Double ore tokens";
     message += " for " + std::to_string(duration) + "s.";
-    const auto unlock = [&](const char* key, const char* title) {
-        if (!boolean(state, key)) {
-            state[key] = true;
-            message += std::string(" Secret cape unlocked: ") + title + ".";
-        }
-    };
-    if (field(state, "_rush_remaining") > 0)
-        unlock("secret_eclipse", "Eclipse");
-    state[strikes ? "found_strikes" : "found_ore"] = true;
-    if (boolean(state, "found_strikes") && boolean(state, "found_ore"))
-        unlock("secret_prism", "Prism");
-    if (count >= 10)
-        unlock("secret_aurum", "Aurum");
     return message;
 }
 

@@ -255,7 +255,44 @@ void Mine::buildScenery() {
             add({left + .5f, y, z}, {right - .5f, y + .2f, z + .25f}, TerrainMetalTile);
     }
     lightAndPlantWalkways(add, plants_, {left, 0, back}, {right, 0, front}, spawn_);
-    gantry(add, minX, maxX, minZ, maxZ, centre);
+    if (options_.get("hub", false).asBool()) {
+        // the lifted plaza covers the entire pit, including the entry steps.
+        add({minX - 1, -.5f, minZ - 1}, {maxX + 1, 1.49f, maxZ + 3}, TerrainPavingTile);
+        for (float side : {-1.f, 1.f}) {
+            for (float z : {-10.f, -3.f, 4.f, 11.f}) {
+                const float x = side * 9;
+                add({x - 2, 1.49f, z - 2}, {x + 2, 2, z + 2}, TerrainMasonryTile);
+                add({x - 1.8f, 2, z - 1.8f}, {x + 1.8f, 2.15f, z + 1.8f}, TerrainGrassTile);
+                add({x - .5f, 2, z - .5f}, {x + .5f, 5, z + .5f}, TerrainTreeTile);
+                for (int i = 0; i < 4; ++i) {
+                    float r = 2.2f - i * .5f;
+                    add({x - r, 4.f + i, z - r}, {x + r, 5.f + i, z + r}, TerrainLeavesTile);
+                }
+                add({x - side * 3 - .3f, 1.49f, z - .3f}, {x - side * 3 + .3f, 3, z + .3f}, TerrainMetalTile);
+                add({x - side * 3 - .45f, 3, z - .45f}, {x - side * 3 + .45f, 3.9f, z + .45f}, TerrainLampTile);
+            }
+            for (int z = -12; z < 15; ++z)
+                add({side * 3 - .2f, 1.49f, float(z)}, {side * 3 + .2f, 1.51f, z + 1.f},
+                    z % 4 ? TerrainTrimTile : TerrainLampTile);
+            const float x = side * 4;
+            add({x - 1, 1.49f, -7}, {x + 1, 10, -5}, TerrainMasonryTile);
+            add({x - .5f, 3, -5}, {x + .5f, 9, -4.9f}, TerrainBannerTile);
+            add({x - .7f, 10, -6.7f}, {x + .7f, 11.4f, -5.3f}, TerrainLampTile);
+        }
+        add({-6, 8, -7.5f}, {6, 9, -4.5f}, TerrainTimberTile);
+        add({-3, 7.7f, -6.5f}, {3, 8, -5.5f}, TerrainLampTile);
+        for (int i = 0; i < 3; ++i) {
+            const float r = 2.5f - i * .55f;
+            add({-r, 1.49f + i * .5f, 3 - r}, {r, 2.f + i * .5f, 3 + r}, TerrainTrimTile);
+        }
+        add({-.7f, 3, 2.3f}, {.7f, 5, 3.7f}, TerrainMetalTile);
+        for (int i = -2; i <= 2; ++i) {
+            const float r = (3 - std::abs(i)) * .55f;
+            add({-r, 6.5f + i * .75f, 3 - r}, {r, 7.25f + i * .75f, 3 + r},
+                i == 0 ? TerrainLampTile : TerrainRankOre);
+        }
+    } else
+        gantry(add, minX, maxX, minZ, maxZ, centre);
     oreDepot(add, centre, spawn_.z + 2.6f);
     oreSiding(add, centre + 6, std::min(centre + 16, right - 3), maxZ + 3.5f);
     hoist(add, centre - 5, centre + 2, back - 5);

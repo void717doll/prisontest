@@ -220,6 +220,8 @@ Json Mine::rewardSample() const {
 void Mine::configure(const Json& input) {
     nextOptions_ = Json(::Json::objectValue);
     nextOptions_["region"] = "quarry";
+    if (input.isObject() && input["hub"] == true)
+        nextOptions_["hub"] = true;
     if (input.isObject() && integer(input["size_prestige"], 0, MineSizePrestigeCap))
         nextOptions_["size_prestige"] = input["size_prestige"];
     if (input.isObject())
@@ -266,7 +268,8 @@ void Mine::reset(int rank, std::int64_t prestige, std::uint64_t seed) {
 
 void Mine::beginReset(int rank, std::int64_t prestige, std::uint64_t seed, const MineBounds& bounds) {
     const bool resized = resize(bounds);
-    const bool layoutChanged = resized || options_["shaft"].isObject() != nextOptions_["shaft"].isObject();
+    const bool layoutChanged = resized || options_.get("hub", false) != nextOptions_.get("hub", false) ||
+                               options_["shaft"].isObject() != nextOptions_["shaft"].isObject();
     options_ = nextOptions_;
     rank_ = rank;
     prestige_ = prestige;

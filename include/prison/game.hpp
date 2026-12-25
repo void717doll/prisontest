@@ -9,36 +9,6 @@ constexpr int RushSeconds = 45;
 constexpr const char* RushLabels[] = {"", "2x mining money", "3x mining tokens", "2x mining EXP"};
 constexpr int VaultPageSize = 54;
 constexpr int MaxVaultPages = 25;
-struct PlayerCosmetic {
-    const char* id;
-    const char* label;
-    const char* description;
-    int price;
-    bool prestige;
-    const char* tagColor = nullptr;
-    const char* endColor = nullptr;
-    const char* slot() const { return tagColor ? "chat_tag" : "player_effect"; }
-};
-inline constexpr PlayerCosmetic playerCosmetics[] = {
-    {"stars", "Stars", "Gold stars orbit your shoulders", 50, false},
-    {"fire", "Fire", "Embers rise around your boots", 100, false},
-    {"snow", "Snow", "Ice flakes drift around your head", 150, false},
-    {"blood", "Blood trail", "Crimson drops follow your steps", 5, true},
-    {"rainbow", "Rainbow trail", "Six colours follow your path", 10, true},
-    {"void", "Void", "Twin spirals of violet sparks", 15, true},
-    {"miner", "Miner", "", 0, false, "#9fe1b9"},
-    {"rookie", "Rookie", "", 5, false, "#a6cff5"},
-    {"lucky", "Lucky", "", 15, false, "#ffd564"},
-    {"chill", "Chill", "", 25, false, "#70e8f4"},
-    {"love", "love", "", 50, false, "#ff659f", "#ffd5e7"},
-    {"ez", "EZ", "", 80, false, "#62f3ff", "#c383ff"},
-    {"op", "OP", "", 120, false, "#ffdb5b", "#ff604d"},
-    {"tryhard", "Tryhard", "", 180, false, "#ff4747", "#ffcf55"},
-    {"phantom", "Phantom", "", 4, true, "#9f82ff", "#79ffea"},
-    {"inferno", "Inferno", "", 8, true, "#ff4141", "#ffed81"},
-    {"aurora", "Aurora", "", 12, true, "#50ffc8", "#be79ff"},
-    {"eternal", "Eternal", "", 20, true, "#ffa1dd", "#5dcaff"},
-};
 struct TimedMultiplier {
     double amount = 1, remaining = 0, duration = 0;
 };
@@ -75,7 +45,6 @@ class Game {
     static constexpr int PrestigeShopCap = 134164078; // largest level payable with MaxProgress points
     static double shopPercent(int level);
     ::Json::Int64 permanentBalance(bool perk) const;
-    Result toggleCosmetic(const std::string& id);
     Result buyPermanent(const std::string& kind, bool perk);
     double blocksPerMinute() const;
     void recordMiningIncome(double money, double tokens, int blocks = 0);

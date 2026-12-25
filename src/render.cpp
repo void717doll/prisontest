@@ -159,9 +159,13 @@ struct Renderer::Impl {
         Vec3 feet;
         float age;
     };
-    std::deque<TrailPoint> trail;
-    std::string effect;
-    float effectTime = 0;
+    struct EffectState {
+        std::deque<TrailPoint> trail;
+        std::string id;
+        float time = 0;
+        bool visible = false;
+    };
+    std::unordered_map<std::string, EffectState> effects;
     SDL_Window* window;
     const Data& data;
     SDL_GLContext context = nullptr;
@@ -784,6 +788,14 @@ void Renderer::begin(float scale, Color sky) {
     p->flushUi();
     p->uiClipped = false;
     p->stats = {};
+    for (auto it = p->effects.begin(); it != p->effects.end();) {
+        if (!it->second.visible)
+            it = p->effects.erase(it);
+        else {
+            it->second.visible = false;
+            ++it;
+        }
+    }
     // evict between frames so a pet's face survives its fur texture lookup.
     if (p->textures.size() > 256) {
         p->heldTexture = 0;
@@ -1086,17 +1098,21 @@ void Renderer::boss(const Json& state, Vec3 origin) {
     drawTitan(state, origin);
 }
 
-void Renderer::playerEffect(const std::string& id, Vec3 feet, float yaw, float pitch, float dt) {
-    auto& trail = p->trail;
-    if (p->effect != id) {
-        trail.clear();
-        p->effect = id;
-        p->effectTime = 0;
-    }
-    if (id.empty())
+void Renderer::playerEffect(const std::string& id, Vec3 feet, float yaw, float pitch, float dt,
+                            const std::string& uuid) {
+    if (id.empty()) {
+        p->effects.erase(uuid);
         return;
-    p->effectTime += dt;
-    const float time = p->effectTime;
+    }
+    auto& state = p->effects[uuid];
+    if (state.id != id) {
+        state = {};
+        state.id = id;
+    }
+    state.visible = true;
+    auto& trail = state.trail;
+    state.time += dt;
+    const float time = state.time;
     glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_CURRENT_BIT);
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
@@ -1313,26 +1329,22 @@ void Renderer::player(const PlayerRenderState& a) {
     glRotatef(-lean, 1, 0, 0);
     glTranslatef(0, -12, 0);
     glRotatef(6 * stride, 0, 1, 0);
-    if (a.cape >= 0 && a.cape < int(std::size(capes))) {
-        const Cape& cape = capes[a.cape];
+    if (a.cape) {
+        const auto& cape = *a.cape;
         glPushMatrix();
         glTranslatef(0, 23.8f, 2.7f);
         glRotatef(-a.capeSway, 0, 0, 1);
         glRotatef(-9 - a.capeLift - 7 * std::abs(stride) - 2 * breath, 1, 0, 0);
         Color palette[5];
         for (int i = 0; i < 5; ++i) {
-            const auto rgb = cape.palette[i];
+            const auto rgb = cape["palette"][i].asUInt();
             palette[i] = {(rgb >> 16) / 255.f, ((rgb >> 8) & 255) / 255.f, (rgb & 255) / 255.f, 1};
-            if (a.lockedCapePreview) {
-                const float gray = .3f * palette[i].r + .59f * palette[i].g + .11f * palette[i].b;
-                palette[i] = {gray, gray, gray, 1};
-            }
         }
         minerBox(0, -8, 0, 10, 16, 1, palette[0], true);
         glBegin(GL_QUADS);
         for (int row = 0; row < 16; ++row) {
             for (int col = 0; col < 10; ++col) {
-                const int ink = cape.pixels[row][col] - '0';
+                const int ink = cape["pixels"][row].asCString()[col] - '0';
                 color(palette[ink]);
                 const float x = col - 5, y = -row;
                 glVertex3f(x, y, .5f);
@@ -1454,6 +1466,7 @@ void Renderer::previewPlayer(Rect box, PlayerRenderState actor, float mx, float 
     actor.pitch = std::clamp((box.y + 21 - my) / 300, -.45f, .45f);
     actor.stride = actor.swing = 0;
     player(actor);
+    playerEffect(actor.effect, {}, 0, 0, 1.f / 60, "preview");
     beginUI();
 }
 

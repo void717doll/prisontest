@@ -249,34 +249,25 @@ void UI::Impl::event(const SDL_Event& event) {
                     history.push_back(text);
                     if (history.size() > 100)
                         history.erase(history.begin());
-                    if (text[0] == '/')
-                        command(text);
-                    else {
-                        const int cape = equippedCape(game.state);
-                        const std::string title = cape >= 0 && capes[cape].title ? capes[cape].title : "Miner";
-                        const auto& name = game.state["player_name"];
-                        const std::string player = name.isString() ? name.asString() : "Player";
-                        const auto rebirth = progressCount(game.state["rebirth"]);
-                        const auto prestige = progressCount(game.state["prestige_level"]);
-                        std::string badge = game.state.get("rank_name", "A").asString();
-                        if (rebirth > 0)
-                            badge = "R" + std::to_string(rebirth);
-                        else if (prestige > 0)
-                            badge = "P" + std::to_string(prestige);
-                        LoreLine line{{"[" + badge + "] ", brass}};
-                        LoreLine tag{{"[" + title + "]", hexColor("#9fe1b9")}};
-                        for (const auto& cosmetic : playerCosmetics)
-                            if (cosmetic.tagColor && game.state["chat_tag"] == cosmetic.id)
-                                tag = chatTag(cosmetic);
-                        line.insert(line.end(), tag.begin(), tag.end());
-                        line.push_back({" " + player + ": ", hexColor("#b4d9ff")});
-                        line.push_back({text, foreground});
-                        ctx.say(std::move(line));
+                    if (ctx.online && text == "/cosmetics") {
+                        setPage("cosmetics");
+                        return;
                     }
+                    if (ctx.online)
+                        action("say", text.substr(0, 256));
+                    else if (text[0] == '/')
+                        command(text);
+                    else
+                        ctx.say(LoreLine{{"You: ", hexColor("#b4d9ff")}, {text, foreground}});
                 }
                 setPage("");
             }
         }
+        return;
+    }
+    if (ctx.online && key != SDLK_t && key != SDLK_SLASH) {
+        if (key == ctx.settings["inventory_key"].asInt())
+            setPage(page.empty() ? "cosmetics" : "");
         return;
     }
     if ((key == SDLK_RSHIFT || key == SDLK_F8) && ctx.playing) {

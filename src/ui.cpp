@@ -53,6 +53,7 @@ void UI::Impl::back() {
 }
 
 void UI::Impl::setPage(std::string name, bool child) {
+    inputs.erase("password");
     pendingPerk.clear();
     if (name == "milestones" && page != name)
         milestoneTrack = game.data.systems["achievements"][0]["title"].asString();
@@ -162,7 +163,7 @@ void UI::Impl::setPage(std::string name, bool child) {
     }
     if (page == "rename")
         inputs["rename"] = game.state.get("_rename_old", "Prison Tool").asString();
-    if (page == "help") {
+    if (page == "help" && !ctx.online) {
         inputs["help_search"] = game.state.get("_help_search", "").asString();
         if (!inputs["help_search"].empty() && inputs["help_search"][0] == '/')
             helpTab = "commands";
@@ -176,7 +177,7 @@ void UI::Impl::setPage(std::string name, bool child) {
             inputs[key] = ctx.settings[key].asString();
     if (page == "test" || page == "devtools")
         setupDevFields();
-    if (page == "chat" || page == "help")
+    if (page == "chat" || (page == "help" && !ctx.online))
         SDL_StartTextInput();
     else
         SDL_StopTextInput();
@@ -330,7 +331,8 @@ void UI::Impl::input(Rect box, const std::string& key, const std::string& placeh
     chrome::well(draw, box, dim(background, .48f), field == key ? brass : hover ? foreground : outline);
     if (field == key)
         draw.rect({box.x + 3, box.y + 5, 2, box.h - 9}, brass);
-    const std::string value = inputs[key].empty() ? placeholder : inputs[key];
+    const std::string value = inputs[key].empty() ? placeholder :
+                              key == "password" ? std::string(inputs[key].size(), '*') : inputs[key];
     const float textWidth = box.w - 20;
     draw.clip({box.x + 10, box.y, textWidth, box.h});
     const float offset = field == key ? std::max(0.f, draw.textWidth(value, 15) + 6 - textWidth) : 0;
@@ -520,6 +522,10 @@ void UI::Impl::paint() {
     hud();
     if (page == "title")
         title();
+    else if (page == "multiplayer")
+        multiplayer();
+    else if (page == "cosmetics" && ctx.online)
+        cosmetics();
     else if (page == "credits")
         credits();
     else if (page == "worlds" || page == "create" || page == "rename_world" || page == "delete_world")
@@ -554,8 +560,6 @@ void UI::Impl::paint() {
         robots();
     else if (page == "inventory" || page == "vault" || page.rfind("pouch:", 0) == 0)
         storage();
-    else if (page == "capes" || page == "secret_capes" || page == "seasonal_capes")
-        capeMenu();
     else if (page == "milestones")
         milestones();
     else if (page == "more")
@@ -580,7 +584,7 @@ void UI::Impl::paint() {
         itemSelection();
     else if (page == "filter")
         filter();
-    else if (page == "pointshop" || page == "player_effects" || page == "chat_tags")
+    else if (page == "pointshop")
         pointshop();
     else if (page == "automine")
         automine();

@@ -43,14 +43,14 @@ void UI::Impl::title() {
     };
     static constexpr Entry entries[] = {
         {"Singleplayer", "worlds", {64, 112, 124, 127, 124, 112, 64}},
+        {"Multiplayer", "multiplayer", {34, 119, 34, 0, 119, 119, 85}},
         {"Settings", "settings", {16, 127, 16, 0, 4, 127, 4}},
         {"Credits", "credits", {62, 107, 107, 62, 8, 8, 62}},
         {"Quit", "", {8, 42, 73, 73, 65, 34, 28}},
     };
-    // Lift control housing. The four keys retain their own hit regions.
-    const Rect housing{x - 24, y - 20, 348, 224};
+    const Rect housing{x - 24, y - 20, 348, 272};
     chrome::plate(draw, housing, dim(background, 1.28f), outline);
-    chrome::well(draw, {x - 8, y - 7, 316, 197}, dim(background, .42f), outline);
+    chrome::well(draw, {x - 8, y - 7, 316, 245}, dim(background, .42f), outline);
     for (float side : {housing.x + 6, housing.x + housing.w - 12}) {
         for (float top : {housing.y + 7, housing.y + housing.h - 15})
             chrome::stud(draw, side, top, outline);
@@ -60,7 +60,7 @@ void UI::Impl::title() {
             draw.rect({side, top + 4, 6, 1}, outline);
         }
     }
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < int(std::size(entries)); ++i) {
         const auto& entry = entries[i];
         const Rect hit{x, y + 48 * i, 300, 40};
         const bool hover = hit.contains(mouseX, mouseY);
@@ -87,6 +87,66 @@ void UI::Impl::title() {
         });
     }
     draw.text(12, draw.height() - 25, "prisontest " PRISON_VERSION, foreground, 13);
+}
+
+void UI::Impl::multiplayer() {
+    const auto box = panel("Multiplayer", 520, 330);
+    const float x = box.x + 24, y = box.y + 60;
+    label(x, y, std::getenv("PRISON_OFFICIAL") ? "api.prisontest.com" : "api.prisontest.localhost:8787");
+    input({x, y + 34, 472, 38}, "account", "Username (3-16 letters, numbers or _)");
+    input({x, y + 84, 472, 38}, "password", "Password (12-128 characters)");
+    const auto submit = [this](const std::string& kind) {
+        ctx.actions.push_back({kind, inputs["account"], inputs["password"]});
+        inputs.erase("password");
+        ctx.connecting = true;
+    };
+    button({x, y + 146, 230, 38}, "Login", [submit] { submit("login"); }, !ctx.connecting);
+    button({x + 242, y + 146, 230, 38}, "Register", [submit] { submit("register"); }, !ctx.connecting);
+    paragraph(x, y + 202, 472, ctx.connecting ? "Connecting..." : ctx.worldError, 14);
+}
+
+void UI::Impl::cosmetics() {
+    const auto box = panel("Cosmetics", 620, 460);
+    const auto& profile = ctx.profile;
+    const auto& equipped = profile["equipped"];
+    const auto& assets = ctx.assets;
+    const float x = box.x + 20, top = box.y + 65;
+    PlayerRenderState actor;
+    const auto& cape = assets[equipped["cape"].asString()];
+    actor.cape = cape["slot"] == "cape" ? &cape : nullptr;
+    actor.effect = assets[equipped["effect"].asString()]["animation"].asString();
+    draw.previewPlayer({x, top + 45, 186, 210}, actor, x + 93, top + 66, true);
+    label(x, top, profile["name"].asString());
+    const auto tag = equipped["tag"].asString();
+    loreLine(x, top + 268, chatTag(assets[tag.empty() ? "miner" : tag]), 16);
+    paragraph(x, top + 308, 170, "Earn cosmetics on the server.", 14);
+    Rect list{x + 192, top, 388, 372};
+    beginScroll(list);
+    float y = top - scroll;
+    for (const auto slot : {"cape", "effect", "tag"}) {
+        draw.text(list.x, y, slot, brass, 16);
+        y += 28;
+        for (auto it = assets.begin(); it != assets.end(); ++it) {
+            const auto& item = *it;
+            if (item["slot"] != slot)
+                continue;
+            const auto id = it.name();
+            const auto& owned = profile["owned"];
+            const bool have = std::find(owned.begin(), owned.end(), Json(id)) != owned.end();
+            if (!have && (item.isMember("secret") || item.isMember("month")))
+                continue;
+            if (item["slot"] == "tag")
+                loreLine(list.x, y + 6, chatTag(item), 15);
+            else
+                label(list.x, y + 6, item["label"].asString(), 15);
+            const bool on = equipped[slot] == id;
+            const auto locked = item.isMember("blocks") ? compact(item["blocks"].asDouble()) + " blocks" : "Locked";
+            button({list.x + 205, y, 162, 30}, have ? (on ? "Remove" : "Equip") : locked,
+                   [this, slot, id, on] { ctx.actions.push_back({"equip", slot, on ? "" : id}); }, have);
+            y += 36;
+        }
+    }
+    endScroll(y);
 }
 
 void UI::Impl::credits() {
@@ -201,12 +261,21 @@ void UI::Impl::importWorld() {
 }
 
 void UI::Impl::pause() {
-    Rect box = panel("Game Paused", 370, 400);
+    Rect box = panel(ctx.online ? "Multiplayer" : "Game Paused", 370, 400);
     float x = box.x + 28, y = box.y + 67, width = box.w - 56;
     label(x, box.y + 49, fitWorldText(ctx.worldName, width, 14), 14);
     pageButton({x, y, width, 38}, "Back to Game", "");
     pageButton({x, y + 48, width, 38}, "Settings", "settings");
     pageButton({x, y + 96, width, 38}, "Help", "help");
+    if (ctx.online) {
+        pageButton({x, y + 144, width, 38}, "Cosmetics", "cosmetics");
+        button({x, y + 192, width, 38}, ctx.profile["mine"].asBool() ? "Spawn" : "My mine", [this] {
+            action("say", ctx.profile["mine"].asBool() ? "/spawn" : "/mine");
+            setPage("");
+        });
+        button({x, y + 240, width, 38}, "Disconnect", [this] { action("title"); });
+        return;
+    }
     pageButton({x, y + 144, width, 38}, "Tutorial", "tutorial");
     pageButton({x, y + 192, width, 38}, "Statistics", "statistics");
     button({x, y + 240, width, 38}, "Save & Return to Title", [this] { action("title"); });
@@ -591,7 +660,6 @@ void UI::Impl::prestigeShop() {
     }
     const Rect box = panel("Prestige Shop", 640, 414);
     pageButton({box.x + 442, box.y + 344, 172, 32}, "Skill tree", "skill_tree");
-    pageButton({box.x + 442, box.y + 375, 172, 32}, "Player effects", "player_effects");
     const float x = box.x + 22;
     const auto points = game.permanentBalance(false);
     const auto perks = game.permanentBalance(true);
@@ -1014,77 +1082,11 @@ void UI::Impl::pets() {
     inventory(box);
 }
 
-void UI::Impl::capeMenu() {
-    const bool secrets = page == "secret_capes";
-    const bool seasonal = page == "seasonal_capes";
-    Rect box = panel(secrets ? "Secret achievements" : seasonal ? "Seasonal capes" : "Capes",
-                     690, secrets || seasonal ? 332 : 520);
-    int month = 0;
-    if (seasonal) {
-        const auto now = std::time(nullptr);
-        if (const auto* local = std::localtime(&now))
-            month = local->tm_mon + 1;
-    } else if (!secrets) {
-        pageButton({box.x + 342, box.y + 50, 120, 30}, "Seasonal", "seasonal_capes");
-        pageButton({box.x + 470, box.y + 50, 196, 30}, "Secret achievements", "secret_capes");
-    }
-    const int visible = seasonal ? std::count_if(std::begin(capes), std::end(capes), [&](const Cape& cape) {
-        return cape.month && (cape.month == month || capeUnlocked(game.state, cape));
-    }) : 0;
-    if (seasonal && !visible) {
-        label(box.x + 21, box.y + 58, "No seasonal capes available this month.");
-        return;
-    }
-    const double blocks = game.state.get("blocks_mined", 0).asDouble();
-    const int current = equippedCape(game.state);
-    label(box.x + 21, box.y + 58, secrets ? "Discover hidden capes and titles while mining." :
-          seasonal ? "Claim during the listed month to keep it in this world." :
-          "Blocks mined: " + blockCount(blocks));
-    PlayerRenderState preview;
-    int slot = 0;
-    for (int i = 0; i < int(std::size(capes)); ++i) {
-        const auto& cape = capes[i];
-        if (secrets != (cape.secret != nullptr) || seasonal != (cape.month != 0))
-            continue;
-        const bool unlocked = capeUnlocked(game.state, cape);
-        const bool available = seasonal && month == cape.month;
-        if (seasonal && !available && !unlocked)
-            continue;
-        const float offset = seasonal ? (5 - visible) * 131 / 2 : secrets ? 131 : 0;
-        const float x = box.x + 20 + (slot % 5) * 131 + offset;
-        const float y = box.y + 83 + (slot / 5) * 211;
-        ++slot;
-        preview.cape = i;
-        preview.lockedCapePreview = !unlocked && !seasonal;
-        if (!secrets || unlocked)
-            draw.previewPlayer({x, y, 124, 142}, preview, x + 62, y + 21, true);
-        else
-            draw.text(x + 54, y + 61, "?", brass, 25);
-        const std::string name = secrets && !unlocked ? "Hidden" : cape.name;
-        label(x + (124 - draw.textWidth(name, 15)) / 2, y + 143, name, 15);
-        if (secrets && unlocked)
-            draw.text(x + (124 - draw.textWidth(cape.title, 13)) / 2, y + 207, cape.title, brass, 13);
-        if (seasonal)
-            draw.text(x + (124 - draw.textWidth(cape.season, 13)) / 2, y + 207, cape.season, brass, 13);
-        const std::string title = unlocked ? (current == i ? "Remove" : "Equip") :
-                                  available ? "Claim & equip" :
-                                  secrets ? "Locked" : compact(cape.blocks) + " blocks";
-        button({x, y + 166, 124, 32}, title, [this, i, available] {
-            if (available)
-                game.state["seasonal_capes"][capes[i].name] = true;
-            game.state["cape"] = equippedCape(game.state) == i ? -1 : i;
-            action("save");
-        }, unlocked || available);
-    }
-}
 
 void UI::Impl::storage() {
     std::string container = page;
     Json rows;
     std::string title = "Inventory";
-    const int cape = equippedCape(game.state);
-    if (cape >= 0 && capes[cape].title)
-        title += std::string(" · ") + capes[cape].title;
     int count = 0;
     if (page == "vault") {
         title = "Player Vault";
@@ -1155,8 +1157,7 @@ void UI::Impl::storage() {
         draw.previewPlayer({x, y, 96, 106}, ctx.player, mouseX, mouseY);
         pageButton({x + 110, y, width, 32}, "Pickaxe", "pick");
         pageButton({right, y, width, 32}, "Pets", "pets");
-        pageButton({x + 110, y + 37, width, 32}, "Vault", "vault");
-        pageButton({right, y + 37, width, 32}, "Capes", "capes");
+        pageButton({x + 110, y + 37, 2 * width + 10, 32}, "Vault", "vault");
         pageButton({x + 110, y + 74, width, 32}, "Statistics", "statistics");
         pageButton({right, y + 74, width, 32}, "More", "more");
     }
@@ -2012,48 +2013,7 @@ void UI::Impl::filter() {
 }
 
 void UI::Impl::pointshop() {
-    if (page == "player_effects" || page == "chat_tags") {
-        const bool tags = page == "chat_tags";
-        const Rect box = panel(tags ? "Chat tags" : "Player effects", 650, 500);
-        if (!tags)
-            pageButton({box.x + 478, box.y + 53, 148, 32}, "Chat tags", "chat_tags");
-        const float x = box.x + 22;
-        const auto points = progressCount(game.state["points"]);
-        const auto pp = game.permanentBalance(false);
-        label(x, box.y + 60, "Mining points: " + compact(points) + "     Prestige points: " + compact(pp), 15);
-        float y = box.y + 100;
-        int index = 0;
-        for (const auto& effect : playerCosmetics) {
-            if (tags != bool(effect.tagColor))
-                continue;
-            const bool owned = !effect.price || game.state["owned_cosmetics"][effect.id] == true;
-            const bool active = game.state[effect.slot()] == effect.id;
-            float buttonX = box.x + box.w - 184;
-            if (tags) {
-                const float left = x + (index % 2) * 315;
-                y = box.y + 100 + (index / 2) * 55;
-                loreLine(left, y + 11, chatTag(effect), 16);
-                buttonX = left + 132;
-                ++index;
-            } else {
-                draw.text(x, y, effect.label, active ? brass : foreground, 16);
-                label(x, y + 21, effect.description, 13);
-            }
-            const auto cost = std::to_string(effect.price) + (effect.prestige ? " PP" : " points");
-            button({buttonX, y, 160, 38}, owned ? (active ? "Remove" : "Equip") : "Buy · " + cost,
-                   [this, id = effect.id] {
-                       apply(game.toggleCosmetic(id));
-                       action("save");
-                   }, owned || (effect.prestige ? pp : points) >= effect.price);
-            y += 58;
-        }
-        label(x, box.y + 451, tags ? "Remove a tag to show your cape title or Miner." :
-              "Permanent in this world. Press F5 to see your effect.", 14);
-        return;
-    }
     Rect box = panel("Point Shop", 690, 560);
-    pageButton({box.x + 336, box.y + 54, 148, 32}, "Chat tags", "chat_tags");
-    pageButton({box.x + 492, box.y + 54, 172, 32}, "Player effects", "player_effects");
     const double points = game.state.get("points", 0).asDouble();
     label(box.x + 22, box.y + 58, "Points: " + compact(points));
     Rect list{box.x + 22, box.y + 94, box.w - 44, box.h - 125};
@@ -2143,6 +2103,16 @@ void UI::Impl::searchHelp() {
 }
 
 void UI::Impl::help() {
+    if (ctx.online) {
+        const auto box = panel("Multiplayer help", 560, 318);
+        const float x = box.x + 24, y = box.y + 64;
+        label(x, y, "T opens chat. Press F5 to change your view.");
+        label(x, y + 42, "/spawn   Return to the shared plaza.");
+        label(x, y + 84, "/mine   Visit your private mine.");
+        label(x, y + 126, "/cosmetics   Equip your server unlocks.");
+        paragraph(x, y + 170, 510, "Hold left-click to mine. Your mine refills after 3,000 blocks. Earn capes by mining.", 15);
+        return;
+    }
     Rect box = panel("Help", 730, 570);
     float x = box.x + 22, width = box.w - 44;
     const char* tabs[] = {"commands", "guide"};

@@ -1,3 +1,4 @@
+#include "prison/multiplayer.hpp"
 #include "prison/companion.hpp"
 #include "prison/quarry.hpp"
 #include "prison/ui.hpp"
@@ -234,12 +235,7 @@ void rankRewards(Fixture& f) {
     f.paint("skill-tree");
     f.open("prestige_shop");
     f.click({840, 583});
-    check(f.ui.menu() == "player_effects", "prestige shop opens cosmetics");
-    f.game.state["points"] = 50;
-    f.paint();
-    f.click({850, 269});
-    check(f.game.state["player_effect"] == "stars", "purchase equips stars");
-    f.paint("player-effects");
+    check(f.ui.menu() == "prestige_shop", "no local effects shop");
     f.game.state["devmode"] = false;
     f.game.recordMiningIncome(3500, 400, 18);
     f.game.recordEnchantPayout("greed", "money", 750);
@@ -532,8 +528,7 @@ void navigation(Fixture& f) {
     check(f.ui.menu() == "pointshop", "more opens point shop");
     const auto shop = panel(690, 560);
     f.click({shop.x + 540, shop.y + 68});
-    check(f.ui.menu() == "player_effects", "point shop opens the same cosmetics");
-    back(panel(650, 500), "pointshop");
+    check(f.ui.menu() == "pointshop", "no local cosmetic purchases");
     const Point buy{shop.x + shop.w - 105, shop.y + 111};
     const int price = f.game.pointShopProducts()[0]["price"].asInt();
     f.game.state["points"] = price - 1;
@@ -960,43 +955,11 @@ void chatAndWorlds(Fixture& f) {
               std::abs(f.context.messages.back().color.r - .55f) < .001f &&
               f.context.messages.back().color.g == 1,
           "command success preserves source green color");
-    const auto checkBadge = [&](const std::string& badge) {
-        f.key(SDLK_t);
-        f.text("hello");
-        f.key(SDLK_RETURN);
-        check(f.context.messages.back().text == badge + " [Miner] Player: hello", "single progression badge");
-    };
-    checkBadge("[A]");
-    f.game.state["rank_name"] = "Z";
-    checkBadge("[Z]");
-    f.game.state["prestige_level"] = 1;
-    checkBadge("[P1]");
-    f.game.state["rebirth"] = 1;
-    checkBadge("[R1]");
-    f.game.state["prestige_level"] = 0;
-    checkBadge("[R1]");
     f.game.state["rebirth"] = 2;
-    f.game.state["secret_aurum"] = true;
-    for (int i = 0; i < int(std::size(capes)); ++i)
-        if (capes[i].secret && std::string(capes[i].secret) == "secret_aurum")
-            f.game.state["cape"] = i;
-    f.game.command("/playername Alex");
     f.key(SDLK_t);
     f.text("hello");
     f.key(SDLK_RETURN);
-    check(f.context.messages.back().text == "[R2] [Gold Seeker] Alex: hello", "title and player chat format");
-    f.game.state["points"] = 180;
-    f.open("chat_tags");
-    f.click({850, 433});
-    check(f.game.state["chat_tag"] == "tryhard", "gradient purchase equips the tag");
-    f.paint("chat-tags");
-    f.open("");
-    f.key(SDLK_t);
-    f.text("hello");
-    f.key(SDLK_RETURN);
-    const auto& chat = f.context.messages.back();
-    check(chat.text == "[R2] [Tryhard] Alex: hello" && chat.spans.size() == 12 &&
-          chat.spans[2].color.g != chat.spans[8].color.g, "chat uses equipped gradient over cape title");
+    check(f.context.messages.back().text == "You: hello", "singleplayer chat prefix");
     f.paint("player-chat");
     f.context.say("ordinary message");
     check(!f.context.messages.back().customColor, "ordinary chat follows theme foreground");
@@ -1909,14 +1872,12 @@ void playerViews(Fixture& f) {
     check(one != empty && one != f.readPixels(), "two independently posed players render together");
     if (!f.screenshots.empty())
         f.renderer.screenshot(f.screenshots / "miners.png");
-    for (const auto& effect : playerCosmetics) {
-        if (effect.tagColor)
-            continue;
+    for (const auto& effect : {"stars", "blood", "rainbow", "void", "snow", "fire"}) {
         f.renderer.begin(1);
         f.renderer.world(mine, rear.eye, 0, -.15f, 72);
         f.renderer.player(actor);
         const auto before = f.readPixels();
-        f.renderer.playerEffect(effect.id, {}, 0, -.15f, .05f);
+        f.renderer.playerEffect(effect, {}, 0, -.15f, .05f);
         check(before != f.readPixels(), "equipped particles render in the mine");
     }
     if (!f.screenshots.empty()) {
@@ -1928,13 +1889,6 @@ void playerViews(Fixture& f) {
         f.renderer.world(mine, above.eye, above.yaw, above.pitch, 72);
         f.renderer.player(actor);
         f.renderer.screenshot(f.screenshots / "pickaxe-front.png");
-        const auto behind = playerCamera(mine, eye, 0, -.9f, ViewMode::Rear);
-        actor.pitch = -.9f;
-        actor.cape = 1;
-        f.renderer.begin(1);
-        f.renderer.world(mine, behind.eye, behind.yaw, behind.pitch, 72);
-        f.renderer.player(actor);
-        f.renderer.screenshot(f.screenshots / "cape-rear.png");
     }
     f.renderer.begin(1);
     f.renderer.held(Value(), 0, defaultSettings(), 0);
@@ -1946,59 +1900,7 @@ void playerViews(Fixture& f) {
     f.motion({640, 280});
     f.paint("miner-inventory");
     f.click({778, 309});
-    check(f.ui.menu() == "capes", "inventory opens capes");
-    f.click({377, 405});
-    check(equippedCape(f.game.state) == -1, "locked cape cannot be worn");
-    for (int i = 0; i < int(std::size(capes)); ++i) {
-        for (const auto& row : capes[i].pixels) {
-            check(std::strlen(row) == 10, "cape row width");
-            check(std::strspn(row, "01234") == 10, "cape palette indices");
-        }
-        f.game.state["cape"] = i;
-        if (capes[i].month) {
-            check(equippedCape(f.game.state) == -1, "seasonal cape needs a claim");
-            f.game.state["seasonal_capes"][capes[i].name] = true;
-            f.game.loadSnapshot(f.game.snapshot());
-            check(equippedCape(f.game.state) == i, "seasonal cape survives reload");
-            continue;
-        }
-        if (capes[i].secret) {
-            check(equippedCape(f.game.state) == -1, "block counts cannot unlock secret capes");
-            f.game.state[capes[i].secret] = true;
-            check(equippedCape(f.game.state) == i, "earned secret cape equips");
-            continue;
-        }
-        f.game.state["blocks_mined"] = capes[i].blocks - 1;
-        check(equippedCape(f.game.state) == -1, "cape locked before milestone");
-        f.game.state["blocks_mined"] = capes[i].blocks;
-        check(equippedCape(f.game.state) == i, "cape unlocked at milestone");
-    }
-    f.game.state["blocks_mined"] = 1000;
-    f.paint();
-    f.click({377, 405});
-    check(equippedCape(f.game.state) == 0, "equip first cape");
-    f.paint("cape-picker");
-    f.game.state.removeMember("seasonal_capes");
-    f.click({690, 205});
-    check(f.ui.menu() == "seasonal_capes", "open seasonal capes");
-    f.paint("seasonal-capes");
-    const auto now = std::time(nullptr);
-    const int month = std::localtime(&now)->tm_mon + 1;
-    // only this month's claim can appear, centered in the empty collection.
-    f.click({640, 499});
-    for (const auto& cape : capes) {
-        if (!cape.month)
-            continue;
-        check(capeUnlocked(f.game.state, cape) == (cape.month == month), "claims follow the local calendar");
-    }
-    f.game.state["cape"] = 0;
-    f.open("capes");
-    f.click({850, 205});
-    check(f.ui.menu() == "secret_capes", "open secret achievements");
-    f.paint("secret-capes");
-    f.open("capes");
-    f.click({377, 405});
-    check(equippedCape(f.game.state) == -1, "remove cape");
+    check(f.ui.menu() == "vault", "inventory has no local cape menu");
     f.context.player = {};
     f.renderer.begin(1);
     f.renderer.held(item("crystal"), 0, defaultSettings(), 0);
@@ -2006,6 +1908,61 @@ void playerViews(Fixture& f) {
     f.renderer.begin(1);
     f.renderer.held(item("crystal"), 0, defaultSettings(), 0, .75f);
     check(equipped != f.readPixels(), "equip animation lowers the held item");
+}
+
+void multiplayerChecks(Fixture& f) {
+    auto& ctx = f.context;
+    ctx.playing = false;
+    f.open("title");
+    f.click({640, 402});
+    check(f.ui.menu() == "multiplayer", "multiplayer opens account screen");
+    f.paint("login");
+    if (!std::getenv("PRISON_LOCAL_TEST") || std::getenv("PRISON_OFFICIAL"))
+        return;
+    Multiplayer network;
+    Mine mine(f.game.data);
+    Vec3 position;
+    float yaw = 0;
+    f.click({500, 348});
+    f.text("TestMiner");
+    f.click({500, 400});
+    f.text("temporary-test-only");
+    f.click({760, 455});
+    check(!ctx.actions.empty() && ctx.actions.back().kind == "register", "registration button");
+    network.login(ctx, ctx.actions.back());
+    ctx.actions.clear();
+    auto waitForTravel = [&] {
+        for (int i = 0; i < 600; ++i) {
+            if (network.update(ctx, f.ui, f.game, mine, position, yaw, {}, false))
+                return;
+            if (!ctx.worldError.empty())
+                throw std::runtime_error(ctx.worldError);
+            SDL_Delay(10);
+        }
+        throw std::runtime_error("multiplayer timeout");
+    };
+    waitForTravel();
+    check(ctx.online && !ctx.profile["mine"].asBool() && mine.solidAt({0,1,10}), "join shared plaza");
+    while (mine.pendingChunks())
+        mine.step();
+    f.renderer.begin(1, mine.skyColor());
+    f.renderer.world(mine, position + Vec3{0,1.62f,0}, 0, 0, 72);
+    network.draw(ctx, f.renderer, ctx.player, false, 0, 0, .016f);
+    f.renderer.beginUI();
+    f.ui.draw();
+    if (!f.screenshots.empty())
+        f.renderer.screenshot(f.screenshots / "hub.png");
+    f.open("cosmetics");
+    f.paint("account-cosmetics");
+    f.open("");
+    network.queue({"say","/mine"});
+    waitForTravel();
+    check(ctx.profile["mine"].asBool() && !mine.solidAt({0,1,10}), "private mine");
+    network.queue({"say","/spawn"});
+    waitForTravel();
+    check(!ctx.profile["mine"].asBool(), "return to spawn");
+    network.leave(ctx);
+    check(!ctx.online && ctx.assets.isNull(), "clear account assets on disconnect");
 }
 
 void rendererChecks(Fixture& f) {
@@ -2303,6 +2260,11 @@ int main(int argc, char** argv) {
         data.load(argc > 1 ? argv[1] : PRISON_RESOURCE_DIR);
         Sdl sdl;
         Fixture fixture(data, argc > 2 ? argv[2] : "");
+        if (std::getenv("PRISON_LOCAL_TEST")) {
+            multiplayerChecks(fixture);
+            std::cout << "multiplayer checks passed\n";
+            return 0;
+        }
         playerViews(fixture);
         rankRewards(fixture);
         enchants(fixture);
@@ -2329,6 +2291,7 @@ int main(int argc, char** argv) {
         rendererChecks(fixture);
         quarryArt(fixture);
         discoveryViews(fixture);
+        multiplayerChecks(fixture);
         std::cout << "ui regression checks passed\n";
     } catch (const std::exception& error) {
         std::cerr << "ui regression failure: " << error.what() << '\n';

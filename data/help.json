@@ -50,12 +50,12 @@
         },
         {
           "id": "controls",
-          "summary": "earn capes, claim seasonal designs and pick a chat tag to wear alongside your rank.",
+          "summary": "movement, key bindings and inventory shortcuts.",
           "title": "controls and menus",
           "body": [
             "use WASD to move and the mouse to look around. press Space to jump. hold Left Shift to crouch, move at 30% speed and stop at ledges. jumping or mining away your footing can still drop you. hold left-click with your pickaxe to mine; right-click to use a held item. select a hotbar slot with 1-9 or the mouse wheel.",
             "E opens inventory and M opens your pickaxe. the pickaxe menu shows level progress, equipment, the prestige shop and rewards ready to claim. choose More from either menu for mines, contracts, rewards, pets and storage. T opens chat; / starts a command. Esc goes back or pauses the game. switching windows or minimizing during play opens the pause menu. press Esc to resume.",
-            "Settings → Controls changes mouse sensitivity and the inventory and pickaxe keys. Right Shift or F8 opens the HUD editor. F5 cycles first person, rear view and front view. open your inventory to preview your miner or open Statistics. choose Capes to preview ten cosmetic capes, equip one or remove it. mine 1,000 to 100,000,000 blocks to unlock them. Locked capes appear in gray. Capes → Seasonal only shows claimed capes and current offers based on your local calendar. Claim and equip Midnight in January, Heartbeat in February, Bloom in April, Lantern in October and Evergreen in December. Claimed capes stay in that world all year. Capes → Secret achievements holds three more. Discover them through golden blocks. Equipping one shows its title in your inventory."
+            "Settings → Controls changes mouse sensitivity and the inventory and pickaxe keys. Right Shift or F8 opens the HUD editor. F5 cycles first person, rear view and front view. open your inventory to preview your miner or open Statistics."
           ],
           "keywords": ["controls", "keys", "mouse", "hotbar", "inventory", "menus", "sensitivity", "hud"]
         },
@@ -479,8 +479,6 @@
           "id": "pointshop",
           "title": "Point Shop",
           "body": [
-            "Choose Player effects in /pointshop or /prestigeshop. Mining points buy Stars, Fire or Snow. Prestige points buy Blood trail, Rainbow trail or Void. Buying equips it for this world. Switch or remove it free. Press F5 to see the effect.",
-            "Set your chat name with /playername. Use /tags or Chat tags in the Point Shop to buy and equip coloured tags. Chat shows one badge before your tag and name. It starts with your letter rank [A] through [Z], switches to prestige [P1] and then shows your rebirth [R1] even as you prestige again. Remove a tag to show your secret cape title. The default title is Miner and the default name is Player.",
             "Spend mining points in /pointshop on eggs, multipliers, automine time, Liquid EXP, rename tokens and pouches.",
             "The shop shows each item's price in points."
           ],
@@ -644,18 +642,6 @@
       "category": "Pickaxe",
       "description": "Open the pickaxe menu.",
       "usage": "/pickaxe"
-    },
-    {
-      "command": "tags",
-      "category": "Items & Storage",
-      "description": "preview, buy and equip permanent chat tags with mining or prestige points.",
-      "usage": "/tags"
-    },
-    {
-      "command": "playername",
-      "category": "Items & Storage",
-      "description": "set your chat name in this world using 1–16 letters, digits or underscores.",
-      "usage": "/playername <name>"
     },
     {
       "command": "pointshop",

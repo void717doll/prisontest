@@ -457,7 +457,7 @@ void goldenBlocks(const prison::Data& data) {
     game.state["_rush_remaining"] = 10;
     game.tick(12, true);
     check(!game.collectGoldenBlock().empty() && game.collectGoldenBlock().empty(), "collect once after pause");
-    check(game.state["secret_eclipse"] == true && game.state["_double_ore"] == true,
+    check(!game.state.isMember("secret_eclipse") && game.state["_double_ore"] == true,
           "rush discovery and fallback without area enchants");
     auto boosted = game.captureRewardContext();
     auto plain = boosted;
@@ -494,35 +494,13 @@ void goldenBlocks(const prison::Data& data) {
     }
     check(game.state["_frenzy_time"] == 0, "last charge ends frenzy");
     game.loadSnapshot(game.snapshot());
-    check(game.state["secret_prism"] == true && game.state["secret_aurum"] == true &&
-          game.state["secret_eclipse"] == true, "all secret achievements persist");
-    game.newWorld();
-    check(!game.state.isMember("secret_aurum"), "secrets belong to the world");
-}
-
-void playerCosmeticsShop(const prison::Data& data) {
-    prison::Game game(data);
-    check(!game.toggleCosmetic("stars").ok && !game.toggleCosmetic("rainbow").ok &&
-          !game.toggleCosmetic("unknown").ok, "effects require valid purchases");
-    game.state["points"] = 50;
-    game.state["total_prestige"] = 11;
-    check(game.buyPermanent("money", false).ok && game.toggleCosmetic("rainbow").ok &&
-          game.permanentBalance(false) == 0 && !game.buyPermanent("xp", false).ok,
-          "cosmetics use the same prestige budget as upgrades");
-    check(game.toggleCosmetic("stars").ok && game.state["points"].asInt() == 0,
-          "stars take mining points once");
-    game.state["points"] = 80;
-    check(game.command("/tags").menu == "chat_tags" && game.toggleCosmetic("ez").ok &&
-          !game.toggleCosmetic("op").ok && game.state["points"].asInt() == 0, "tag prices enforced");
-    check(game.command("/playername Miner_12").ok && !game.command("/playername [fake]").ok,
-          "allow plain chat names only");
-    game.loadSnapshot(game.snapshot());
-    check(game.state["chat_tag"] == "ez" && game.state["player_name"] == "Miner_12" && game.state["player_effect"] == "stars" &&
-          game.permanentBalance(false) == 0 && game.state["prestige_shop"]["money"].asInt() == 1,
-          "cosmetics, name and upgrades survive reload");
-    check(game.toggleCosmetic("rainbow").ok && game.state["player_effect"] == "rainbow" &&
-          game.toggleCosmetic("rainbow").ok && game.state["player_effect"] == "",
-          "switch or remove without paying again");
+    check(!game.state.isMember("secret_prism"), "local mining cannot unlock cosmetics");
+    auto old = game.snapshot();
+    old["cape"] = 1;
+    old["owned_cosmetics"]["stars"] = true;
+    game.loadSnapshot(old);
+    check(!game.state.isMember("cape") && !game.state.isMember("owned_cosmetics"), "ignore old cosmetics");
+    check(!game.command("/tags").ok && !game.command("/playername Alex").ok, "no local cosmetics commands");
 }
 
 void permanentUpgrades(const prison::Data& data) {
@@ -1190,7 +1168,6 @@ int main(int argc, char** argv) {
         data.load(argc > 1 ? argv[1] : "..");
         nativeContent(data);
         goldenBlocks(data);
-        playerCosmeticsShop(data);
         permanentUpgrades(data);
         rankRewards(data);
         prestigeMax(data);

@@ -20,7 +20,8 @@ struct ChatLine {
 };
 struct UiContext {
     PlayerRenderState player;
-    bool playing = false;
+    bool playing = false, online = false, connecting = false;
+    Json profile, assets;
     bool resetting = false;
     double resetRemaining = -1;
     Cell mineSize{25, 7, 25};
