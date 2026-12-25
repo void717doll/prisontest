@@ -269,48 +269,48 @@ void enchants(Fixture& f) {
         }
     f.click({grid.x + 60, grid.y + 168});
     check(f.ui.menu() == "enchant_detail", "enchant card opens its detail");
-    Rect detail = panel(565, 515);
+    Rect detail = panel(470, 322);
     const float x = detail.x + 24, width = detail.w - 48;
     const float buttonWidth = (width - 5 * 7) / 6;
-    f.click({x + 4 * (buttonWidth + 7) + buttonWidth / 2, detail.y + 293});
+    f.click({x + 4 * (buttonWidth + 7) + buttonWidth / 2, detail.y + 197});
     double before = f.game.state["tokens"].asDouble();
     double expected = f.game.enchantCost("efficiency", 11);
-    f.click({640, detail.y + 398});
+    f.click({640, detail.y + 278});
     check(f.game.state["enchants"]["efficiency"].asInt() == 11, "plus-ten then buy purchases eleven levels");
     check(f.game.state["tokens"].asDouble() == before - expected, "purchase charges the displayed amount");
 
-    f.click({640, detail.y + 398});
+    f.click({640, detail.y + 278});
     check(f.game.enchantLevel("efficiency") == 12, "purchase resets the amount to one");
-    f.click({x + width - 65, detail.y + 235});
+    f.click({x + width - 65, detail.y + 152});
     f.click({detail.x + detail.w - 50, detail.y + 26});
     check(f.ui.menu() == "enchants", "back returns to the enchant list");
     f.click({grid.x + 280, grid.y + 168});
-    f.click({640, detail.y + 398});
+    f.click({640, detail.y + 278});
     check(f.game.enchantLevel("speed") == 1, "switching enchants drops the previous maximum");
     f.game.state["enchants"]["speed"] = 10;
     f.paint();
-    f.click({640, detail.y + 398});
+    f.click({640, detail.y + 278});
     check(f.ui.menu() == "enchant_detail" && f.game.enchantLevel("speed") == 10,
           "maxed speed has no prestige action");
     f.key(SDLK_ESCAPE);
     f.click({grid.x + 60, grid.y + 168});
-    f.click({640, detail.y + 235});
+    f.click({640, detail.y + 152});
     f.key(SDLK_a, KMOD_CTRL);
     f.text("0");
     f.paint();
-    f.click({640, detail.y + 398});
+    f.click({640, detail.y + 278});
     check(f.game.enchantLevel("efficiency") == 12, "zero cannot trigger a max purchase");
-    f.click({640, detail.y + 235});
+    f.click({640, detail.y + 152});
     f.key(SDLK_a, KMOD_CTRL);
     f.text("3");
     f.paint();
-    f.click({640, detail.y + 398});
+    f.click({640, detail.y + 278});
     check(f.game.enchantLevel("efficiency") == 15, "typed amount buys exactly the displayed count");
     f.game.state["tokens"] = f.game.enchantCost("efficiency", 7);
     f.paint();
-    f.click({x + width - 65, detail.y + 235});
+    f.click({x + width - 65, detail.y + 152});
     f.paint("enchant-detail");
-    f.click({640, detail.y + 398});
+    f.click({640, detail.y + 278});
     check(f.game.enchantLevel("efficiency") == 22, "max selects only affordable levels");
     check(f.game.state["tokens"].asDouble() == 0, "max purchase cannot overdraw tokens");
 
@@ -324,7 +324,7 @@ void enchants(Fixture& f) {
     check(f.game.activeEnchantLevel("efficiency") == 22, "turning on restores the effect");
     f.game.state["enchants"]["efficiency"] = 100;
     f.paint();
-    f.click({640, detail.y + 398});
+    f.click({640, detail.y + 278});
     check(f.ui.menu() == "enchant_detail" && f.game.enchantLevel("efficiency") == 100,
           "maxed efficiency has no prestige action");
     const Point maxToggle{640, panel(420, 150).y + 105};
@@ -340,7 +340,7 @@ void enchants(Fixture& f) {
         const auto capped = f.game.snapshot();
         f.click(greedCard);
         check(f.ui.menu() == "enchant_detail", "maxed enchants still have a toggle");
-        f.click({640, detail.y + 398});
+        f.click({640, panel(420, 258).y + 215});
         check(f.ui.menu() == "confirm" && f.game.snapshot() == capped, "prestige requires confirmation");
         f.click({760, panel(530, 330).y + 264});
         check(f.ui.menu() == "enchant_detail" && f.game.snapshot() == capped, "cancel keeps levels");
@@ -359,10 +359,10 @@ void enchants(Fixture& f) {
     f.paint();
     f.click(greedCard);
     check(f.ui.menu() == "enchant_detail", "enchant cards stay available until the last level");
-    f.click({640, detail.y + 398});
+    f.click({640, panel(470, 352).y + 278});
     check(f.game.state["enchants"]["greed"].asInt() == cap && f.game.state["tokens"].asDouble() == 0,
           "last remaining level can be purchased");
-    f.click({640, detail.y + 398});
+    f.click({640, panel(420, 258).y + 215});
     f.click({520, panel(530, 330).y + 264});
     check(f.ui.menu() == "enchant_detail" && f.game.enchantPrestige("greed") == 1 &&
               f.game.enchantLevel("greed") == 0, "confirmed prestige resets the selected enchant");

@@ -771,8 +771,17 @@ void UI::Impl::enchantDetail() {
     int cap = def.get("max", -1).asInt();
     const bool prestige = cap > 0 && def.get("prestige", true).asBool();
     const int tier = game.enchantPrestige(selectedEnchant);
-    const bool finished = cap > 0 && level >= cap && (!prestige || tier >= Game::MaxEnchantPrestige);
-    Rect box = finished ? panel("Enchant Pickaxe", 420, 150) : panel("Enchant Pickaxe", 565, 515);
+    const bool maxed = cap > 0 && level >= cap;
+    const bool finished = maxed && (!prestige || tier >= Game::MaxEnchantPrestige);
+    int required = def.get("required_pickaxe_level", 1).asInt();
+    bool locked = game.state["pick_level"].asInt() < required;
+    const auto& effect = game.data.enchants["effects"][selectedEnchant];
+    const bool salary = selectedEnchant == "salary";
+    const float infoY = locked ? 158 : 134;
+    const float controls = infoY + (salary ? 66 : effect.isMember("cooldown") ? 26 : 0);
+    const float height = controls + (prestige ? 218 : 188);
+    Rect box = maxed ? panel("Enchant Pickaxe", 420, finished ? 150 : 258)
+                     : panel("Enchant Pickaxe", 470, height);
     float x = box.x + 24, width = box.w - 48;
     label(x, box.y + 62,
           def.get("label", selectedEnchant).asString() + " · Level " + std::to_string(level) + " / " +
@@ -780,7 +789,7 @@ void UI::Impl::enchantDetail() {
           18);
     if (level > 0) {
         const bool active = game.activeEnchantLevel(selectedEnchant) > 0;
-        button({finished ? x : x + width - 160, box.y + 88, finished ? width : 160, 35}, active ? "Turn off" : "Turn on", [this, active] {
+        button({maxed ? x : x + width - 160, box.y + 88, maxed ? width : 160, 35}, active ? "Turn off" : "Turn on", [this, active] {
             auto& disabled = game.state["disabled_enchants"];
             if (active)
                 disabled[selectedEnchant] = true;
@@ -790,40 +799,37 @@ void UI::Impl::enchantDetail() {
     }
     if (finished)
         return;
-    int required = def.get("required_pickaxe_level", 1).asInt();
-    bool locked = game.state["pick_level"].asInt() < required;
-    currencyLabel(x, box.y + 94,
-                  game.currencyName(wallet) + ": " + compact(game.state.get(wallet, 0).asDouble()));
-    if (locked)
-        label(x, box.y + 125, "Requires pickaxe level " + std::to_string(required), 14);
-    paragraph(x, box.y + 149, width, def.get("description", "").asString(), 14);
-    const auto& effect = game.data.enchants["effects"][selectedEnchant];
-    if (selectedEnchant == "salary") {
-        const int shown = std::clamp(level, 1, cap);
-        std::ostringstream odds;
-        odds << (level ? "Proc: " : "Level 1: ") << std::fixed << std::setprecision(1)
-             << shown * effect["chance_per_level"].asDouble() * 100 << "% for "
-             << compact(shown * effect["money_per_level"].asDouble()) << " money";
-        label(x, box.y + 189, odds.str(), 13);
-    } else if (effect.isMember("cooldown")) {
-        const double chance = std::min(effect["chance_cap"].asDouble(),
-                                       std::max(1, level) * effect["chance_per_level"].asDouble());
-        const std::string odds = (level == 0 ? "Level 1: 1 in " : "Proc: 1 in ") +
-                                 blockCount(std::ceil(1 / std::max(chance, 1e-15)));
-        label(x, box.y + 189, odds + " blocks · Cooldown " + clockText(effect["cooldown"].asDouble()), 13);
-    }
     if (prestige) {
-        label(x, box.y + (level >= cap ? 233 : 436), "Enchant prestige " + std::to_string(tier) + " / " +
+        label(x, box.y + (maxed ? 137 : controls + 181), "Enchant prestige " + std::to_string(tier) + " / " +
               std::to_string(Game::MaxEnchantPrestige) + " · +" + std::to_string(tier) + "% mining money", 16);
-        if (level >= cap) {
-            label(x, box.y + 277, "Reset this enchant to level 0 for +1% permanent mining money.", 14);
-            button({x + width / 2 - 110, box.y + 378, 220, 40}, "Prestige enchant", [this] {
+        if (maxed) {
+            label(x, box.y + 163, "Reset to level 0 for +1% permanent mining money.", 14);
+            button({x, box.y + 196, width, 38}, "Prestige enchant", [this] {
                 confirmAction = "enchant_prestige";
                 confirmArgs = Json();
                 setPage("confirm", true);
             }, !locked);
             return;
         }
+    }
+    currencyLabel(x, box.y + 94,
+                  game.currencyName(wallet) + ": " + compact(game.state.get(wallet, 0).asDouble()));
+    if (locked)
+        label(x, box.y + 132, "Requires pickaxe level " + std::to_string(required), 14);
+    paragraph(x, box.y + infoY, width, def.get("description", "").asString(), 14);
+    if (salary) {
+        const int shown = std::clamp(level, 1, cap);
+        std::ostringstream odds;
+        odds << (level ? "Proc: " : "Level 1: ") << std::fixed << std::setprecision(1)
+             << shown * effect["chance_per_level"].asDouble() * 100 << "% for "
+             << compact(shown * effect["money_per_level"].asDouble()) << " money";
+        label(x, box.y + infoY + 40, odds.str(), 13);
+    } else if (effect.isMember("cooldown")) {
+        const double chance = std::min(effect["chance_cap"].asDouble(),
+                                       std::max(1, level) * effect["chance_per_level"].asDouble());
+        const std::string odds = (level == 0 ? "Level 1: 1 in " : "Proc: 1 in ") +
+                                 blockCount(std::ceil(1 / std::max(chance, 1e-15)));
+        label(x, box.y + infoY, odds + " blocks · Cooldown " + clockText(effect["cooldown"].asDouble()), 13);
     }
     const auto& text = inputs["enchant_amount"];
     const bool digits = !text.empty() && text.size() <= 6 &&
@@ -834,25 +840,25 @@ void UI::Impl::enchantDetail() {
     auto& price = prices[selectedEnchant];
     if (price.level != level || price.count != buyAmount)
         price = {level, buyAmount, game.enchantCost(selectedEnchant, buyAmount)};
-    label(x, box.y + 228, "Levels to buy", 16);
-    input({x + 132, box.y + 217, width - 304, 35}, "enchant_amount");
+    label(x, box.y + controls + 9, "Levels to buy", 16);
+    input({x + 132, box.y + controls, width - 304, 35}, "enchant_amount");
     const bool canBuy = !locked && remainingEnchant() > 0 &&
                         game.state[wallet].asDouble() >= game.enchantCost(selectedEnchant, 1);
-    button({x + width - 160, box.y + 217, 160, 35}, "Max affordable", [this] { maximumAmount(); }, canBuy);
+    button({x + width - 160, box.y + controls, 160, 35}, "Max affordable", [this] { maximumAmount(); }, canBuy);
     const int changes[] = {-100, -10, -1, 1, 10, 100};
     float buttonWidth = (width - 5 * 7) / 6;
     for (int i = 0; i < 6; ++i) {
         int amount = changes[i];
-        button({x + i * (buttonWidth + 7), box.y + 275, buttonWidth, 36},
+        button({x + i * (buttonWidth + 7), box.y + controls + 45, buttonWidth, 36},
                (amount > 0 ? "+" : "") + std::to_string(amount),
                [this, amount] { setAmount(buyAmount + amount); });
     }
     const std::string cost = valid ? "Cost: " + compact(price.cost) + " " + game.currencyName(wallet)
                              : "Enter 1 to " + blockCount(remainingEnchant()) + " levels";
-    currencyLabel(box.x + (box.w - draw.textWidth(cost, 16)) / 2, box.y + 338, cost);
+    currencyLabel(box.x + (box.w - draw.textWidth(cost, 16)) / 2, box.y + controls + 94, cost);
     const auto caption = locked ? "Locked by pick level" : !valid ? "Buy" :
                          "Buy " + std::to_string(buyAmount) + (buyAmount == 1 ? " level" : " levels");
-    button({x + width / 2 - 110, box.y + 378, 220, 40}, caption,
+    button({x + width / 2 - 110, box.y + controls + 124, 220, 40}, caption,
            [this, quoted = text, count = buyAmount] {
                if (inputs["enchant_amount"] != quoted)
                    return;
