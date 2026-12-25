@@ -222,7 +222,8 @@ void UI::Impl::statistics() {
     pageButton({box.x + box.w - 230, box.y + 10, 134, 32}, "Milestones", "milestones");
     const float x = box.x + 22, width = box.w - 44;
     label(x, box.y + 60,
-          statisticsCategory == "Records" ? "Personal records for this world" : "Totals for this world", 14);
+          statisticsCategory == "Mining" ? "Blocks in the last 60 seconds: " + blockCount(game.blocksPerMinute())
+          : statisticsCategory == "Records" ? "Personal records for this world" : "Totals for this world", 14);
     std::vector<std::string> categories;
     for (const auto& entry : statisticDefinitions())
         if (std::find(categories.begin(), categories.end(), entry.category) == categories.end())
@@ -249,27 +250,38 @@ void UI::Impl::statistics() {
     const bool records = statisticsCategory == "Records";
     const bool mining = statisticsCategory == "Mining";
     const bool payouts = statisticsCategory == "Payouts";
-    const std::string valueHeading = records ? "Best" : mining ? "Blocks · Money · Tokens" : "Total";
-    label(list.x, box.y + 95, records ? "Record" : mining ? "Playtime" : payouts ? "Enchant" : "Statistic", 14);
-    label(list.x + list.w - draw.textWidth(valueHeading, 14) - 10, box.y + 95, valueHeading, 14);
+    auto rightText = [&](float column, float top, const std::string& value, Color tint) {
+        const float end = list.x + (list.w - 10) * column;
+        draw.text(end - draw.textWidth(value, 14), top, value, tint, 14);
+    };
+    const float heading = box.y + 95;
+    draw.text(list.x, heading, records ? "Record" : mining ? "Playtime" : payouts ? "Enchant" : "Statistic", brass, 14);
+    if (mining) {
+        rightText(.5f, heading, "Blocks", brass);
+        rightText(.75f, heading, "Money", brass);
+    }
+    rightText(1, heading, records ? "Best" : mining ? "Tokens" : "Total", brass);
     draw.rect({list.x, box.y + 118, list.w, 1}, outline);
     beginScroll(list);
     float y = list.y - scroll;
     auto row = [&](const std::string& name, const std::string& value) {
         label(list.x, y + 5, name, 14);
-        label(list.x + list.w - draw.textWidth(value, 14) - 10, y + 5, value, 14);
+        rightText(1, y + 5, value, foreground);
         y += 32;
     };
     if (mining) {
-        row("Blocks in the last 60s", blockCount(game.blocksPerMinute()));
         const auto& history = game.state["records"]["mining_history"];
         if (history.empty())
             row("Mine blocks to start tracking", "");
         for (auto i = history.size(); i > 0; --i) {
             const auto& entry = history[i - 1];
-            row(clockText(entry["minute"].asDouble() * 60),
-                blockCount(entry["blocks"].asDouble()) + " · " + compact(entry["money"].asDouble()) +
-                " · " + compact(entry["tokens"].asDouble()));
+            if ((history.size() - i) % 2 == 0)
+                draw.rect({list.x, y, list.w, 30}, dim(background, .78f));
+            label(list.x + 5, y + 5, clockText(entry["minute"].asDouble() * 60), 14);
+            rightText(.5f, y + 5, blockCount(entry["blocks"].asDouble()), foreground);
+            rightText(.75f, y + 5, compact(entry["money"].asDouble()), foreground);
+            rightText(1, y + 5, compact(entry["tokens"].asDouble()), foreground);
+            y += 32;
         }
     }
     if (payouts) {
@@ -504,57 +516,64 @@ void UI::Impl::settings() {
 }
 
 void UI::Impl::tool() {
-    Rect box = panel("Pickaxe", 690, 550);
-    constexpr float preview = 80;
-    const float center = box.x + box.w / 2;
-    draw.item({center - 120, box.y + 59, preview, preview},
-              game.state["inventory_slots"][0], game.state.get("parts_prestige", 0).asInt(), glint);
-    pageButton({center - 24, box.y + 77, 184, 44}, "Prestige rewards", "rank_rewards");
-    pageButton({box.x + 20, box.y + 77, 174, 44}, "Prestige shop", "prestige_shop");
-    const float width = (box.w - 52) / 2;
-    static constexpr struct {
-        const char* label;
-        const char* page;
-        const char* icon;
-    } actions[] = {
-        {"Enchants", "enchants", nullptr},
-        {"Crystals", "crystals", "textures/prisontest_crystal.png"},
-        {"Parts", "parts", "textures/prisontest_pick_part.png"},
-        {"More", "more", nullptr},
-    };
-    for (int i = 0; i < 4; ++i) {
-        const Rect key{box.x + 20 + (i % 2) * (width + 12), box.y + 153 + (i / 2) * 46, width, 36};
-        pageButton(key, actions[i].label, actions[i].page);
-        if (i == 0) {
-            enchantBook(draw, {key.x + 9, key.y + 4, 26, 26}, glint);
-        } else if (actions[i].icon) {
-            draw.image({key.x + 9, key.y + 4, 26, 26}, actions[i].icon);
-        } else {
-            for (int cell = 0; cell < 9; ++cell)
-                draw.rect({key.x + 12 + cell % 3 * 7, key.y + 7 + cell / 3 * 7, 5, 5}, brass);
-        }
-    }
+    const Rect box = panel("Pickaxe", 490, 530);
+    const float x = box.x + 24, width = box.w - 48;
+    const auto& pick = game.state["inventory_slots"][0];
+    const int level = game.state["pick_level"].asInt();
+    const double xp = game.state["pick_xp"].asDouble(), needed = game.pickXpNeeded(level);
+    const float bar = width - 90;
+    chrome::well(draw, {x, box.y + 64, 72, 72}, dim(background, .63f), outline);
+    draw.item({x + 6, box.y + 70, 60, 60}, pick, game.state.get("parts_prestige", 0).asInt(), glint);
+    const auto title = itemTitle(game, pick, foreground);
+    if (loreWidth(title, 17) <= bar)
+        loreLine(x + 90, box.y + 65, title, 17);
+    else
+        label(x + 90, box.y + 65, fitWorldText(game.itemName(pick), bar, 17), 17);
+    const auto progress = compact(xp) + " / " + compact(needed) + " XP";
+    draw.text(x + 90, box.y + 95, "Level " + std::to_string(level), brass, 14);
+    label(x + width - draw.textWidth(progress, 14), box.y + 95, progress, 14);
+    draw.rect({x + 90, box.y + 121, bar, 10}, chrome::ink);
+    const float filled = (bar - 4) * float(std::clamp(xp / needed, 0., 1.));
+    if (filled >= 1)
+        draw.rect({x + 92, box.y + 123, filled, 6}, brass);
+
+    const float half = (width - 10) / 2;
+    const float right = x + half + 10;
+    pageButton({x, box.y + 154, half, 38}, "Enchants", "enchants");
+    pageButton({right, box.y + 154, half, 38}, "Crystals", "crystals");
+    pageButton({x, box.y + 200, half, 38}, "Parts", "parts");
+    pageButton({right, box.y + 200, half, 38}, "More", "more");
+    int ready = 0;
+    for (int i = 0; i < static_cast<int>(game.data.ranks.size()); ++i)
+        ready += game.rankRewardPending(i) > 0;
+    pageButton({x, box.y + 246, half, 38}, "Prestige shop", "prestige_shop");
+    pageButton({right, box.y + 246, half, 38},
+               ready ? "Rewards · " + std::to_string(ready) + " ready" : "Prestige rewards", "rank_rewards");
     inventory(box);
 }
 
 void UI::Impl::prestigeShop() {
-    const Rect box = panel("Prestige Shop", 640, 472);
+    const Rect box = panel("Prestige Shop", 640, 414);
     const float x = box.x + 22;
     const auto points = game.permanentBalance(false);
     const auto perks = game.permanentBalance(true);
-    label(x, box.y + 60, "Prestige points: " + blockCount(points) + "    Rebirth choices: " + blockCount(perks));
-    label(x, box.y + 90, "Earn one point per prestige and one permanent choice per rebirth.", 14);
-    label(x, box.y + 134, "Mining bonus", 14);
-    label(x + 208, box.y + 134, "Shop · +5% per level", 14);
-    label(x + 416, box.y + 134, "Perk · +25% per choice", 14);
-    float y = box.y + 165;
+    label(x, box.y + 64, "Prestige points", 14);
+    draw.text(x + 130, box.y + 63, compact(points), brass, 16);
+    label(x + 308, box.y + 64, "Rebirth choices", 14);
+    draw.text(x + 451, box.y + 63, compact(perks), brass, 16);
+    draw.rect({x, box.y + 97, box.w - 44, 1}, outline);
+    draw.text(x, box.y + 111, "Mining bonus", brass, 14);
+    draw.text(x + 208, box.y + 111, "Upgrade · +5%", brass, 14);
+    draw.text(x + 416, box.y + 111, "Rebirth · +25%", brass, 14);
+    float y = box.y + 144;
     for (const std::string kind : {"money", "token", "xp"}) {
         const std::string name = kind == "money" ? "Money" : kind == "token" ? "Tokens" : "XP";
         const int level = game.state["prestige_shop"][kind].asInt();
         const auto choices = progressCount(game.state["rebirth_perks"][kind]);
         const bool maxed = level >= Game::PrestigeShopCap;
         label(x, y, name + "  +" + compact(level * 5 + choices * 25) + "%");
-        label(x, y + 25, "Lv " + std::to_string(level) + " · " + blockCount(choices) + " perks", 13);
+        label(x, y + 23, "Lv " + std::to_string(level) + "/" + std::to_string(Game::PrestigeShopCap) +
+                         " · " + compact(choices) + (choices == 1 ? " perk" : " perks"), 13);
         button({x + 204, y, 180, 40}, maxed ? "Max" : "Buy · " + std::to_string(level + 1) + " PP",
                [this, kind] {
                    apply(game.buyPermanent(kind, false));
@@ -570,16 +589,20 @@ void UI::Impl::prestigeShop() {
                    pendingPerk.clear();
                    action("save");
                }, perks > 0);
-        y += 74;
+        y += 65;
     }
-    label(x, box.y + 395, "Shop levels cap at 25 per bonus. Perks stack without a level cap.", 14);
-    label(x, box.y + 422, "Choices are permanent. Click the same perk twice to confirm.", 14);
+    draw.rect({x, box.y + 336, box.w - 44, 1}, outline);
+    label(x, box.y + 352, "Earn 1 PP per prestige and 1 permanent choice per rebirth.", 14);
+    draw.text(x, box.y + 378, pendingPerk.empty() ? "Perks stack. Choose a bonus to review it."
+                                                 : "Click Confirm to spend a choice. This cannot be undone.",
+              pendingPerk.empty() ? foreground : brass, 14);
 }
 
 void UI::Impl::rankRewards() {
     const Rect box = panel("Prestige Rewards", 510, 390);
     const float x = box.x + 24;
-    label(x, box.y + 60, "Each cycle adds 50% base points. Unclaimed rewards stack.", 14);
+    const auto total = progressCount(game.state["total_prestige"]);
+    draw.text(x, box.y + 59, "Lifetime prestiges: " + blockCount(total), brass, 14);
     float y = box.y + 84;
     for (int i = 0; i < static_cast<int>(game.data.ranks.size()); ++i) {
         const auto& rank = game.data.ranks[i];
@@ -595,9 +618,14 @@ void UI::Impl::rankRewards() {
         if (pending > 1)
             milestone += " · " + compact(pending) + " ready";
         draw.item({x, y + 12, 48, 48}, preview["item"], 0, glint);
-        label(x + 66, y + 12, milestone, 16);
-        label(x + 66, y + 38, preview["label"].asString(), 14);
-        button({box.x + box.w - 132, y + 18, 108, 36}, pending ? "Claim" : "Locked",
+        const auto target = round * cycle + goal;
+        draw.text(x + 66, y + 5, milestone, pending ? brass : foreground, 15);
+        label(x + 66, y + 27, preview["label"].asString(), 14);
+        const float progress = std::clamp(float(total - round * cycle) / goal, 0.f, 1.f);
+        draw.rect({x + 66, y + 53, 264, 5}, chrome::ink);
+        if (progress > 0)
+            draw.rect({x + 66, y + 53, 264 * progress, 5}, brass);
+        button({box.x + box.w - 132, y + 18, 108, 36}, pending ? "Claim" : std::to_string(target - total) + " left",
                [this, i] { apply(game.claimRankReward(i)); }, pending > 0);
         y += 72;
     }
@@ -999,7 +1027,7 @@ void UI::Impl::storage() {
     const float size = 43;
     const float storageHeight = ((count + 8) / 9) * size;
     const float controls = page == "vault" ? 82 : 0;
-    Rect box = panel(title, count ? 9 * size + 48 : 690, count ? storageHeight + 299 + controls : 400);
+    Rect box = panel(title, count ? 9 * size + 48 : 490, count ? storageHeight + 299 + controls : 400);
     if (page == "vault") {
         const float x = box.x + 24, y = box.y + 57, width = box.w - 48;
         input({x, y, width - 94, 32}, "vault_name");
@@ -1038,12 +1066,16 @@ void UI::Impl::storage() {
                  rows[i]);
         endScroll(top.y - scroll + storageHeight);
     } else {
-        draw.previewPlayer({box.x + 18, box.y + 58, 112, 102}, ctx.player, mouseX, mouseY);
-        pageButton({box.x + 18, box.y + 162, 112, 28}, "Capes", "capes");
-        pageButton({box.x + 150, box.y + 67, 220, 38}, "Pickaxe", "pick");
-        pageButton({box.x + 382, box.y + 67, 220, 38}, "Pets", "pets");
-        pageButton({box.x + 150, box.y + 118, 220, 38}, "Vault", "vault");
-        pageButton({box.x + 382, box.y + 118, 220, 38}, "More", "more");
+        const float x = box.x + 24, y = box.y + 57;
+        const float width = (box.w - 168) / 2, right = x + 120 + width;
+        chrome::well(draw, {x, y, 96, 106}, dim(background, .63f), outline);
+        draw.previewPlayer({x, y, 96, 106}, ctx.player, mouseX, mouseY);
+        pageButton({x + 110, y, width, 32}, "Pickaxe", "pick");
+        pageButton({right, y, width, 32}, "Pets", "pets");
+        pageButton({x + 110, y + 37, width, 32}, "Vault", "vault");
+        pageButton({right, y + 37, width, 32}, "Capes", "capes");
+        pageButton({x + 110, y + 74, width, 32}, "Statistics", "statistics");
+        pageButton({right, y + 74, width, 32}, "More", "more");
     }
     inventory(box);
 }

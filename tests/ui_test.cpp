@@ -203,8 +203,8 @@ struct Fixture {
 void rankRewards(Fixture& f) {
     f.fresh();
     f.open("pick");
-    const auto pick = panel(690, 550);
-    f.click({pick.x + 390, pick.y + 99});
+    const auto pick = panel(490, 530);
+    f.click({pick.x + 390, pick.y + 265});
     check(f.ui.menu() == "rank_rewards", "pickaxe opens rank rewards");
     const auto box = panel(510, 390);
     const Point claim{box.x + box.w - 78, box.y + 120};
@@ -218,7 +218,7 @@ void rankRewards(Fixture& f) {
     f.game.state["total_prestige"] = 101;
     f.game.state["rebirth"] = 1;
     f.open("pick");
-    f.click({pick.x + 90, pick.y + 99});
+    f.click({pick.x + 90, pick.y + 265});
     check(f.ui.menu() == "prestige_shop", "pickaxe opens prestige shop");
     f.click({630, 348});
     check(f.game.permanentBalance(false) == 100, "shop spends prestige points");
@@ -494,8 +494,10 @@ void binAndDaily(Fixture& f) {
 void navigation(Fixture& f) {
     f.fresh();
     f.open("pick");
+    f.game.state["pick_xp"] = 90;
+    f.game.state["total_prestige"] = 25;
     f.paint("pickaxe-menu");
-    const auto pick = panel(690, 550);
+    const auto pick = panel(490, 530);
     const auto more = panel(600, 570);
     auto back = [&](Rect box, const std::string& expected) {
         f.click({box.x + box.w - 50, box.y + 26});
@@ -504,14 +506,14 @@ void navigation(Fixture& f) {
     f.click({pick.x + 120, pick.y + 171});
     check(f.ui.menu() == "enchants", "pickaxe opens enchants");
     back(panel(690, 540), "pick");
-    f.click({pick.x + 480, pick.y + 171});
+    f.click({pick.x + 360, pick.y + 171});
     check(f.ui.menu() == "crystals", "pickaxe opens crystals");
     back(panel(690, 540), "pick");
     f.click({pick.x + 120, pick.y + 217});
     check(f.ui.menu() == "parts", "pickaxe opens parts");
     f.paint("parts-back");
     back(panel(690, 500), "pick");
-    f.click({pick.x + 480, pick.y + 217});
+    f.click({pick.x + 360, pick.y + 217});
     check(f.ui.menu() == "more", "pickaxe opens more");
     f.click({more.x + 465, more.y + 214});
     check(f.ui.menu() == "pointshop", "more opens point shop");
@@ -540,8 +542,8 @@ void navigation(Fixture& f) {
     back(more, "pick");
     back(pick, "");
     f.open("inventory");
-    const auto inventory = panel(690, 400);
-    f.click({inventory.x + 540, inventory.y + 137});
+    const auto inventory = panel(490, 400);
+    f.click({inventory.x + 380, inventory.y + 147});
     back(more, "inventory");
     f.key(SDLK_ESCAPE);
     check(!f.ui.capturesInput(), "root inventory closes to gameplay");
@@ -1822,7 +1824,7 @@ void playerViews(Fixture& f) {
     f.context.player.item = item("pickaxe");
     f.motion({640, 280});
     f.paint("miner-inventory");
-    f.click({369, 376});
+    f.click({778, 309});
     check(f.ui.menu() == "capes", "inventory opens capes");
     f.click({377, 405});
     check(equippedCape(f.game.state) == -1, "locked cape cannot be worn");
