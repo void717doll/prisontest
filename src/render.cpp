@@ -422,12 +422,12 @@ struct Renderer::Impl {
         GLuint tex = upload(im);
         return textures.emplace(key, Texture{tex, std::move(im)}).first->second;
     }
-    void petCube(const Json& pet, Color glint) {
+    void petCube(const Json& pet, Color glint, float halfDepth = .3f) {
         const auto face = itemTexture(pet, 0, glint).id;
         const auto fur = itemTexture(pet, 0, glint, true).id;
-        glBindTexture(GL_TEXTURE_2D, face);
         for (int side = 0; side < 2; ++side) {
-            const float z = side == 0 ? .3f : -.3f;
+            glBindTexture(GL_TEXTURE_2D, side == 0 ? face : fur);
+            const float z = side == 0 ? halfDepth : -halfDepth;
             color(side == 0 ? Color{1, 1, 1, 1} : Color{.78f, .78f, .78f, 1});
             glBegin(GL_QUADS);
             glTexCoord2f(0, 0);
@@ -445,7 +445,7 @@ struct Renderer::Impl {
         for (int side = 0; side < 4; ++side) {
             color(side == 2 ? Color{} : Color{.75f, .76f, .82f, 1});
             for (int i = 0; i < 4; ++i) {
-                const float a = (i == 1 || i == 2) ? .5f : -.5f, z = i >= 2 ? .3f : -.3f;
+                const float a = (i == 1 || i == 2) ? .5f : -.5f, z = i >= 2 ? halfDepth : -halfDepth;
                 if (side < 2)
                     glTexCoord2f(i >= 2 ? 1 : 0, a > 0 ? 0 : 1);
                 else
@@ -1050,7 +1050,7 @@ void Renderer::companion(const PetCompanion& companion, const Json& pet, float y
     glRotatef(companion.facing() * 180 / 3.14159265f, 0, 1, 0);
     glRotatef(companion.tilt() * 180 / 3.14159265f, 0, 0, 1);
     glScalef(PetCompanion::Size * scale.x, PetCompanion::Size * scale.y, PetCompanion::Size * scale.z);
-    p->petCube(pet, {1, 1, 1, 1});
+    p->petCube(pet, {1, 1, 1, 1}, .5f);
     glPopMatrix();
 
     // draw the name in world space so terrain also hides it behind walls.
@@ -1058,9 +1058,13 @@ void Renderer::companion(const PetCompanion& companion, const Json& pet, float y
     const std::string name = pet.get("mood", "Joyful").asString() + " " +
                              pet.get("pet_type", "Rabbit").asString();
     glPushMatrix();
-    glTranslatef(position.x, position.y + PetCompanion::Size * scale.y * .5f + .23f, position.z);
+    glTranslatef(position.x, position.y, position.z);
     glRotatef(yaw * 180 / 3.14159265f, 0, 1, 0);
     glRotatef(pitch * 180 / 3.14159265f, 1, 0, 0);
+    // keep the label above the visible top edge when looking down at the pet.
+    const float top = PetCompanion::Size * scale.y * .5f * std::cos(pitch) +
+                      PetCompanion::Radius * std::abs(std::sin(pitch));
+    glTranslatef(0, top + .20f, 0);
     glScalef(.007f, -.007f, .007f);
     glDepthMask(GL_FALSE);
     const float left = -textWidth(name, 16) * .5f;

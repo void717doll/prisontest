@@ -1,3 +1,4 @@
+#include "prison/companion.hpp"
 #include "prison/quarry.hpp"
 #include "prison/ui.hpp"
 #include "prison/world.hpp"
@@ -1826,6 +1827,35 @@ void playerViews(Fixture& f) {
     mine.reset(0, 0, 123);
     while (mine.resetting())
         mine.step();
+    {
+        PetCompanion companion;
+        auto pet = item("pet");
+        pet["pet_type"] = "Llama";
+        pet["mood"] = "Serene";
+        pet["pet_color"] = "#d2aca1";
+        companion.tick(mine, pet, {0, 0, 0}, 0, .016);
+        check(companion.visible(), "companion fits above the mine");
+        auto view = [&](float angle, const char* file) {
+            const float yaw = companion.facing() + angle;
+            const Vec3 camera = companion.position() + Vec3{2 * std::sin(yaw), 0, 2 * std::cos(yaw)};
+            f.renderer.begin(1);
+            f.renderer.world(mine, camera, yaw, 0, 90);
+            f.renderer.companion(companion, pet, yaw, 0);
+            if (!f.screenshots.empty())
+                f.renderer.screenshot(f.screenshots / file);
+            const auto pixels = f.readPixels();
+            int bright = 0;
+            for (int y = 325; y < 475; ++y)
+                for (int x = 565; x < 715; ++x)
+                    if (pixels[(y * 1280 + x) * 4 + 2] > 180)
+                        ++bright;
+            return bright;
+        };
+        const int front = view(0, "pet-front.png");
+        const int back = view(3.14159265f, "pet-back.png");
+        check(front > back, "only the front of the companion has eye highlights");
+        view(1.5707963f, "pet-side.png");
+    }
     const Vec3 eye{0, 1.62f, 0};
     const auto rear = playerCamera(mine, eye, 0, 0, ViewMode::Rear);
     const auto front = playerCamera(mine, eye, 0, 0, ViewMode::Front);
