@@ -1600,8 +1600,10 @@ void savedHud(Fixture& f) {
     f.context.settings["hud"]["scoreboard"]["x"] = 1e30;
     const auto baseHud = f.pixels();
     f.game.state["pick_level"] = 100;
+    const auto leveled = f.pixels();
+    check(baseHud != leveled, "held pickaxe shows its level");
     f.game.state["pick_xp"] = 1e30;
-    check(baseHud == f.pixels(), "pickaxe level and XP stay off the HUD");
+    check(leveled != f.pixels(), "held pickaxe shows XP progress");
     f.paint("saved-hud");
     check(!f.ui.capturesInput(), "invalid saved hud positions cannot block gameplay");
 }

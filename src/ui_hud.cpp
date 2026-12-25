@@ -300,7 +300,10 @@ void UI::Impl::hud() {
     }
     const Json& held = game.state["inventory_slots"][selected];
     const bool showRefill = ctx.resetting || (ctx.resetRemaining > 0 && ctx.resetRemaining <= 5);
-    const float nameY = tray.y >= (showRefill ? 70 : 40) ? tray.y - 35 : tray.y + tray.h + (showRefill ? 46 : 16);
+    const bool showLevel = held.get("id", "") == "pickaxe";
+    const float offset = showLevel ? 59 : 35;
+    const float nameY = tray.y >= offset + (showRefill ? 35 : 5)
+                            ? tray.y - offset : tray.y + tray.h + (showRefill ? 46 : 16);
     auto aboveHotbar = [&](float textWidth) {
         return std::clamp(tray.x + (tray.w - textWidth) / 2, 8.f, std::max(8.f, width - textWidth - 8));
     };
@@ -312,6 +315,20 @@ void UI::Impl::hud() {
     if (held.isObject()) {
         const auto name = itemTitle(game, held, foreground);
         loreLine(aboveHotbar(loreWidth(name, 15)), nameY, name, 15);
+    }
+    if (showLevel) {
+        std::string level = "Level: " + std::to_string(game.state.get("pick_level", 1).asInt()) + "  [";
+        float start = aboveHotbar(draw.textWidth(level, 14) + 96);
+        draw.text(start, nameY + 24, level, foreground, 14);
+        start += draw.textWidth(level, 14);
+        double progress = game.state.get("pick_xp", 0).asDouble() /
+                          std::max(1.0, game.pickXpNeeded(game.state.get("pick_level", 1).asInt()));
+        progress = std::clamp(progress, 0.0, 1.0);
+        for (int i = 0; i < 12; ++i)
+            draw.text(start + i * 7, nameY + 24, "|",
+                      i < int(progress * 12) ? Color{0.3f, 0.95f, 0.3f, 1} : Color{0.85f, 0.35f, 0.35f, 1},
+                      14);
+        draw.text(start + 84, nameY + 24, "]", foreground, 14);
     }
     if (ctx.settings.get("show_fps", false).asBool()) {
         std::string text = number(ctx.fps) + " FPS";
