@@ -317,18 +317,18 @@ void UI::Impl::hud() {
         loreLine(aboveHotbar(loreWidth(name, 15)), nameY, name, 15);
     }
     if (showLevel) {
-        const int level = game.state.get("pick_level", 1).asInt();
-        const auto label = "Level " + std::to_string(level);
-        const float textWidth = draw.textWidth(label, 14);
-        const float bar = 164;
-        const float start = aboveHotbar(textWidth + 10 + bar);
-        draw.text(start, nameY + 24, label, foreground, 14);
-        const float x = start + textWidth + 10;
-        const double xp = game.state.get("pick_xp", 0).asDouble();
-        const float filled = (bar - 4) * float(std::clamp(xp / game.pickXpNeeded(level), 0., 1.));
-        draw.rect({x, nameY + 26, bar, 10}, chrome::ink);
-        if (filled >= 1)
-            draw.rect({x + 2, nameY + 28, filled, 6}, brass);
+        std::string level = "Level: " + std::to_string(game.state.get("pick_level", 1).asInt()) + "  [";
+        float start = aboveHotbar(draw.textWidth(level, 14) + 96);
+        draw.text(start, nameY + 24, level, foreground, 14);
+        start += draw.textWidth(level, 14);
+        double progress = game.state.get("pick_xp", 0).asDouble() /
+                          std::max(1.0, game.pickXpNeeded(game.state.get("pick_level", 1).asInt()));
+        progress = std::clamp(progress, 0.0, 1.0);
+        for (int i = 0; i < 12; ++i)
+            draw.text(start + i * 7, nameY + 24, "|",
+                      i < int(progress * 12) ? Color{0.3f, 0.95f, 0.3f, 1} : Color{0.85f, 0.35f, 0.35f, 1},
+                      14);
+        draw.text(start + 84, nameY + 24, "]", foreground, 14);
     }
     if (ctx.settings.get("show_fps", false).asBool()) {
         std::string text = number(ctx.fps) + " FPS";
