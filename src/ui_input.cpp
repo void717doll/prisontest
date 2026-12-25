@@ -113,6 +113,8 @@ void UI::Impl::event(const SDL_Event& event) {
     if (event.type == SDL_MOUSEBUTTONDOWN && !page.empty()) {
         mouseX = event.button.x / draw.scale();
         mouseY = event.button.y / draw.scale();
+        if (page == "chat" && event.button.button == SDL_BUTTON_RIGHT)
+            return;
         if (event.button.button == SDL_BUTTON_RIGHT) {
             for (auto it = slots.rbegin(); it != slots.rend(); ++it)
                 if (it->box.contains(mouseX, mouseY)) {
@@ -135,6 +137,8 @@ void UI::Impl::event(const SDL_Event& event) {
                 callback();
                 return;
             }
+        if (page == "chat")
+            return;
         if (page == "hud")
             for (const auto& element : hudBoxes)
                 if (element.second.contains(mouseX, mouseY)) {
@@ -259,7 +263,7 @@ void UI::Impl::event(const SDL_Event& event) {
                     }
                     const auto verb = text.substr(0, text.find(' '));
                     bool serverCommand = false;
-                    for (const auto name : {"/mine", "/spawn", "/seen", "/mute", "/ban", "/banip",
+                    for (const auto name : {"/mine", "/spawn", "/leaderboard", "/lb", "/seen", "/mute", "/ban", "/banip",
                                             "/unmute", "/unban", "/unbanip", "/warn"}) {
                         if (SDL_strcasecmp(verb.c_str(), name) == 0) {
                             serverCommand = true;

@@ -4,8 +4,30 @@
 #include "render.hpp"
 #include "settings.hpp"
 #include <deque>
+#include <memory>
 #include <functional>
 namespace prison {
+struct LeaderboardCategory {
+    const char* id;
+    const char* title;
+    StatisticFormat format = StatisticFormat::Count;
+};
+inline constexpr LeaderboardCategory leaderboardCategories[] = {
+    {"blocks_mined", "Blocks mined"},
+    {"money", "Money", StatisticFormat::Currency},
+    {"tokens", "Tokens", StatisticFormat::Currency},
+    {"rubies", "Rubies", StatisticFormat::Currency},
+    {"sapphires", "Sapphires", StatisticFormat::Currency},
+    {"points", "Points", StatisticFormat::Currency},
+    {"pets_hatched", "Pets hatched"},
+    {"pets_merged", "Pets merged"},
+    {"bosses_defeated", "Bosses defeated"},
+    {"contracts_completed", "Contracts"},
+    {"total_prestige", "Prestiges"},
+    {"rebirth", "Rebirths"},
+    {"playtime_seconds", "Playtime", StatisticFormat::Time},
+};
+
 struct UiAction {
     std::string kind;
     std::string value;
@@ -17,6 +39,7 @@ struct ChatLine {
     bool customColor = false;
     Uint32 expires = 0;
     LoreLine spans;
+    std::shared_ptr<const Json> share;
 };
 struct UiContext {
     PlayerRenderState player;
@@ -39,11 +62,11 @@ struct UiContext {
     void say(const std::string& text, Color color = {1, 1, 1, -1}) {
         if (text.empty())
             return;
-        messages.push_back({text, color, color.a >= 0, SDL_GetTicks() + 12000, {}});
+        messages.push_back({text, color, color.a >= 0, SDL_GetTicks() + 12000, {}, {}});
         while (messages.size() > 100)
             messages.pop_front();
     }
-    void say(LoreLine spans) {
+    void say(LoreLine spans, const Json* share = nullptr) {
         std::string text;
         for (const auto& span : spans)
             text += span.text;
@@ -51,6 +74,8 @@ struct UiContext {
             return;
         say(text);
         messages.back().spans = std::move(spans);
+        if (share)
+            messages.back().share = std::make_shared<const Json>(*share);
     }
 };
 class UI {

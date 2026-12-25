@@ -16,7 +16,10 @@ class Multiplayer {
         float capeLift = 0, capeSway = 0;
     };
     std::map<std::string, RemotePose> poses;
-    Uint32 next = 0;
+    Uint32 next = 0, nextBoard = 0;
+    Json standings;
+    unsigned category = 0;
+    bool backgroundBoard = false, openPick = false;
     std::deque<UiAction> pending;
     bool leaving = false;
     void send(std::string path, Json body);
@@ -28,6 +31,8 @@ class Multiplayer {
     void leave(UiContext& ctx);
     void queue(const UiAction& action);
     bool update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& position, float& yaw);
+    void drawHub(Renderer& renderer, const Mine& mine, const PlayerCamera& camera, float fov) const;
+    void punchHub(UI& ui, const Mine& mine, Vec3 eye, float yaw, float pitch);
     void draw(const UiContext& ctx, Renderer& renderer, PlayerRenderState& actor,
               bool body, float yaw, float pitch, float dt);
 };

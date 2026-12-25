@@ -109,13 +109,12 @@ void cluster(Mesh& mesh, Vec3 center, float radius, Color tint, int seed, int ti
                                   {center + up * .4f, radius * .88f, .98f}, {center + up * .82f, 0, 1.f}});
 }
 
-void tree(Mesh& mesh, Vec3 foot, int seed) {
+void tree(Mesh& mesh, Vec3 foot, int seed, Color tint) {
     const bool fir = random(seed + 2) < .5f;
     const float height = (fir ? 8 : 5) + random(seed + 3) * 4;
     const Vec3 up{0, 1, 0};
     const Vec3 fork = foot + up * (height * .42f);
     const Vec3 top = foot + up * height;
-    const Color tint = leafTint(foot);
     shape(mesh, TerrainTreeTile, {}, seed, {{foot - up * .65f, .52f, .56f}, {foot + up, .31f, .8f},
                                            {fork, .23f, .92f}, {top - up, .09f, .67f}});
     if (fir) {
@@ -143,6 +142,27 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
     using world_detail::random;
     const Hills hills{left, right, back, front, spawn_.x - 5};
     auto& mesh = shellMesh_.vertices;
+    if (options_.get("hub", false).asBool()) {
+        constexpr Color colors[] = {{1.f, 1.f, .68f}, {1.8f, .68f, .54f}, {.56f, .93f, 1.5f},
+                                    {1.9f, 1.18f, .45f}, {1.65f, .76f, 1.58f}};
+        for (int i = 0; i < 1200; ++i) {
+            const int key = 137 + i * 7;
+            const float x = 74 * random(key) - 37, z = 74 * random(key + 1) - 37;
+            if (std::abs(x) < 6 || std::abs(z - 6) < 4 ||
+                (std::abs(x) < 18 && z > -11 && z < 23))
+                continue;
+            const Vec3 foot{x, 1.46f, z};
+            if (i < 110) {
+                const int grove = int((x + 40) / 12) + 3 * int((z + 40) / 12);
+                tree(mesh, foot, key, colors[grove % std::size(colors)]);
+                shell_.push_back({foot - Vec3{.24f, 0, .24f}, foot + Vec3{.24f, 3, .24f}, TerrainTreeTile});
+            } else {
+                const int tile = i % 3 ? TerrainTallGrassTile + i % TerrainTallGrassVariants
+                                       : TerrainFlowerTile + key / 3 % TerrainFlowerVariants;
+                plants_.push_back({foot, .45f + random(key + 2) * .65f, tile});
+            }
+        }
+    }
     auto nearPumpkin = [&](Vec3 point, float radius) {
         return std::any_of(pumpkins_.begin(), pumpkins_.end(), [&](Vec3 p) {
             return std::abs(p.x - point.x) < radius && std::abs(p.z - point.z) < radius;
@@ -197,8 +217,9 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
             };
             const auto near = root(4.5f + random(seed + 1) * 5);
             if (!hills.foundation(near.x, near.z))
-                tree(mesh, near, seed);
-            tree(mesh, root(13 + random(seed + 4) * 5), seed + 51);
+                tree(mesh, near, seed, leafTint(near));
+            const auto farTree = root(13 + random(seed + 4) * 5);
+            tree(mesh, farTree, seed + 51, leafTint(farTree));
             const auto bush = root(1.8f + random(seed + 8));
             if (hills.foundation(bush.x, bush.z))
                 continue;

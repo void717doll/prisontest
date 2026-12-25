@@ -50,9 +50,44 @@ LoreLine multiplayerChat(const Json& message, const Json& assets) {
     if (tagged) {
         const auto tag = chatTag(asset);
         line.insert(line.end(), tag.begin(), tag.end());
+        line.back().text += " ";
     }
-    line.push_back({(tagged ? " " : "") + message["name"].asString() + ": ", hexColor("#ffffff")});
-    line.push_back({message["text"].asString(), hexColor("#ffffff")});
+    const auto name = message["name"].asString();
+    const Color white{1, 1, 1, 1};
+    line.push_back({name, white, {}, ChatLink::Player});
+    const auto text = ": " + message["text"].asString();
+    std::string lower = text;
+    for (auto& c : lower)
+        c = char(std::tolower(static_cast<unsigned char>(c)));
+    std::size_t start = 0;
+    for (auto pos = lower.find('['); pos != std::string::npos; pos = lower.find('[', pos + 1)) {
+        const auto end = lower.find(']', pos);
+        if (end == std::string::npos)
+            break;
+        const auto token = lower.substr(pos, end - pos + 1);
+        TextSpan replacement;
+        if (token == "[item]") {
+            const auto& item = message["item"];
+            replacement.text = "[" + item.get("name", "Empty hand").asString() + "]";
+            const auto count = item.get("count", 1).asInt64();
+            if (count > 1)
+                replacement.text += " (x" + std::to_string(count) + ")";
+            replacement.color = hexColor("#f7c261");
+            if (item.isObject())
+                replacement.link = ChatLink::Item;
+        } else if ((token == "[inventory]" || token == "[inv]" || token == "[brag]") &&
+                   message["inventory"].isArray()) {
+            replacement = {"[" + name + "'s Inventory]", hexColor("#62f3ff"), {}, ChatLink::Inventory};
+        } else
+            continue;
+        if (pos > start)
+            line.push_back({text.substr(start, pos - start), white});
+        line.push_back(std::move(replacement));
+        pos = end;
+        start = end + 1;
+    }
+    if (start < text.size())
+        line.push_back({text.substr(start), white});
     return line;
 }
 
@@ -220,14 +255,6 @@ LoreLine currencyText(const Data& data, const std::string& text, Color foregroun
     if (offset < text.size())
         line.push_back({text.substr(offset), foreground});
     return line;
-}
-
-std::string groupedCount(double value) {
-    const auto count = static_cast<std::uint64_t>(std::isfinite(value) ? std::clamp(value, 0.0, 9e15) : 0);
-    std::string text = std::to_string(count);
-    for (int at = int(text.size()) - 3; at > 0; at -= 3)
-        text.insert(at, ",");
-    return text;
 }
 
 std::vector<LoreLine> miningSummaryText(const Data& data, const Json& summary) {

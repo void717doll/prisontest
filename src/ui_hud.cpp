@@ -2,6 +2,7 @@
 #include "ui_chrome.hpp"
 #include "ui_lettering.hpp"
 #include <array>
+#include <ctime>
 
 namespace prison {
 Rect UI::Impl::hudRect(const std::string& name, Rect fallback) {
@@ -158,14 +159,6 @@ Rect UI::Impl::bossBars() {
     return bounds;
 }
 
-namespace {
-std::string hudTime(double seconds) {
-    const auto total = static_cast<std::int64_t>(std::clamp(seconds, 0.0, 9e15));
-    auto pair = [](int n) { return (n < 10 ? "0" : "") + std::to_string(n); };
-    return std::to_string(total / 3600) + ":" + pair(total / 60 % 60) + ":" + pair(total % 60);
-}
-} // namespace
-
 void UI::Impl::scoreboard() {
     struct Row {
         LoreLine label;
@@ -187,7 +180,7 @@ void UI::Impl::scoreboard() {
     addRow("Points", compact(state.get("points", 0).asDouble()), brass);
     const auto wallets = rows.size();
     addRow("Blocks mined", blockCount(state.get("blocks_mined", 0).asDouble()), white);
-    addRow("Playtime", hudTime(played), white);
+    addRow("Playtime", formatPlaytime(played), white);
     const auto& pet = state["pet_data"]["active_pet"];
     if (pet.isObject())
         addRow("Pet", pet.get("mood", "Joyful").asString() + " " +
@@ -394,24 +387,75 @@ void UI::Impl::chat() {
         color.a = ctx.settings.get("chat_opacity", 0.45).asFloat();
         draw.rect(chat, color);
         draw.clip(chat);
-        int rows = std::min(6, int(recent.size()));
-        for (int i = 0; i < rows; ++i) {
-            const auto& message = *recent[recent.size() - rows + i];
-            float x = chat.x + 7, y = chat.y + 5 + i * 19;
-            if (!message.spans.empty())
-                loreLine(x, y, message.spans, 13);
-            else
-                loreLine(
-                    x, y,
-                    currencyText(game.data, message.text, message.customColor ? message.color : foreground),
-                    13);
+        struct Row {
+            const ChatLine* message;
+            LoreLine spans;
+            float width = 0;
+        };
+        std::deque<Row> rows;
+        for (auto it = recent.rbegin(); it != recent.rend() && rows.size() < 6; ++it) {
+            const auto& message = **it;
+            if (!message.share) {
+                rows.push_front({*it, message.spans.empty() ?
+                    currencyText(game.data, message.text, message.customColor ? message.color : foreground) :
+                    message.spans});
+                continue;
+            }
+            std::vector<Row> wrapped{{*it, {}}};
+            const float limit = chat.w - 14;
+            for (const auto& span : message.spans) {
+                std::size_t start = 0;
+                while (start < span.text.size()) {
+                    auto end = span.link == ChatLink::None ? span.text.find(' ', start) : std::string::npos;
+                    end = end == std::string::npos ? span.text.size() : end + 1;
+                    auto piece = span;
+                    piece.text = span.text.substr(start, end - start);
+                    float w = draw.textWidth(piece.text, 13, piece.style);
+                    if (wrapped.back().width + w > limit && !wrapped.back().spans.empty())
+                        wrapped.push_back({*it, {}});
+                    while (w > limit && end > start + 1) {
+                        do { --end; } while (end > start && (span.text[end] & 0xc0) == 0x80);
+                        piece.text = span.text.substr(start, end - start);
+                        w = draw.textWidth(piece.text, 13, piece.style);
+                    }
+                    wrapped.back().width += w;
+                    wrapped.back().spans.push_back(std::move(piece));
+                    start = end;
+                }
+            }
+            for (auto row = wrapped.rbegin(); row != wrapped.rend() && rows.size() < 6; ++row)
+                rows.push_front(std::move(*row));
+        }
+        float y = chat.y + 5;
+        for (const auto& row : rows) {
+            float x = chat.x + 7;
+            loreLine(x, y, row.spans, 13);
+            if (page == "chat" && row.message->share) {
+                const auto& share = row.message->share;
+                for (const auto& span : row.spans) {
+                    const Rect hit{x, y, draw.textWidth(span.text, 13, span.style), 18};
+                    x += hit.w;
+                    if (span.link == ChatLink::Inventory) {
+                        hints.push_back({hit, "Click to view inventory"});
+                        region(hit, [this, share] {
+                            sharedInventory = share;
+                            setPage("shared_inventory");
+                        });
+                    } else if (span.link == ChatLink::Item || span.link == ChatLink::Player) {
+                        const char* key = span.link == ChatLink::Item ? "item" : "stats";
+                        if ((*share)[key].isObject())
+                            slots.push_back({hit, key, int(row.message->expires), (*share)[key]});
+                    }
+                }
+            }
+            y += 19;
         }
         draw.unclip();
     }
 }
 
 void UI::Impl::tooltip() {
-    if (page.empty() || page == "hud" || page == "chat" || leftDown) {
+    if (page.empty() || page == "hud" || leftDown) {
         tooltipTarget.clear();
         tooltipScroll = 0;
         return;
@@ -440,7 +484,29 @@ void UI::Impl::tooltip() {
         tooltipTarget = target;
         tooltipScroll = 0;
     }
-    auto lines = itemLoreLines(game, hovered->item, foreground,
+    std::vector<LoreLine> lines;
+    if (page == "chat" && hovered->container == "stats") {
+        const auto& stats = hovered->item;
+        const auto white = chrome::mix(foreground, {1, 1, 1, 1}, .8f);
+        const auto muted = chrome::mix(foreground, chrome::steel, .55f);
+        auto add = [&](const std::string& label, const std::string& value, Color ink) {
+            lines.push_back({{label + ": ", muted}, {value, ink}});
+        };
+        add("Money", compact(stats["money"].asDouble()), hexColor("#86edaf"));
+        for (const char* key : {"tokens", "rubies", "sapphires"})
+            add(game.currencyName(key), compact(stats[key].asDouble()), currencyColor(game.data, key));
+        add("Blocks mined", blockCount(stats["blocks"].asDouble()), white);
+        const std::time_t joined = stats["firstseen"].asInt64();
+        char date[16] = {};
+        if (const auto* utc = std::gmtime(&joined); joined > 0 && utc)
+            std::strftime(date, sizeof(date), "%d/%m/%Y", utc);
+        add("First Join", date[0] ? date : "Unknown", white);
+        add("Playtime", formatPlaytime(stats["playtime"].asDouble()), white);
+    } else if (page == "chat" || page == "shared_inventory") {
+        for (const auto& line : hovered->item["lore"])
+            lines.push_back(namedText(line.asString(), foreground));
+    } else
+        lines = itemLoreLines(game, hovered->item, foreground,
                               ctx.settings.get("show_crystal_tiers", false).asBool());
     if (lines.empty())
         return;

@@ -77,6 +77,7 @@ class Renderer {
     void boss(const Json& state, Vec3 origin);
     void companion(const PetCompanion& companion, const Json& pet, float yaw, float pitch);
     void billboard(Vec3 position, float size, const std::string& path, float yaw, float pitch);
+    bool project(Vec3 point, Vec3 eye, float yaw, float pitch, float fov, float& x, float& y) const;
     void mineHologram(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov, int rank,
                       const Json& shaft = Json());
     void player(const PlayerRenderState& state);

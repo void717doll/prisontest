@@ -98,6 +98,21 @@ std::string compact(double n) {
     out << std::fixed << std::setprecision(i ? 2 : 0) << n << suffix[i];
     return out.str();
 }
+std::string groupedCount(double value) {
+    const auto count = static_cast<std::uint64_t>(std::isfinite(value) ? std::clamp(value, 0.0, 9e15) : 0);
+    std::string text = std::to_string(count);
+    for (int at = int(text.size()) - 3; at > 0; at -= 3)
+        text.insert(at, ",");
+    return text;
+}
+
+std::string formatPlaytime(double seconds) {
+    const auto total = static_cast<std::int64_t>(std::isfinite(seconds) ? std::clamp(seconds, 0.0, 9e15) : 0);
+    const auto amount = total >= 3600 ? total / 3600 : total >= 60 ? total / 60 : total;
+    const char* unit = total >= 3600 ? " hour" : total >= 60 ? " minute" : " second";
+    return groupedCount(amount) + unit + (amount == 1 ? "" : "s");
+}
+
 Color hexColor(const std::string& v, Color fallback) {
     std::string s = v;
     if (s.size() == 7 && s[0] == '#')

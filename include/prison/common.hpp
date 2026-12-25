@@ -66,6 +66,8 @@ Json readJson(const std::filesystem::path& path, std::size_t maximum = 4 * 1024 
 std::string jsonText(const Json& value);
 void replaceFile(const std::filesystem::path& source, const std::filesystem::path& destination);
 std::string compact(double number);
+std::string groupedCount(double value);
+std::string formatPlaytime(double seconds);
 Color hexColor(const std::string& value, Color fallback = {1, 1, 1, 1});
 Color currencyColor(const Data& data, const std::string& id);
 Color rankColor(const Data& data, int rank);

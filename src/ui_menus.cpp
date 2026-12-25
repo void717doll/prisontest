@@ -330,7 +330,8 @@ void UI::Impl::pause() {
             pageButton({x + half + 8, y + 144, half, 38}, "Statistics", "statistics");
             y += 48;
         }
-        pageButton({x, y + 144, width, 38}, "Cosmetics", "cosmetics");
+        pageButton({x, y + 144, half, 38}, "Cosmetics", "cosmetics");
+        button({x + half + 8, y + 144, half, 38}, "Leaderboard", [this] { action("say", "/leaderboard"); });
         button({x, y + 192, width, 38}, ctx.profile["mine"].asBool() ? "Spawn" : "My mine", [this] {
             action("say", ctx.profile["mine"].asBool() ? "/spawn" : "/mine");
             setPage("");
@@ -341,6 +342,44 @@ void UI::Impl::pause() {
     pageButton({x, y + 144, width, 38}, "Tutorial", "tutorial");
     pageButton({x, y + 192, width, 38}, "Statistics", "statistics");
     button({x, y + 240, width, 38}, "Save & Return to Title", [this] { action("title"); });
+}
+
+void UI::Impl::leaderboard() {
+    const auto& categories = leaderboardCategories;
+    const Rect box = panel("Leaderboard", 730, 540);
+    const float left = box.x + 22, top = box.y + 66;
+    const float step = std::min(34.f, (box.h - 84) / std::size(categories));
+    for (int i = 0; i < int(std::size(categories)); ++i) {
+        const Rect tab{left, top + i * step, 166, step - 5};
+        button(tab, categories[i].title, [this, i] { leaderboardCategory = i; });
+        if (i == leaderboardCategory)
+            chrome::selectedTab(draw, tab, brass);
+    }
+    const auto& category = categories[leaderboardCategory];
+    const auto& rows = leaderboardData[category.id];
+    const float x = left + 184, end = box.x + box.w - 28;
+    draw.text(x, top + 5, "Rank", brass, 14);
+    draw.text(x + 78, top + 5, "Player", brass, 14);
+    draw.text(end - draw.textWidth(category.title, 14), top + 5, category.title, brass, 14);
+    draw.rect({x, top + step - 3, end - x, 1}, outline);
+    if (rows.empty())
+        label(x, top + step + 8, "No scores yet.", 14);
+    for (unsigned i = 0; i < rows.size(); ++i) {
+        const auto& row = rows[i];
+        const float y = top + step * (i + 1);
+        const Color tint = row["name"] == ctx.profile["name"] ? brass : foreground;
+        if (i == 10)
+            draw.rect({x, y - 2, end - x, 1}, outline);
+        if (i % 2 == 0)
+            draw.rect({x, y, end - x, step - 3}, dim(background, .78f));
+        const double total = row["value"].asDouble();
+        const auto value = category.format == StatisticFormat::Time ? formatPlaytime(total)
+                         : category.format == StatisticFormat::Currency ? compact(total) : blockCount(total);
+        draw.text(x + 4, y + 6, "#" + std::to_string(row.get("rank", i + 1).asUInt()), tint, 14);
+        draw.text(x + 78, y + 6, row["name"].asString(), tint, 14);
+        draw.text(end - draw.textWidth(value, 14), y + 6, value, tint, 14);
+    }
+    label(x, top + step * 12 + 5, "Top 10 by latest save", 14);
 }
 
 void UI::Impl::statistics() {
@@ -2167,20 +2206,24 @@ void UI::Impl::searchHelp() {
 void UI::Impl::help() {
     if (inHub()) {
         const bool staff = ctx.profile["role"] == "Developer" || ctx.profile["role"] == "Moderator";
-        const auto box = panel("Multiplayer help", 560, staff ? 510 : 360);
+        const auto box = panel("Multiplayer help", 600, staff ? 588 : 452);
         const float x = box.x + 24, y = box.y + 64;
+        const auto& help = game.data.help["multiplayer"];
         label(x, y, "T opens chat. Press F5 to change your view.");
-        label(x, y + 42, "/spawn   Return to the shared plaza.");
-        label(x, y + 84, "/mine   Visit your private mine.");
-        label(x, y + 126, "/cosmetics   Equip or remove cosmetics.");
-        label(x, y + 168, "/seen <player>   Show when a player was last online.");
-        paragraph(x, y + 212, 510, game.data.help["mine_visits"].asString(), 15);
+        label(x, y + 30, "/spawn   Return to the shared plaza.");
+        label(x, y + 60, "/mine   Visit your private mine.");
+        label(x, y + 90, "/cosmetics   Equip or remove cosmetics.");
+        label(x, y + 120, "/seen <player>   Show when a player was last online.");
+        label(x, y + 150, help["leaderboard"].asString(), 15);
+        paragraph(x, y + 184, 548, help["mine_visits"].asString(), 15);
+        paragraph(x, y + 258, 548, help["sharing"].asString(), 15);
+        label(x, y + 330, help["spawn"].asString(), 14);
         if (staff) {
-            draw.text(x, y + 274, "Staff commands", brass, 16);
-            label(x, y + 304, "/mute  /ban  /banip   <player> [time] [reason]", 15);
-            label(x, y + 334, "/unmute  /unban  /unbanip   <player>", 15);
-            label(x, y + 394, "/warn <player> [reason]", 15);
-            label(x, y + 364, "3m or 3 minutes. No time means permanent.", 15);
+            draw.text(x, y + 364, "Staff commands", brass, 16);
+            label(x, y + 394, "/mute  /ban  /banip   <player> [time] [reason]", 15);
+            label(x, y + 424, "/unmute  /unban  /unbanip   <player>", 15);
+            label(x, y + 484, "/warn <player> [reason]", 15);
+            label(x, y + 454, "3m or 3 minutes. No time means permanent.", 15);
         }
         return;
     }

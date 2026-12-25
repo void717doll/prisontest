@@ -79,6 +79,7 @@ struct UI::Impl {
     std::map<std::string, EnchantPrice> prices;
     std::string listening;
     int vaultIndex = 0;
+    std::shared_ptr<const Json> sharedInventory;
     char chatOpeningKey = 0;
     Uint32 chatOpened = 0;
 
@@ -182,6 +183,9 @@ struct UI::Impl {
     void devtools();
     Rect hudRect(const std::string& name, Rect fallback);
     Rect bossBars();
+    int leaderboardCategory = 0;
+    Json leaderboardData;
+    void leaderboard();
     void scoreboard();
     void hud();
     void chat();

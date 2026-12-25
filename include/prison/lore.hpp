@@ -2,10 +2,12 @@
 #include "game.hpp"
 
 namespace prison {
+enum class ChatLink { None, Player, Item, Inventory };
 struct TextSpan {
     std::string text;
     Color color;
     TextStyle style{};
+    ChatLink link = ChatLink::None;
 };
 using LoreLine = std::vector<TextSpan>;
 LoreLine chatTag(const Json& tag);
@@ -15,7 +17,6 @@ std::string enchantLabel(const Game& game, const std::string& id);
 LoreLine namedText(const std::string& value, Color foreground);
 std::string plainName(const std::string& value);
 LoreLine currencyText(const Data& data, const std::string& text, Color foreground);
-std::string groupedCount(double value);
 std::vector<LoreLine> miningSummaryText(const Data& data, const Json& summary);
 LoreLine nextRankText(const Game& game);
 Color itemNameColor(const Game& game, const Json& item, Color fallback);

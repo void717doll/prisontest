@@ -520,6 +520,10 @@ int run(const Options& options) {
                 held = false;
             if (gameInput && inHub() && event.type == SDL_MOUSEBUTTONDOWN) {
                 held = event.button.button == SDL_BUTTON_LEFT;
+                if (held) {
+                    swing = .01f;
+                    multiplayer.punchHub(ui, mine, position + Vec3{0, ctx.player.eyeHeight(), 0}, yaw, pitch);
+                }
                 continue;
             }
             if (gameInput && event.type == SDL_MOUSEBUTTONDOWN) {
@@ -1106,7 +1110,9 @@ int run(const Options& options) {
                 renderer.billboard(bomb.position, .45f, "textures/minebomb.png", camera.yaw, camera.pitch);
             renderer.companion(companion, activePet, camera.yaw, camera.pitch);
             renderer.beginUI();
-            if (!inHub())
+            if (inHub())
+                multiplayer.drawHub(renderer, mine, camera, ctx.settings.get("fov", 72).asFloat());
+            else
                 renderer.mineHologram(mine, camera.eye, camera.yaw, camera.pitch, ctx.settings.get("fov", 72).asFloat(),
                                   game.state["rank_index"].asInt(), game.state["shaft"]);
             if (!camera.body || ui.menu() == "itemviewer")

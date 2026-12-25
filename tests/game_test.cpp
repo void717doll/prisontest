@@ -1166,6 +1166,10 @@ int main(int argc, char** argv) {
     try {
         prison::Data data;
         data.load(argc > 1 ? argv[1] : "..");
+        check(prison::formatPlaytime(0) == "0 seconds" && prison::formatPlaytime(1.9) == "1 second" &&
+                  prison::formatPlaytime(59.99) == "59 seconds" && prison::formatPlaytime(60) == "1 minute" &&
+                  prison::formatPlaytime(3599) == "59 minutes" && prison::formatPlaytime(3600) == "1 hour" &&
+                  prison::formatPlaytime(3334 * 3600 + 12) == "3,334 hours", "playtime uses whole units");
         nativeContent(data);
         goldenBlocks(data);
         permanentUpgrades(data);

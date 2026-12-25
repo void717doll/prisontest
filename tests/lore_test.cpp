@@ -61,6 +61,25 @@ int main(int argc, char** argv) {
         check(plain(multiplayerChat(message, assets)) == "[C] [Miner] Alex: hello", "no empty role prefix");
         message["tag"] = "";
         check(plain(multiplayerChat(message, assets)) == "[C] Alex: hello", "unequipped tag");
+        message["text"] = "check [ITEM] out! [brag] [unknown]";
+        message["item"]["name"] = "Minebomb";
+        message["item"]["count"] = 2;
+        message["inventory"].append(message["item"]);
+        const auto shares = multiplayerChat(message, assets);
+        check(plain(shares) == "[C] Alex: check [Minebomb] (x2) out! [Alex's Inventory] [unknown]" &&
+                  shares[1].link == ChatLink::Player && shares[1].text == "Alex" &&
+                  shares[3].link == ChatLink::Item && shares[5].link == ChatLink::Inventory &&
+                  shares.back().link == ChatLink::None, "inline shares preserve surrounding chat and links");
+        message["item"]["name"] = "Prison Tool (P1)";
+        message["item"]["count"] = 1;
+        message["text"] = "[item][inv][Inventory]";
+        check(plain(multiplayerChat(message, assets)) ==
+                  "[C] Alex: [Prison Tool (P1)][Alex's Inventory][Alex's Inventory]", "adjacent share aliases");
+        message.removeMember("item");
+        message["text"] = "[item]";
+        const auto empty = multiplayerChat(message, assets);
+        check(plain(empty) == "[C] Alex: [Empty hand]" && empty.back().link == ChatLink::None,
+              "empty hand has no tooltip");
         const auto gradient = namedText("&#005155&lc&#075657&lh&r!", white);
         check(plain(gradient) == "ch!" && gradient.size() == 3 && gradient[0].style.bold &&
                   gradient[1].style.bold && !gradient[2].style.bold &&

@@ -78,6 +78,10 @@ void UI::Impl::setPage(std::string name, bool child) {
     ctx.worldError.clear();
     const auto origin = page;
     page = name;
+    if (page == "leaderboard")
+        leaderboardData = ctx.profile["leaderboard"];
+    if (page != "shared_inventory")
+        sharedInventory.reset();
     if (page == "stats" || page == "records")
         page = "statistics";
     if (page.empty() && ctx.playing && !inHub() && game.state["tutorial"].get("status", "") == "new")
@@ -456,8 +460,9 @@ void UI::Impl::slot(Rect box, const std::string& container, int index, const Jso
         draw.rect({box.x + 2, box.y + 2, box.w - 4, box.h - 4},
                   {accent.r, accent.g, accent.b, selected ? .19f : .10f});
     const float inset = selected || hover ? 3 : 5;
-    draw.item({box.x + inset, box.y + inset, box.w - 2 * inset, box.h - 2 * inset}, value,
-              game.state.get("parts_prestige", 0).asInt(), glint);
+    const int prestige = container == "preview" && sharedInventory ? value.get("prestige", 0).asInt()
+                                                                  : game.state.get("parts_prestige", 0).asInt();
+    draw.item({box.x + inset, box.y + inset, box.w - 2 * inset, box.h - 2 * inset}, value, prestige, glint);
     if (!active && !hotbar && value.isObject())
         draw.rect({box.x + 2, box.y + 2, box.w - 4, box.h - 4}, {0, 0, 0, .4f});
     if (selected || hover) {
@@ -487,7 +492,7 @@ void UI::Impl::inventory(Rect box) {
     const float x = box.x + (box.w - size * 9) * 0.5f;
     const float y = box.y + box.h - 4 * size - 32;
     const float gridWidth = size * 9 - 2;
-    const Json& items = game.state["inventory_slots"];
+    const Json& items = sharedInventory ? (*sharedInventory)["inventory"] : game.state["inventory_slots"];
     draw.image({x, y - 29, 22, 22}, "textures/inventory_pack.png");
     label(x + 25, y - 26, "Inventory", 15);
     draw.rect({x + 109, y - 16, gridWidth - 109, 1}, dim(outline, .7f));
@@ -503,7 +508,8 @@ void UI::Impl::inventory(Rect box) {
                 active = index > 0 && (items[index]["id"] == "crystal" || items[index]["id"] == "crystal_dust");
             else if (page == "bin")
                 active = index > 0 && items[index].isObject() && items[index]["id"] != "pickaxe";
-            slot({x + col * size, y + row * size + (row == 3 ? 5.f : 0.f), size - 2, size - 2}, "inventory",
+            slot({x + col * size, y + row * size + (row == 3 ? 5.f : 0.f), size - 2, size - 2},
+                 sharedInventory ? "preview" : "inventory",
                  index, items[index], active);
         }
 }
@@ -539,6 +545,8 @@ void UI::Impl::paint() {
         help();
     else if (page == "pause")
         pause();
+    else if (page == "leaderboard" && ctx.online)
+        leaderboard();
     else if (page == "statistics")
         statistics();
     else if (page == "tutorial")
@@ -561,6 +569,8 @@ void UI::Impl::paint() {
         pets();
     else if (page == "robots")
         robots();
+    else if (page == "shared_inventory" && sharedInventory)
+        inventory(panel((*sharedInventory)["name"].asString() + "'s inventory", 438, 296));
     else if (page == "inventory" || page == "vault" || page.rfind("pouch:", 0) == 0)
         storage();
     else if (page == "milestones")

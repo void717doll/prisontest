@@ -1910,7 +1910,73 @@ void playerViews(Fixture& f) {
     check(equipped != f.readPixels(), "equip animation lowers the held item");
 }
 
+void sharedChat(Fixture& f) {
+    f.fresh();
+    auto& ctx = f.context;
+    ctx.online = true;
+    Value message;
+    message["name"] = "Alex";
+    message["text"] = "[item] [brag] take a look";
+    message["stats"]["firstseen"] = 1700000000;
+    message["stats"]["playtime"] = 3334 * 3600;
+    for (const auto key : {"money", "tokens", "rubies", "sapphires", "blocks"})
+        message["stats"][key] = 12345;
+    auto& bomb = message["item"];
+    bomb = item("minebomb");
+    bomb["name"] = "Minebomb";
+    bomb["count"] = 2;
+    bomb["lore"].append("&#f7c261Minebomb");
+    bomb["lore"].append("Breaks blocks nearby.");
+    message["inventory"].resize(36);
+    message["inventory"][9] = bomb;
+    ctx.say(multiplayerChat(message, ctx.assets), &message);
+    message["inventory"][9] = Value();
+    f.motion({600, 420});
+    f.open("chat");
+    auto link = [&](ChatLink kind) {
+        float x = 19;
+        for (const auto& span : ctx.messages.back().spans) {
+            const float width = f.renderer.textWidth(span.text, 13, span.style);
+            if (span.link == kind)
+                return Point{x + width / 2, 602};
+            x += width;
+        }
+        throw std::runtime_error("missing chat link");
+    };
+    auto pixels = [&] {
+        auto image = f.pixels();
+        // exclude the blinking chat input cursor from comparisons.
+        image.erase(image.begin(), image.begin() + 1280 * 60 * 4);
+        return image;
+    };
+    const auto normal = pixels();
+    f.motion(link(ChatLink::Player));
+    check(pixels() != normal, "hovering a player shows account stats");
+    f.paint("chat-player");
+    f.motion(link(ChatLink::Item));
+    const auto tooltip = pixels();
+    check(tooltip != normal, "hovering a linked item shows its lore");
+    f.paint("chat-item");
+    f.wheel(1);
+    check(pixels() != tooltip, "linked item tooltips scroll");
+    f.click(link(ChatLink::Inventory));
+    check(f.ui.menu() == "shared_inventory", "brag opens a shared inventory");
+    const auto inventory = f.game.state["inventory_slots"];
+    const auto slot = inventorySlot(9, 296);
+    const auto grid = f.pixels();
+    f.motion(slot);
+    check(f.pixels() != grid, "shared slots retain the original item and its tooltip");
+    f.paint("chat-inventory");
+    f.click(slot, SDL_BUTTON_RIGHT);
+    f.drag(slot, inventorySlot(10, 296));
+    check(f.ui.menu() == "shared_inventory" && inventory == f.game.state["inventory_slots"] && ctx.actions.empty(),
+          "shared items cannot be used or moved");
+    ctx.online = false;
+    f.fresh();
+}
+
 void multiplayerChecks(Fixture& f) {
+    sharedChat(f);
     auto& ctx = f.context;
     ctx.playing = false;
     f.open("title");
@@ -1960,9 +2026,25 @@ void multiplayerChecks(Fixture& f) {
     f.renderer.world(mine, position + Vec3{0,1.62f,0}, 0, 0, 72);
     network.draw(ctx, f.renderer, ctx.player, false, 0, 0, .016f);
     f.renderer.beginUI();
+    network.drawHub(f.renderer, mine, {position + Vec3{0,1.62f,0}, 0, 0, false}, 72);
     f.ui.draw();
     if (!f.screenshots.empty())
         f.renderer.screenshot(f.screenshots / "hub.png");
+    auto boardView = [&] {
+        const PlayerCamera camera{{0,3.2f,5}, 0, 0, false};
+        f.renderer.begin(1, mine.skyColor());
+        f.renderer.world(mine, camera.eye, 0, 0, 72);
+        f.renderer.beginUI();
+        network.drawHub(f.renderer, mine, camera, 72);
+        if (!f.screenshots.empty())
+            f.renderer.screenshot(f.screenshots / "spawn-board.png");
+        return f.readPixels();
+    };
+    const auto original = boardView();
+    network.punchHub(f.ui, mine, {0,3.2f,5}, 0, 0);
+    check(boardView() != original, "punching the spawn board changes category");
+    network.punchHub(f.ui, mine, {-7,3.2f,7}, 0, 0);
+    check(f.ui.menu() == "help", "punch the guide station for help");
     f.open("cosmetics");
     f.paint("account-cosmetics");
     f.click({700, 204});
@@ -1973,9 +2055,14 @@ void multiplayerChecks(Fixture& f) {
     f.click({550, 245});
     f.paint("account-effects");
     f.open("");
+    network.queue({"say", "look [item] [inv] here"});
     network.queue({"say","/mine"});
     travel(network);
     check(ctx.profile["mine"].asBool() && !mine.solidAt({0,1,10}), "private mine");
+    check(std::any_of(ctx.messages.begin(), ctx.messages.end(), [](const ChatLine& line) {
+        return line.share && line.text.find("[Prison Tool (P1)] [TestMiner's Inventory] here") != std::string::npos &&
+               (*line.share)["inventory"].size() == 36 && !(*line.share)["item"]["lore"].empty();
+    }), "chat shares a native pickaxe and inventory through the api");
     f.key(ctx.settings["inventory_key"].asInt());
     check(f.ui.menu() == "inventory", "private mine opens the regular inventory");
     f.key(SDLK_ESCAPE);
@@ -2002,6 +2089,15 @@ void multiplayerChecks(Fixture& f) {
     network.queue({"say","/spawn"});
     travel(network);
     check(!ctx.profile["mine"].asBool(), "return to spawn");
+    network.queue({"say", "/lb"});
+    for (int i = 0; i < 500 && f.ui.menu() != "leaderboard"; ++i) {
+        network.update(ctx, f.ui, f.game, mine, position, yaw);
+        SDL_Delay(10);
+    }
+    check(f.ui.menu() == "leaderboard" && ctx.profile["leaderboard"]["blocks_mined"][0]["name"] == "TestMiner",
+          "leaderboard ranks saved multiplayer blocks");
+    f.paint("leaderboard");
+    f.key(SDLK_ESCAPE);
     network.queue({"say", "/mine"});
     travel(network);
     check(mine.blockId(target).empty() && f.game.state["blocks_mined"].asDouble() == blocks + 1,

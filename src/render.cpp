@@ -1252,20 +1252,27 @@ void Renderer::billboard(Vec3 position, float size, const std::string& path, flo
     quad({-size * .5f, -size * .5f, size, size}, 0, 1, 1, 0);
     glPopMatrix();
 }
-void Renderer::mineHologram(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov, int rank,
-                            const Json& shaft) {
-    Vec3 relative = Vec3{0, float(mine.maximum().y + 4), float(mine.maximum().z - 1)} - eye;
+bool Renderer::project(Vec3 point, Vec3 eye, float yaw, float pitch, float fov, float& x, float& y) const {
+    Vec3 relative = point - eye;
     Vec3 forward{-std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch)};
     float depth = relative.x * forward.x + relative.y * forward.y + relative.z * forward.z;
     if (depth <= .05f)
-        return;
+        return false;
     float horizontal = relative.x * std::cos(yaw) - relative.z * std::sin(yaw);
     float vertical = relative.x * std::sin(yaw) * std::sin(pitch) + relative.y * std::cos(pitch) +
                      relative.z * std::cos(yaw) * std::sin(pitch);
     float tangent = std::tan(fov * 3.14159265f / 360);
-    float x = width() * (.5f + horizontal / (depth * tangent * (float(p->w) / p->h)) * .5f);
-    float y = height() * (.5f - vertical / (depth * tangent) * .5f);
+    x = width() * (.5f + horizontal / (depth * tangent * (float(p->w) / p->h)) * .5f);
+    y = height() * (.5f - vertical / (depth * tangent) * .5f);
     if (x < -210 || x > width() + 210 || y < -50 || y > height() + 50)
+        return false;
+    return true;
+}
+
+void Renderer::mineHologram(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov, int rank,
+                            const Json& shaft) {
+    float x, y;
+    if (!project({0, float(mine.maximum().y + 4), float(mine.maximum().z - 1)}, eye, yaw, pitch, fov, x, y))
         return;
     const Color tint = rankColor(p->data, rank);
     std::array<std::string, 2> lines = {"Your Mine",
