@@ -1,7 +1,7 @@
 # desktop builds
 
 `.github/workflows/prisoncpp.yml` builds this native source on branch pushes,
-pull requests, `v*` tags and manual runs. every successful run uploads all ten
+pull requests, `v*` tags and manual runs. every successful run uploads all 14
 packages, checksums and release notes as the `prisontest-packages` artifact.
 pushes to the default branch, version tags and manual runs also publish a release
 in this same repository after every platform succeeds. pull requests and pushes
@@ -14,12 +14,12 @@ to other branches only upload artifacts.
    or enter a new version such as `v0.1.5` to override it.
 3. when the run succeeds, download a package from this repository's release,
    or get `prisontest-packages` from the run's artifacts or summary link.
-4. the artifact contains the ten packages and `SHA256SUMS.txt` in `assets/`,
+4. the artifact contains the 14 packages and `SHA256SUMS.txt` in `assets/`,
    with the release description in `notes.md`.
 
 artifacts expire after 14 days; release attachments remain available. each
 platform also uploads its own artifact, even if another platform fails later.
-the combined bundle and release require all five platform builds to pass.
+the combined bundle and release require all nine platform builds to pass.
 
 releases use the built-in `GITHUB_TOKEN`, with `contents: write` granted only
 to the release job. no cross-repository token or secret is needed. new tags
@@ -31,6 +31,9 @@ published versions stay unchanged; use a new version for new packages.
 
 | target | runner | packages |
 | --- | --- | --- |
+| chromeos linux x64 and arm64 | debian bookworm on ubuntu 24.04 | deb for the linux environment |
+| freebsd x64 | freebsd 15.2 vm | tar.gz with system dependencies |
+| openbsd x64 | openbsd 8.0 vm | tar.gz with system dependencies |
 | linux x64 | ubuntu 22.04 | deb, rpm, AppImage and tar.gz |
 | windows x64 | windows 2022, MSYS2 UCRT64 | .exe installer and portable zip |
 | windows x86 (win32) | windows 2022, MSYS2 MINGW32 | 32-bit .exe installer and portable zip |
@@ -40,8 +43,7 @@ published versions stay unchanged; use a new version for new packages.
 the workflow only builds and packages. it configures `BUILD_TESTING=OFF`, does
 not run the client or tests. game assets are packaged from the checkout.
 
-new runs wait for an active run in the same concurrency group. build jobs have
-a 30-minute limit. after changing the workflow, start a new **Run workflow**;
+new runs wait for an active run in the same concurrency group. bsd jobs have a 60-minute limit. other builds have 30 minutes. after changing the workflow, start a new **Run workflow**;
 rerunning an old job keeps its original commit.
 
 the executable is `prisontest` on linux and macos, and `prisontest.exe` on windows.
@@ -56,7 +58,7 @@ so it does not depend on a certificate path from the build machine.
 
 every client build stages the files in `resources.txt` beside the executable,
 or inside the macos app's Resources directory. packages install the same files
-under `share/prisoncpp` on linux/windows and `Contents/Resources` on macos,
+under `share/prisoncpp` on linux, chromeos, bsd and windows and `Contents/Resources` on macos,
 keeping the `ui/`, `textures/`, `sounds/`, `fonts/` and `data/` layout.
 the first launch works offline. `--assets PATH` selects another local asset folder.
 

@@ -9,6 +9,10 @@ import shutil
 
 
 PACKAGES = (
+    ("chromeos-x64", "deb"),
+    ("chromeos-arm64", "deb"),
+    ("freebsd-x64", "tar.gz"),
+    ("openbsd-x64", "tar.gz"),
     ("linux-x64", "tar.gz"),
     ("linux-x64", "deb"),
     ("linux-x64", "rpm"),
@@ -49,6 +53,9 @@ def prepare(tag, artifacts, output):
 
 - windows: choose x64 or x86 (win32) and run the .exe installer. for a portable copy, extract the zip and run `prisontest.cmd`.
 - linux: run the AppImage, install the deb/rpm, or extract the tar.gz and run `usr/bin/prisontest`.
+- chromeos: enable the linux development environment, then install the x64 or arm64 .deb for your device.
+- freebsd 15.2 amd64: install dependencies with `sudo pkg install sdl2 libglvnd freetype2 png jsoncpp curl`, extract the archive and run `./bin/prisontest`.
+- openbsd 8.0 amd64: install dependencies with `doas pkg_add sdl2 png jsoncpp curl`, extract the archive and run `./bin/prisontest`.
 - macos: extract the zip and open `prisontest.app`. choose apple silicon or intel for your mac.
 
 the linux tar.gz needs SDL2, OpenGL, FreeType, libpng and libcurl from your
@@ -61,7 +68,7 @@ are not signed.
 all game assets are included. the first launch works offline without an asset download or cache.
 existing worlds remain in the normal per-user save directory.
 
-SHA256SUMS.txt contains checksums for all ten packages. use the named client
+SHA256SUMS.txt contains checksums for all {len(sources)} packages. use the named client
 packages above; github's automatic source archives are not playable builds.
 """, encoding="utf-8")
     print(f"release: staged {len(sources)} packages and checksums in {assets}")

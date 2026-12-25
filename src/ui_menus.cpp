@@ -92,7 +92,7 @@ void UI::Impl::title() {
 void UI::Impl::credits() {
     Rect box = panel("Credits", 440, 282);
     label(box.x + 24, box.y + 62, "Pramsing", 17);
-    label(box.x + 24, box.y + 87, "Original concept", 14);
+    label(box.x + 24, box.y + 87, "Game direction inspired by VexedMC", 14);
     label(box.x + 24, box.y + 128, "void717doll", 17);
     label(box.x + 24, box.y + 153, "Game adaptation", 14);
     label(box.x + 24, box.y + 194, "themightyglider", 17);

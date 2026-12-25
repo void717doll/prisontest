@@ -204,8 +204,81 @@ jobs:
           retention-days: 14
           compression-level: 0
 
+  bsd:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: freebsd
+            version: '15.2'
+          - system: openbsd
+            version: '8.0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: cross-platform-actions/action@db61eca8a6cb4d8310b1822dc596b86eac820d4e # v1.9.0
+        with:
+          operating_system: ${{ matrix.system }}
+          version: ${{ matrix.version }}
+          shell: sh
+      - name: build and package
+        shell: cpa.sh {0}
+        run: |
+          set -eu
+          case "$(uname -s)" in
+            FreeBSD) sudo pkg install -y cmake ninja pkgconf sdl2 libglvnd freetype2 png jsoncpp curl ;;
+            OpenBSD) sudo pkg_add cmake ninja sdl2 png jsoncpp curl ;;
+          esac
+          export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig:/usr/X11R6/lib/pkgconfig
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DPRISON_VERSION="${{ needs.prepare.outputs.version }}"
+          cmake --build build --parallel 2
+          cpack --config build/CPackConfig.cmake -B build/packages
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: prisontest-${{ matrix.system }}-x64
+          path: build/packages/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  chromeos:
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    container: debian:bookworm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    steps:
+      - name: linux environment dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential cmake ninja-build pkg-config libsdl2-dev libgl-dev libfreetype-dev libpng-dev libjsoncpp-dev libcurl4-openssl-dev dpkg-dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: package for chromeos linux
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DPRISON_VERSION="${{ needs.prepare.outputs.version }}"
+          cmake --build build --parallel 2
+          cpack -G DEB --config build/CPackConfig.cmake -B build/packages
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: prisontest-chromeos-${{ matrix.arch }}
+          path: build/packages/*.deb
+          if-no-files-found: error
+          retention-days: 14
+
   packages:
-    needs: [prepare, unix, windows]
+    needs: [prepare, unix, windows, bsd, chromeos]
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     env:
@@ -236,7 +309,7 @@ jobs:
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           [download all platform packages]($BUNDLE_URL)
 
-          the bundle contains all ten packages and SHA256SUMS.txt in assets/.
+          the bundle contains all platform packages and SHA256SUMS.txt in assets/.
           release runs publish these files in this repository after all platforms succeed.
           EOF
 

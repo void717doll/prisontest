@@ -7,6 +7,14 @@ and start again with your gear.
 [download prisontest](https://github.com/void717doll/prisontest/releases)
 for windows, macos or linux. the game runs offline.
 
+### additional builds
+
+- chromeos — enable the linux development environment and install the matching debian package. use x64 for intel or amd and arm64 for arm chromebooks.
+- freebsd 15.2 amd64 — install `sdl2 libglvnd freetype2 png jsoncpp curl` with `pkg install`.
+- openbsd 8.0 amd64 — install `sdl2 png jsoncpp curl` with `pkg_add`.
+
+on bsd, extract the archive and run `./bin/prisontest` from the extracted directory. keep `share` next to `bin`.
+
 ## playing
 
 choose **Singleplayer** and create a world. the tutorial walks you through
@@ -95,7 +103,7 @@ checks in the workspace repositories.
 
 ## credits and license
 
-- Pramsing — original concept.
+- Pramsing — game direction inspired by VexedMC.
 - void717doll — adaptation of the original concept.
 - themightyglider — [breaking rock](https://opengameart.org/content/breaking-rock) (CC0).
 

@@ -57,6 +57,8 @@ elseif(WIN32)
         "${SDL2_RUNTIME_PREFIX}/share/licenses/curl"
         "${SDL2_RUNTIME_PREFIX}/share/licenses/libpng"
         DESTINATION "${PRISON_DATA_DESTINATION}/licenses")
+elseif(CMAKE_SYSTEM_NAME MATCHES "^(FreeBSD|OpenBSD)$")
+    install(TARGETS prisoncpp RUNTIME DESTINATION bin)
 else()
     # jsoncpp's soname differs between supported debian and ubuntu releases.
     set_target_properties(prisoncpp PROPERTIES INSTALL_RPATH "$ORIGIN/../lib/prisoncpp")
@@ -145,6 +147,9 @@ if(WIN32)
     endif()
 elseif(APPLE)
     set(CPACK_GENERATOR ZIP)
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/")
+elseif(CMAKE_SYSTEM_NAME MATCHES "^(FreeBSD|OpenBSD)$")
+    set(CPACK_GENERATOR TGZ)
     set(CPACK_PACKAGING_INSTALL_PREFIX "/")
 else()
     set(CPACK_GENERATOR "TGZ;DEB;RPM")
