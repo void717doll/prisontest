@@ -293,13 +293,19 @@ double scaledCost(const Game& game, double base) {
     const double power = std::max(1.0, field(game.data.balance, "prestige_cost_growth_power", 7));
     const double total = field(game.state, "total_prestige", progressLimit, progressLimit);
     // keep the curve continuous when the first rebirth ends the opening climb.
-    const double cycle = integer(game.data.balance, "prestiges_per_rebirth", 101);
+    const double cycle = integer(game.data.balance, "prestiges_per_rebirth", 1001);
     const double opening = 1 + std::min(total, cycle) * growth;
     const double latePower = field(game.data.balance, "rebirth_cost_growth_power", power);
     const double factor = std::pow(opening, power) * std::pow((1 + total * growth) / opening, latePower);
     if (!std::isfinite(factor))
         return cap(game);
-    return std::max(base, std::floor(currency(game, base * factor)));
+    double fraction = 1;
+    const int fullPrice = integer(game.data.balance, "full_price_prestige", 30);
+    if (total >= 1 && total < fullPrice) {
+        const double start = field(game.data.balance, "early_prestige_cost_fraction", 1, 1);
+        fraction = start + (1 - start) * (total - 1) / (fullPrice - 1);
+    }
+    return std::max(1., std::floor(currency(game, base * factor * fraction)));
 }
 double priceScale(const Game& game, int level) {
     const Json& p = game.data.enchants["progression_scaling"];
@@ -816,12 +822,11 @@ void Game::loadSnapshot(const Json& snapshot) {
     state["parts_prestige"] = integer(snapshot, "parts_prestige", 0, 2147483646);
     state["rank_index"] =
         std::clamp(integer(state, "rank_index"), 0, std::max(0, static_cast<int>(data.ranks.size()) - 1));
-    const double cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
-    // keep lifetime purchases intact for worlds that completed shorter cycles.
+    // preserve earned lifetime counts even for worlds that finished shorter cycles.
     state["prestige_level"] = std::min(field(state, "prestige_level"), double(rebirthTarget()));
-    state["total_prestige"] =
-        std::min(progressLimit, std::max(field(state, "total_prestige"),
-                                         field(state, "rebirth") * cycle + field(state, "prestige_level")));
+    state["total_prestige"] = std::max(field(state, "total_prestige"),
+                                       field(state, "rebirth") + field(state, "prestige_level"));
+    state["total_prestige"] = std::min(progressLimit, state["total_prestige"].asDouble());
     if (progressCount(state["total_prestige"]) > 0 && !data.ranks.empty()) {
         // older saves can be partway through a paid climb.
         const int paid = integer(snapshot, "prepaid_rank", state["rank_index"].asInt(), data.ranks.size() - 1);
@@ -1264,8 +1269,8 @@ double Game::rankCost(int index) const {
     return scaledCost(*this, std::max(base, std::floor(currency(*this, base * multiplier))));
 }
 int Game::rebirthTarget() const {
-    const int first = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101) - 1);
-    const int step = integer(data.balance, "extra_prestiges_per_rebirth", 25);
+    const int first = std::max(1, integer(data.balance, "prestiges_per_rebirth", 1001) - 1);
+    const int step = integer(data.balance, "extra_prestiges_per_rebirth", 500);
     return static_cast<int>(std::min<double>(std::numeric_limits<int>::max() - 1,
                                              first + field(state, "rebirth") * step));
 }
@@ -1316,7 +1321,7 @@ Result Game::autoProgression(bool rewardsPending) {
     if (!goal)
         return 0;
     const auto completed = progressCount(state["rebirth"]);
-    if (goal == integer(data.balance, "prestiges_per_rebirth", 101))
+    if (goal == integer(data.balance, "prestiges_per_rebirth", 1001))
         return completed;
     return completed + (integer(state, "prestige_level") >= goal);
 }
@@ -1462,7 +1467,7 @@ Result Game::prestige(bool confirmed) {
         message += " Spend prestige points in /prestigeshop.";
     for (const auto& rank : data.ranks) {
         const int goal = integer(rank, "reward_prestige");
-        const bool rebirthReward = goal == integer(data.balance, "prestiges_per_rebirth", 101);
+        const bool rebirthReward = goal == integer(data.balance, "prestiges_per_rebirth", 1001);
         if (goal && (rebirthReward ? !next : next == goal)) {
             message += " New reward in /rankrewards.";
             break;

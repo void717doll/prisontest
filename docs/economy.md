@@ -1,43 +1,42 @@
-# economy simulation · 0.1.119
+# economy simulation · 0.1.122
 
 run from the client directory after configuring cmake. the last argument sets the number of rebirths per profile.
 
 ```sh
 cmake --build build --target economy_sim
-build/economy_sim . 10 > economy.csv
+build/economy_sim . 3 > economy.csv
 ```
 
 each row covers one lifetime prestige. seconds includes the wait at rank Z. cycle_seconds resets after each rebirth. total_seconds accumulates across cycles. automine_seconds_spent is the time balance required at the selected speed.
 
 ## findings
 
-the first climb runs through A–Z. from P1 onward the mine stays at Z. each prestige subtracts one combined price including all 25 rank purchases and the fee of twice the Z price. unspent money carries over. each rebirth resets the visible prestige to p0 and adds 25 to the next target. reaching p100, p125 or p150 unlocks the corresponding paid rebirth step. older saves get credit for ranks already purchased. after the first climb, z_seconds covers the entire prestige.
+the first climb runs through A–Z. from P1 onward the mine stays at Z. each prestige subtracts one combined price including all 25 rank purchases and the fee of twice the Z price. unspent money carries over. each rebirth resets prestige to P0. rebirth becomes available at P1000, then P1500, then P2000, increasing by 500 each time. the rebirth purchase counts as another lifetime prestige.
 
-the opening cost exponent is 5.2 through the first 101 prestiges, then 2.25. raising the opening exponent to 6.5 in a trial without golden events pushed the mixed profile above 1,100 hours. the selected curve aims for roughly 100 mining hours in the mixed profile. the previous 101x rampage cap yielded a 7.5 hour first cycle at 15 hits per second. the 3x cap raises that to 22.7 hours. golden blocks now use a 5–15 minute active mining timer, with a mean wait of 10 minutes before the next eligible break.
+the price multiplier starts at 27% of the scaled price at P1 and rises linearly to full price at P30. the growth exponent is 2.8 through lifetime prestige 1001, then 2.25.
 
 | first cycle | mixed minutes for this prestige | mixed cumulative hours |
 |---|---:|---:|
-| 1 | 29.6 | 0.5 |
-| 10 | 25.2 | 5.1 |
-| 25 | 28.2 | 11.7 |
-| 50 | 65.3 | 31.1 |
-| 75 | 101.9 | 58.3 |
-| 101 | 170.6 | 112.8 |
+| 1 | 29.56 | 0.49 |
+| 2 | 5.92 | 0.59 |
+| 3 | 8.52 | 0.73 |
+| 10 | 20.53 | 2.34 |
+| 25 | 5.09 | 3.80 |
+| 50 | 2.05 | 5.18 |
+| 100 | 1.33 | 6.24 |
+| 250 | 2.93 | 11.28 |
+| 500 | 5.87 | 28.27 |
+| 750 | 8.52 | 58.63 |
+| 1000 | 12.86 | 104.90 |
+| rebirth | 12.19 | 105.11 |
 
 ## mining hours per rebirth
 
 | rebirth | manual 6 | manual 15 | auto 10 | sessions 6 | sell crystals 6 | mixed 6 |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 | 60.60 | 22.73 | 6980.36 | 138.99 | 33.39 | 112.82 |
-| 2 | 238.14 | 89.48 | 34665.56 | 565.73 | 17.30 | 43.13 |
-| 3 | 364.81 | 137.16 | 52788.89 | 873.90 | 14.49 | 52.74 |
-| 4 | 516.48 | 193.95 | 74898.61 | 1223.96 | 14.59 | 55.81 |
-| 5 | 696.21 | 261.52 | 100825.00 | 1651.90 | 15.60 | 42.60 |
-| 6 | 900.52 | 338.29 | 130387.22 | 2138.09 | 19.50 | 46.89 |
-| 7 | 1125.02 | 422.61 | 162885.56 | 2671.93 | 24.04 | 53.63 |
-| 8 | 1384.97 | 521.17 | 199312.78 | 3290.31 | 28.57 | 49.86 |
-| 9 | 1778.87 | 670.42 | 253949.17 | 4227.31 | 32.94 | 65.47 |
-| 10 | 2253.85 | 849.43 | 321758.33 | 5355.75 | 36.48 | 87.60 |
+| 1 | 67.70 | 25.50 | 9085.00 | 156.65 | 15.93 | 105.11 |
+| 2 | 273.20 | 102.55 | 39668.61 | 649.14 | 16.91 | 48.37 |
+| 3 | 549.58 | 206.45 | 79586.94 | 1305.90 | 21.72 | 62.39 |
 
 ## assumptions and limits
 
