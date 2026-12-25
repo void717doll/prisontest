@@ -14,6 +14,11 @@ void Game::loadDailyRewards() {
     state["daily_rewards"] = std::move(daily);
 }
 
+int Game::activityPoints(int base) const {
+    const int steps = std::min<::Json::Int64>(8, progressCount(state["total_prestige"]) / 250);
+    return base + (base * steps + 2) / 4;
+}
+
 std::vector<Milestone> Game::milestones() const {
     std::vector<Milestone> rows;
     for (const auto& track : data.systems["achievements"]) {
@@ -32,6 +37,8 @@ std::vector<Milestone> Game::milestones() const {
         while (rows.back().target > 0 && progress >= rows.back().target && rows.back().target <= MaxProgress / 2)
             add(rows.back().target * 2, rows.back().points + step);
     }
+    for (auto& row : rows)
+        row.points = activityPoints(row.points);
     return rows;
 }
 

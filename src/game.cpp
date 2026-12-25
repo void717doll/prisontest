@@ -1207,8 +1207,11 @@ double Game::boost(const std::string& type) const {
     const std::string kind = rewardKind(type);
     if (kind.empty())
         return 1.0;
-    double value =
-        1 + field(state, "total_prestige") * field(data.balance, "prestige_money_boost_per_level", .1);
+    // lifetime prestige includes the purchase that rolls each cycle back to p0.
+    const double rebirths = field(state, "rebirth");
+    const double prestiges = std::max(0., field(state, "total_prestige") - rebirths);
+    double value = 1 + prestiges * field(data.balance, "prestige_boost_per_level", .01) +
+                   rebirths * field(data.balance, "rebirth_boost_per_level", .10);
     if (kind == "money") {
         int tiers = 0;
         for (const auto& tier : state["enchant_prestige"])
@@ -1450,8 +1453,11 @@ Result Game::prestige(bool confirmed) {
     const auto rewardKey = std::to_string(next);
     const double rewardScale = 1 + std::floor(std::log2(1 + field(state, "rebirth")));
     const double tokens = field(state, "tokens");
-    state["tokens"] = std::floor(currency(
-        *this, tokens + rewardScale * field(data.balance["prestige_token_rewards"], rewardKey.c_str())));
+    const auto& payouts = data.balance["prestige_token_rewards"];
+    double bonus = field(payouts, rewardKey.c_str());
+    if (next > 100 && next % 50 == 0)
+        bonus = field(payouts, "100") * std::sqrt(next / 100.);
+    state["tokens"] = std::floor(currency(*this, tokens + rewardScale * bonus));
     addStatistic("tokens_earned", state["tokens"].asDouble() - tokens);
     completePrestigeRecord();
     state["total_prestige"] = total + 1;
@@ -1461,6 +1467,8 @@ Result Game::prestige(bool confirmed) {
     std::string message = next ? "Prestige P" + std::to_string(next) + "." :
         "Rebirth " + compact(progressCount(state["rebirth"])) + " · P0. Next target: P" +
         std::to_string(rebirthTarget()) + ".";
+    if (bonus > 0)
+        message += " +" + compact(state["tokens"].asDouble() - tokens) + " tokens.";
     if (next == 0)
         message += " Choose a permanent perk in /perks.";
     else if (total == 0)

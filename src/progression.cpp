@@ -54,7 +54,7 @@ void Game::loadProgression() {
             Json contract = definition;
             contract["goal"] = std::max(1, amount(active["goal"], 1100000000));
             contract["progress"] = amount(active["progress"], contract["goal"].asInt());
-            contract["points"] = amount(active["points"], 220000) + amount(active["materials"], 1000);
+            contract["points"] = amount(active["points"], 660000) + amount(active["materials"], 1000);
             contract.removeMember("materials");
             contract["region"] = place["id"];
             contract["serial"] = std::max<::Json::Int64>(1, progressCount(active["serial"]));
@@ -79,8 +79,8 @@ void Game::loadProgression() {
             const auto& place = find(regions, saved["region"].isString() ? saved["region"].asString() : "");
             trip["region"] = place.isObject() ? place["id"] : Json("quarry");
             const auto& route = find(data.systems["expeditions"]["routes"], trip["region"].asString());
-            trip["points"] = std::min(route["points"].asInt() * tripStage,
-                                      amount(saved["points"], 52000) + amount(saved["materials"], 1000));
+            trip["points"] = std::min(activityPoints(route["points"].asInt() * tripStage),
+                                      amount(saved["points"], 156000) + amount(saved["materials"], 1000));
             trip.removeMember("material");
             trip.removeMember("materials");
             trip["goal"] = std::max<::Json::Int64>(1, progressCount(saved["goal"], 100000000LL * tripStage));
@@ -302,7 +302,7 @@ Json Game::contractChoices() const {
     for (unsigned i = 0; i < 3 && i < definitions.size(); ++i) {
         Json quote = definitions[unsigned((round + i) % definitions.size())];
         quote["goal"] = quote["goal"].asInt() * stage;
-        quote["points"] = quote["points"].asInt() * stage;
+        quote["points"] = activityPoints(quote["points"].asInt() * stage);
         quote["region"] = region["id"];
         quote["round"] = round;
         choices.append(std::move(quote));
@@ -345,7 +345,7 @@ Json Game::expeditionQuote(int inventoryIndex) const {
     const int stage = completionStage(statistic("expeditions_completed"));
     const double discount = 1 - std::clamp(amount(pet["level"], 75), 1, 75) * .002;
     quote["goal"] = ::Json::Int64(std::ceil(route["blocks"].asDouble() * stage * discount));
-    quote["points"] = route["points"].asInt() * stage;
+    quote["points"] = activityPoints(route["points"].asInt() * stage);
     quote["loot"].append(route["loot"]);
     return quote;
 }

@@ -431,7 +431,12 @@
       {"prestige": 10, "money": 2.5e8, "tokens": 5e8, "points": 10, "crystal_tier": 3},
       {"prestige": 25, "money": 2.5e9, "tokens": 5e9, "points": 15, "crystal_tier": 4},
       {"prestige": 50, "money": 2.5e10, "tokens": 5e10, "points": 20, "crystal_tier": 5},
-      {"prestige": 100, "money": 2.5e11, "tokens": 5e11, "points": 30, "crystal_tier": 6}
+      {"prestige": 100, "money": 2.5e11, "tokens": 5e11, "points": 30, "crystal_tier": 6},
+      {"prestige": 250, "money": 2e12, "tokens": 1.25e12, "points": 45, "crystal_tier": 7},
+      {"prestige": 500, "money": 1e13, "tokens": 2.5e12, "points": 60, "crystal_tier": 8},
+      {"prestige": 1000, "money": 6e13, "tokens": 5e12, "points": 90, "crystal_tier": 9},
+      {"prestige": 2500, "money": 3e14, "tokens": 1e13, "points": 120, "crystal_tier": 10},
+      {"prestige": 4500, "money": 9e14, "tokens": 2e13, "points": 150, "crystal_tier": 10}
     ]
   },
   "vault": {

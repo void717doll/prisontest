@@ -346,15 +346,15 @@ def check(root):
         previous_target = row["blocks"]
 
     milestones = systems["daily_rewards"]["milestones"]
-    require([row["prestige"] for row in milestones] == [0, 1, 5, 10, 25, 50, 100],
+    require([row["prestige"] for row in milestones] == [0, 1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 4500],
             "daily: invalid prestige milestones")
     previous = {"money": 0, "tokens": 0, "points": 0, "crystal_tier": 1}
     for row in milestones:
         for wallet in ("money", "tokens", "points"):
-            require(numeric(row[wallet], 1) and previous[wallet] < row[wallet] <= 1e12,
+            require(numeric(row[wallet], 1) and previous[wallet] < row[wallet] <= (1000 if wallet == "points" else 1e15),
                     f"daily: invalid {wallet} reward")
         require(type(row["points"]) is int and type(row["crystal_tier"]) is int and
-                previous["crystal_tier"] <= row["crystal_tier"] <= 6, "daily: invalid points/crystal tier")
+                previous["crystal_tier"] <= row["crystal_tier"] <= 10, "daily: invalid points/crystal tier")
         previous = row
 
     expeditions = systems["expeditions"]

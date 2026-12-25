@@ -78,7 +78,7 @@
           "body": [
             "Mine stone for money and ore for tokens. Spend money on ranks and tokens on pickaxe enchants. Climb to Z once. From P1 onward, prestige directly and keep leftover money.",
             "Open More from your inventory, then choose Milestones. Each track shows what counts, how far you have to go and how many points you can earn.",
-            "Claim all collects every ready tier across all tracks. Spend points in the Point Shop or on mine upgrades. Your progress stays with this world through prestige and rebirth.",
+            "Claim all collects every ready tier across all tracks. Every 250 lifetime prestiges adds 25% to milestone points, new contracts, expeditions and shaft floor points, up to triple points at 2000. Spend points in the Point Shop or on mine upgrades. Your progress stays with this world through prestige and rebirth.",
             "After the last listed tier, the next target doubles and pays more points. Choose Auto bonuses to see mining payouts."
           ],
           "keywords": ["achievements", "milestones", "points", "claim", "prestige"]
@@ -114,9 +114,9 @@
             "open Skill tree in the prestige shop to see all three branches. the second and third choices in money each add one guaranteed hit, tokens add five seconds of double ore each, and XP adds four seconds to reach a golden block each. each rebirth grants a permanent +25% choice for money, tokens or XP. the first choice on each track extends its matching mining Rush from 45 to 60 seconds. click twice to confirm. perks stack with shop levels and unused choices carry over. existing worlds receive credit for past progress.",
             "open Prestige rewards on your pickaxe or use /rankrewards. manual and automatic prestiges count. every rebirth repeats the milestones and unclaimed items carry over.",
             "P10 gives a rename token and 15 points. P25 gives 6 hours of automine time and 25 points. P50 gives 16 tier 20 mine bombs and 50 points. P75 gives a tier 10 crystal and 75 points. its tier grows on the same schedule as the rebirth crystal.",
-            "rebirth 1 gives an unidentified tier 12 crystal and 125 points. the crystal gains one tier at rebirths 2, 4, 8 and every doubling after that. each new cycle adds 50% of the original points to every milestone, rounded down. stacked rewards pay out oldest first.",
+            "rebirth 1 gives an unidentified tier 12 crystal and 300 points. the crystal gains one tier at rebirths 2, 4, 8 and every doubling after that. each new cycle adds 50% of the original points to every milestone, rounded down. stacked rewards pay out oldest first.",
             "In Settings under Gameplay, Auto Rank Up buys every affordable rank while mining rewards are still coming in. Auto Prestige spends your money at rank Z once you can afford the fee and pending enchant and bomb rewards have settled. It keeps all unspent cash and includes rebirths. From P1 onward only Auto Prestige is needed. Both switches start off in each world.",
-            "The first prestige costs twice the price of rank Z. After P1, the mine stays at its final tier. Each prestige shows one total that includes every rank cost plus the fee. Previously paid ranks in older saves count toward that total. The P1 to P2 price starts at 27% of the full combined price. This discount fades through P30. Reach P1000 and pay the displayed rebirth cost to return to P0. Each rebirth raises the next target by 500 levels. Check /rankrewards for your next target, starting at P1000, then P1500 and P2000. Your lifetime prestige and gear stay with you. Price growth slows after the first rebirth. Automatic token payouts repeat each cycle at P1, 2, 3, 5, 10, 15, 20, 30, 40, 50, 75 and 100. Payouts rise to 2x in cycle 2, 3x in cycle 4 and gain another step at each doubling. Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
+            "The first prestige costs twice the price of rank Z. After P1, the mine stays at its final tier. Each prestige shows one total that includes every rank cost plus the fee. Previously paid ranks in older saves count toward that total. The P1 to P2 price starts at 26% of the full combined price. This discount fades through P30. Reach P1000 and pay the displayed rebirth cost to return to P0. Each rebirth raises the next target by 500 levels. Check /rankrewards for your next target, starting at P1000, then P1500 and P2000. Your lifetime prestige and gear stay with you. Each prestige adds 1% and each rebirth adds 10% to mining money, tokens and pickaxe EXP. These bonuses add together across cycles. The rebirth purchase counts only as a rebirth. Automatic token payouts repeat each cycle at P1, 2, 3, 5, 10, 15, 20, 30, 40, 50, 75 and 100, then every 50 levels. From P150, the P100 payout scales with the square root of (prestige divided by 100). Payouts rise to 2x in cycle 2, 3x in cycle 4 and gain another step at each doubling. Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
           ],
           "keywords": [
             "rank",
@@ -173,7 +173,7 @@
           "body": [
             "with a level 1000+ pickaxe, mining can awaken a boss on the platform above the middle of the mine. use /boss to view it.",
             "you have three minutes. each block you break directly with your pickaxe anywhere in the mine deals 1 damage. enchant clears and mine bombs do not count.",
-            "Stone Titan is available first, Crystal Colossus at 25 total prestige and Ember Titan at 100. each victory awards points and one crystal; /boss shows their rewards. if inventory is full, free a slot and choose Collect Crystal or use /boss claim.",
+            "Stone Titan is available first, Crystal Colossus at 25 total prestige and Ember Titan at 100. Frost, Obsidian, Solar, Void and Eclipse Titans unlock at 250, 500, 1000, 2500 and 4500 total prestige. each victory awards points and one crystal; /boss shows their rewards. if inventory is full, free a slot and choose Collect Crystal or use /boss claim.",
             "encounters have a 30-minute cooldown. the fight and its timers save with the world. entering a challenge shaft, changing mine regions or starting the autominer ends an active encounter."
           ],
           "keywords": ["boss", "bosses", "titan", "colossus", "pickaxe", "points", "crystal"]
@@ -407,7 +407,7 @@
           "title": "daily rewards and streaks",
           "body": [
             "open /daily or /rewards to claim money, tokens, one unidentified crystal and points once per utc calendar day. a fresh world starts at 1m money, 1m tokens, a T1 crystal and 5 points.",
-            "base rewards increase at total prestige 1, 5, 10, 25, 50 and 100. each rebirth adds 50% to money, tokens and points, up to 100 rebirths; total prestige keeps your reward tier through rebirth.",
+            "base rewards increase at total prestige 1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500 and 4500. each rebirth adds 50% to money, tokens and points, up to 100 rebirths; total prestige keeps your reward tier through rebirth.",
             "each consecutive claim adds 10% to money, tokens and points, up to 3.9x at day 30. crystal tier also improves at streak days 7 and 14 and the first two rebirths, up to T10. there is always one crystal per claim.",
             "claims reset at 00:00 UTC. missing a day resets the streak to 1, while prestige, rebirth and your best streak stay. a full inventory leaves the entire reward unclaimed until its crystal fits. rewards and streaks belong to each world."
           ],

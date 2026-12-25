@@ -37,7 +37,7 @@ Json Game::shaftFloor(::Json::Int64 depth) const {
     floor["goal"] = config["base_blocks"].asInt() + band * config["blocks_per_band"].asInt();
     floor["dig_scale"] = condition["dig_scale"].asDouble() * (1 + band * .10);
     const int rewardScale = depth % config["milestone_interval"].asInt() == 0 ? 2 : 1;
-    floor["points"] = (config["clear_points"].asInt() + band) * rewardScale;
+    floor["points"] = activityPoints((config["clear_points"].asInt() + band) * rewardScale);
     return floor;
 }
 

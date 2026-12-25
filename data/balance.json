@@ -3,7 +3,8 @@
   "currency_cap": 9e+33,
   "prestiges_per_rebirth": 1001,
   "extra_prestiges_per_rebirth": 500,
-  "prestige_money_boost_per_level": 0.1,
+  "prestige_boost_per_level": 0.01,
+  "rebirth_boost_per_level": 0.10,
   "money_effective_multiplier_cap": 5000.0,
   "token_effective_multiplier_cap": 3500.0,
   "xp_effective_multiplier_cap": 3500.0,
@@ -28,13 +29,18 @@
     "variants": [
       {"id": "stone", "label": "Stone Titan", "color": "#bda586", "prestige": 0, "health": 120, "points": 3, "crystal_tier": 1},
       {"id": "crystal", "label": "Crystal Colossus", "color": "#80c7d9", "prestige": 25, "health": 180, "points": 5, "crystal_tier": 2},
-      {"id": "ember", "label": "Ember Titan", "color": "#df8a59", "prestige": 100, "health": 240, "points": 8, "crystal_tier": 3}
+      {"id": "ember", "label": "Ember Titan", "color": "#df8a59", "prestige": 100, "health": 240, "points": 8, "crystal_tier": 3},
+      {"id": "frost", "label": "Frost Titan", "color": "#93cdff", "prestige": 250, "health": 300, "points": 14, "crystal_tier": 4},
+      {"id": "obsidian", "label": "Obsidian Titan", "color": "#ad88dc", "prestige": 500, "health": 360, "points": 22, "crystal_tier": 5},
+      {"id": "solar", "label": "Solar Titan", "color": "#ffc04f", "prestige": 1000, "health": 420, "points": 32, "crystal_tier": 6},
+      {"id": "void", "label": "Void Titan", "color": "#d57edb", "prestige": 2500, "health": 480, "points": 45, "crystal_tier": 7},
+      {"id": "eclipse", "label": "Eclipse Titan", "color": "#f48a84", "prestige": 4500, "health": 540, "points": 60, "crystal_tier": 8}
     ]
   },
   "resetmine_cooldown_seconds": 10,
   "prestige_cost_growth_per_level": 0.1,
-  "prestige_cost_growth_power": 2.8,
-  "early_prestige_cost_fraction": 0.27,
+  "prestige_cost_growth_power": 2.22,
+  "early_prestige_cost_fraction": 0.26,
   "full_price_prestige": 30,
   "rebirth_cost_growth_power": 2.25,
   "prestige_cost_multiplier": 2.0,

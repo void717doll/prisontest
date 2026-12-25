@@ -97,7 +97,10 @@ void scaling(const prison::Data& data) {
               "prestige thresholds increase the base reward after a missed day");
         previous = next["money"].asDouble();
     }
-    game.state["total_prestige"] = 101;
+    check(game.activityPoints(12) == 36, "activity points stop at triple value");
+    game.state["total_prestige"] = 250;
+    check(game.activityPoints(12) == 15, "first activity bonus is 25 percent");
+    game.state["total_prestige"] = 4503;
     game.state["prestige_level"] = 0;
     game.state["rebirth"] = 1;
     check(game.dailyReward(day + 36 * 86400)["money"] == previous * 1.5,

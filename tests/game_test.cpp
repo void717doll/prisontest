@@ -529,6 +529,11 @@ void permanentUpgrades(const prison::Data& data) {
     prison::Game game(data);
     check(game.command("/perks").menu == "prestige_shop" && !game.buyPermanent("token", false).ok &&
               !game.buyPermanent("xp", true).ok, "permanent bonuses require earned progress");
+    game.state["total_prestige"] = 1001;
+    game.state["rebirth"] = 1;
+    for (const char* kind : {"money", "token", "xp"})
+        near(game.boost(kind), 11.1, "one thousand prestiges and one rebirth stack once");
+    game.state["rebirth"] = 0;
     game.state["total_prestige"] = 3;
     game.state["points"] = 77;
     const double base = game.boost("token");
@@ -610,12 +615,12 @@ void rankRewards(const prison::Data& data) {
           "automatic rebirth announces and keeps all rewards");
     check(game.state["inventory_slots"][2]["duration"] == 21600 &&
               game.state["inventory_slots"][3]["tier"] == 20 && game.state["inventory_slots"][3]["count"] == 16 &&
-              game.state["inventory_slots"][4]["tier"] == 12 && game.state["points"].asDouble() == 200,
+              game.state["inventory_slots"][4]["tier"] == 12 && game.state["points"].asDouble() == 375,
           "first cycle pays six hours, max bombs, a crafted tier crystal and points");
     game.state["total_prestige"] = 2512;
     game.state["rebirth"] = 2;
     game.state["prestige_level"] = 10;
-    check(game.rankRewardPreview(25)["item"]["tier"] == 13 && game.rankRewardPreview(25)["points"].asInt() == 187,
+    check(game.rankRewardPreview(25)["item"]["tier"] == 13 && game.rankRewardPreview(25)["points"].asInt() == 450,
           "second rebirth improves the crystal and points");
     auto repeated = game.snapshot();
     repeated["rank_claims"]["M"] = true;
@@ -684,6 +689,9 @@ void autoProgression(const prison::Data& data) {
 void continuingChallenges(const prison::Data& data) {
     prison::Game game(data);
     const auto early = game.shaftFloor(256);
+    game.state["total_prestige"] = 2000;
+    check(game.shaftFloor(256)["points"].asInt() == 3 * early["points"].asInt(), "late shaft bonus");
+    game.state["total_prestige"] = 0;
     const auto deep = game.shaftFloor(4096);
     check(early["goal"].asInt() > 2000 && deep["goal"].asInt() > early["goal"].asInt() &&
               deep["dig_scale"].asDouble() > early["dig_scale"].asDouble() &&
@@ -982,8 +990,8 @@ void nativeEconomy(prison::Data data) {
           "proc blocks cannot mint gems");
     game.state["total_prestige"] = 3;
     game.mineBlock("tier_a_smooth", false);
-    check(game.state["rubies"].asDouble() == 4900000 && game.state["sapphires"].asDouble() == 4900000,
-          "prestige three stacks the 3m base with the 30 percent token bonus");
+    check(game.state["rubies"].asDouble() == 4090000 && game.state["sapphires"].asDouble() == 4090000,
+          "prestige three stacks the 3m base with the 3 percent token bonus");
     game.state["enchants"]["sapphire_greed"] = 51;
     game.state["enchants"]["ruby_greed"] = 101;
     game.state["boosts"]["token"].append(2.0);
@@ -993,9 +1001,9 @@ void nativeEconomy(prison::Data data) {
     game.state["robot_slots"][2] = game.makeRobot("token");
     game.state["robot_slots"][2]["fuel"] = 2;
     game.mineBlock("tier_a_ore", false);
-    const double boosted = 3900000 * 2 * 3 * 2 * 1.001;
-    near(game.state["sapphires"].asDouble(), 4900000 + boosted * 2, "SapphireGreed scales sapphire drops");
-    near(game.state["rubies"].asDouble(), 4900000 + boosted * 3, "RubyGreed scales ruby drops");
+    const double boosted = 3090000 * 2 * 3 * 2 * 1.001;
+    near(game.state["sapphires"].asDouble(), 4090000 + boosted * 2, "SapphireGreed scales sapphire drops");
+    near(game.state["rubies"].asDouble(), 4090000 + boosted * 3, "RubyGreed scales ruby drops");
     near(game.statistic("rubies_earned"), game.state["rubies"].asDouble(), "stats include gem boosts");
     check(game.state["robot_slots"][2]["fuel"] == 1, "ore and both gems share one fuel charge");
 
@@ -1207,7 +1215,7 @@ int main(int argc, char** argv) {
         check(game.prestige(true).ok, "confirmed prestige");
         near(game.state["money"].asDouble(), 9876, "prestige preserves change");
         near(game.state["tokens"].asDouble(), 100000000, "first prestige token milestone");
-        near(game.rankCost(1), 528, "discounted first prestige rank price");
+        near(game.rankCost(1), 481, "discounted first prestige rank price");
         double combined = 2 * game.rankCost(25);
         for (int rank = 1; rank <= 25; ++rank)
             combined += game.rankCost(rank);
@@ -1246,8 +1254,10 @@ int main(int argc, char** argv) {
         game.loadSnapshot(game.snapshot());
         check(game.state["prestige_level"].asInt() == 1001 && game.state["rebirth"].asInt() == 1 &&
               game.rankRewardPending(25) == 1, "reload preserves p1001 without a second crystal");
+        const auto lateTokens = game.state["tokens"].asDouble();
         for (int i = 1001; i < 1500; ++i)
             check(game.prestige(true).ok, "advance through extended cycle");
+        check(game.state["tokens"].asDouble() > lateTokens, "late prestige payouts continue past p1000");
         check(game.rebirth(true).ok && game.state["prestige_level"].asInt() == 0 && game.state["rebirth"].asInt() == 2 &&
               game.rebirthTarget() == 2000 && game.state["total_prestige"].asInt() == 2502 &&
               game.rankRewardPending(25) == 2, "second rebirth returns to p0 and raises target again");

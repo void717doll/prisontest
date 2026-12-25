@@ -1,4 +1,4 @@
-# economy simulation · 0.1.122
+# economy simulation · 0.1.125
 
 run from the client directory after configuring cmake. the last argument sets the number of rebirths per profile.
 
@@ -13,30 +13,32 @@ each row covers one lifetime prestige. seconds includes the wait at rank Z. cycl
 
 the first climb runs through A–Z. from P1 onward the mine stays at Z. each prestige subtracts one combined price including all 25 rank purchases and the fee of twice the Z price. unspent money carries over. each rebirth resets prestige to P0. rebirth becomes available at P1000, then P1500, then P2000, increasing by 500 each time. the rebirth purchase counts as another lifetime prestige.
 
-the price multiplier starts at 27% of the scaled price at P1 and rises linearly to full price at P30. the growth exponent is 2.8 through lifetime prestige 1001, then 2.25.
+mining money, tokens and pickaxe xp gain 1% per prestige and 10% per rebirth, added across cycles. the rollover purchase counts only as a rebirth. after p100, every 50 levels pays the p100 token grant times the square root of (level / 100).
+
+the price multiplier starts at 26% of the scaled price at P1 and rises linearly to full price at P30. the growth exponent is 2.22 through lifetime prestige 1001, then 2.25.
 
 | first cycle | mixed minutes for this prestige | mixed cumulative hours |
 |---|---:|---:|
 | 1 | 29.56 | 0.49 |
-| 2 | 5.92 | 0.59 |
-| 3 | 8.52 | 0.73 |
-| 10 | 20.53 | 2.34 |
-| 25 | 5.09 | 3.80 |
-| 50 | 2.05 | 5.18 |
-| 100 | 1.33 | 6.24 |
-| 250 | 2.93 | 11.28 |
-| 500 | 5.87 | 28.27 |
-| 750 | 8.52 | 58.63 |
-| 1000 | 12.86 | 104.90 |
-| rebirth | 12.19 | 105.11 |
+| 2 | 5.88 | 0.59 |
+| 3 | 8.75 | 0.74 |
+| 10 | 22.95 | 2.58 |
+| 25 | 9.36 | 5.29 |
+| 50 | 5.42 | 8.11 |
+| 100 | 2.49 | 10.19 |
+| 250 | 4.06 | 18.31 |
+| 500 | 6.90 | 40.83 |
+| 750 | 8.61 | 74.00 |
+| 1000 | 11.87 | 117.36 |
+| rebirth | 11.32 | 117.55 |
 
 ## mining hours per rebirth
 
 | rebirth | manual 6 | manual 15 | auto 10 | sessions 6 | sell crystals 6 | mixed 6 |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 | 67.70 | 25.50 | 9085.00 | 156.65 | 15.93 | 105.11 |
-| 2 | 273.20 | 102.55 | 39668.61 | 649.14 | 16.91 | 48.37 |
-| 3 | 549.58 | 206.45 | 79586.94 | 1305.90 | 21.72 | 62.39 |
+| 1 | 74.87 | 28.22 | 9976.67 | 174.02 | 18.49 | 117.55 |
+| 2 | 260.62 | 97.86 | 37774.44 | 615.36 | 16.29 | 45.89 |
+| 3 | 556.19 | 208.99 | 80460.28 | 1334.15 | 20.94 | 63.08 |
 
 ## assumptions and limits
 

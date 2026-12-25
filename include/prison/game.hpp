@@ -182,6 +182,7 @@ class Game {
     Json expeditionQuote(int inventoryIndex) const;
     std::vector<Milestone> milestones() const;
     Result claimMilestones();
+    int activityPoints(int base) const;
     Json dailyReward(std::time_t now = std::time(nullptr)) const;
     Result claimDailyReward(std::time_t now = std::time(nullptr));
     int vaultPages() const;

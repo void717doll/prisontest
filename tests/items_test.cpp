@@ -493,8 +493,8 @@ void crystalBoosts(const prison::Data& data) {
     game.state["total_prestige"] = 100;
     game.state["equipped_crystals"][0]["boost_type"] = "token";
     game.loadSnapshot(game.snapshot());
-    check(std::abs(game.boost("token") - 11011) < 1e-9 &&
-              std::abs(game.boost("money") - 143011) < 1e-9 && game.boost("xp") == 11,
+    check(std::abs(game.boost("token") - 2002) < 1e-9 &&
+              std::abs(game.boost("money") - 26002) < 1e-9 && game.boost("xp") == 2,
           "prestige 100 keeps saved tier 100 rolls and applies them only to matching payouts");
 }
 } // namespace

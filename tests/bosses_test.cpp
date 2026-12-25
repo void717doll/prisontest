@@ -111,6 +111,12 @@ int main(int argc, char** argv) {
               "boss rewards respect currency cap and record only accepted points");
 
         game.newWorld(true);
+        game.state["total_prestige"] = 4500;
+        check(game.spawnBoss(true) && game.state["boss"]["id"] == "eclipse", "late boss unlock");
+        defeat(game);
+        check(game.state["points"] == 60.0 && crystals(game) == 1, "late boss payout");
+
+        game.newWorld(true);
         check(game.spawnBoss(true), "timeout fixture spawns");
         const auto before = game.state["boss"];
         check(!game.tickBoss(std::numeric_limits<double>::infinity()) &&

@@ -177,7 +177,7 @@ void fullLayer(const prison::Data& data) {
 
 void invalidSnapshots(const prison::Data& data) {
     prison::Game game(data);
-    game.state["total_prestige"] = 60000;
+    game.state["total_prestige"] = 600000;
     check(game.buyPermanent("money", false).ok, "buy a late-game upgrade");
     prison::Mine mine(data);
     mine.reset(0, 0, 12345);
