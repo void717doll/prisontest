@@ -229,7 +229,7 @@
             "Enter a level count or choose Max affordable to preview the purchase. Only Buy spends currency. The amount resets to one after a purchase or when you open another enchant.",
             "Experienced increases pickaxe EXP from mining. It unlocks at level 25.",
             "Drag token enchant books or Liquid EXP onto your pickaxe. Gem enchants must be bought with their own currency.",
-            "Use /enchantcolor to change lore colours, or /enchantcolor off to restore the defaults."
+            "Use /enchantcolor #20ccff #ffcc40 to set enchant names and values. /enchantcolor off shows the defaults and /enchantcolor on restores your saved colours."
           ],
           "keywords": [
             "fortune",
@@ -831,6 +831,9 @@
     },
     {
       "command": "enchantcolor",
+      "aliases": [
+        "enchntcolor"
+      ],
       "category": "Pickaxe",
       "description": "Set held pickaxe enchant colors with two #RRGGBB colors, or toggle them with on/off (true/false). Off keeps your saved colors and displays the defaults.",
       "usage": "/enchantcolor <#RRGGBB> <#RRGGBB> or <on|off|true|false>"

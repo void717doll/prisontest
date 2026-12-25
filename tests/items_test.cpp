@@ -717,6 +717,8 @@ int main(int argc, char** argv) {
         check(!game.command("/prestigemax 2").ok, "prestigemax takes no arguments");
         check(game.command("/bin").menu == "salvage" && game.command("/trash").menu == "salvage",
               "salvage aliases");
+        check(game.command("/enchntcolor #20ccff #ffcc40").ok && game.state["enchant_label_color"] == "#20ccff",
+              "enchant color alias");
         check(game.command("/enchantcolor off").ok && !game.state["enchant_colors_enabled"].asBool(),
               "enchantcolor off");
         check(!game.command("/enchantcolor \\000000 #ffffff").ok, "bad color rejected");
