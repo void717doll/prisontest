@@ -297,11 +297,26 @@ void enchantPrestigeAndRecords(const prison::Data& data) {
                   game.enchantLevel("speed") == 2 && game.enchantPrestige("speed") == 0,
               "prestige resets only the chosen enchant");
         game.loadSnapshot(game.snapshot());
-        near(game.boost("money"), base * (1 + tier * .01), "saved enchant prestige bonus");
+        near(game.boost("money"), base, "enchant prestige never boosts global money");
+        check(game.enchantPrestige("greed") == tier, "saved enchant prestige tier");
     }
     game.state["enchants"]["greed"] = cap;
     check(!game.prestigeEnchant("greed").ok && game.enchantLevel("greed") == cap,
           "prestige cap preserves levels");
+    const auto captured = game.captureRewardContext();
+    game.state["disabled_enchants"]["greed"] = true;
+    const auto plain = game.mineBlock("tier_a_smooth", false, false, "explosive", game.captureRewardContext());
+    const auto boosted = game.mineBlock("tier_a_smooth", false, false, "explosive", captured);
+    near(boosted.money, plain.money * 2.5, "greed V adds 50 percent to its own bonus on queued hits");
+    near(boosted.xp, plain.xp, "greed does not change xp");
+    for (const char* id : {"jackhammer", "explosive", "veinminer"}) {
+        game.state["enchants"][id] = 100;
+        const double chance = game.procChance(id);
+        game.state["enchant_prestige"][id] = 1;
+        near(game.procChance(id), chance * 1.1, "tier one increases activation chance");
+        game.state["disabled_enchants"][id] = true;
+        near(game.procChance(id), 0, "disabled enchant has no prestige effect");
+    }
 
     game.newWorld();
     game.mineBlock("tier_a_smooth", false);

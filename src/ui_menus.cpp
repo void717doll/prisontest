@@ -994,13 +994,15 @@ void UI::Impl::enchantDetail() {
     const float infoY = locked ? 158 : 134;
     const float controls = infoY + (salary || effect.isMember("cooldown") ? 26 : 0);
     const float height = controls + (prestige ? 218 : 188);
-    Rect box = maxed ? panel("Enchant Pickaxe", 420, finished ? 150 : 258)
+    Rect box = maxed ? panel("Enchant Pickaxe", 420, finished ? (prestige ? 176 : 150) : 258)
                      : panel("Enchant Pickaxe", 470, height);
     float x = box.x + 24, width = box.w - 48;
     label(x, box.y + 62,
           def.get("label", selectedEnchant).asString() + " · Level " + std::to_string(level) + " / " +
               (cap < 0 ? "No cap" : std::to_string(cap)),
           18);
+    if (finished && prestige)
+        label(x, box.y + 135, "Prestige V · +50% enchant power", 15);
     if (level > 0) {
         const bool active = game.activeEnchantLevel(selectedEnchant) > 0;
         button({maxed ? x : x + width - 160, box.y + 88, maxed ? width : 160, 35}, active ? "Turn off" : "Turn on", [this, active] {
@@ -1019,9 +1021,9 @@ void UI::Impl::enchantDetail() {
         return;
     if (prestige) {
         label(x, box.y + (maxed ? 137 : controls + 181), "Enchant prestige " + std::to_string(tier) + " / " +
-              std::to_string(Game::MaxEnchantPrestige) + " · +" + std::to_string(tier) + "% mining money", 16);
+              std::to_string(Game::MaxEnchantPrestige) + " · +" + std::to_string(tier * 10) + "% enchant power", 16);
         if (maxed) {
-            label(x, box.y + 163, "Reset to level 0 for +1% permanent mining money.", 14);
+            label(x, box.y + 163, "Reset to level 0 for +10% power on this enchant.", 14);
             button({x, box.y + 196, width, 38}, "Prestige enchant", [this] {
                 confirmAction = "enchant_prestige";
                 confirmArgs = Json();
@@ -1039,7 +1041,7 @@ void UI::Impl::enchantDetail() {
         std::ostringstream odds;
         odds << (level ? "Proc: " : "Level 1: ") << std::fixed << std::setprecision(1)
              << shown * effect["chance_per_level"].asDouble() * 100 << "% for "
-             << compact(shown * effect["money_per_level"].asDouble()) << " money";
+             << compact(shown * effect["money_per_level"].asDouble() * (1 + .1 * tier)) << " money";
         label(x, box.y + infoY, odds.str(), 13);
     } else if (effect.isMember("cooldown")) {
         const double chance = std::min(effect["chance_cap"].asDouble(),
@@ -1834,7 +1836,7 @@ void UI::Impl::confirm() {
         text = "Rebirth for " + compact(game.prestigeCost()) + " money? You keep your gear and leftover money.";
     else if (confirmAction == "enchant_prestige")
         text = "Reset " + game.data.enchants["defs"][selectedEnchant]["label"].asString() +
-               " to level 0 for +1% permanent mining money? All other enchants keep their levels.";
+               " to level 0? Each tier adds 10% power to this enchant once you buy levels again.";
     else if (confirmAction == "merge_pets")
         text = "Merge five Mythical pets from your inventory into one OVERPOWERED pet?";
     else if (confirmAction == "vault_buy")
