@@ -1785,6 +1785,13 @@ void playerViews(Fixture& f) {
         f.renderer.world(mine, above.eye, above.yaw, above.pitch, 72);
         f.renderer.player(actor);
         f.renderer.screenshot(f.screenshots / "pickaxe-front.png");
+        const auto behind = playerCamera(mine, eye, 0, -.9f, ViewMode::Rear);
+        actor.pitch = -.9f;
+        actor.cape = 1;
+        f.renderer.begin(1);
+        f.renderer.world(mine, behind.eye, behind.yaw, behind.pitch, 72);
+        f.renderer.player(actor);
+        f.renderer.screenshot(f.screenshots / "cape-rear.png");
     }
     f.renderer.begin(1);
     f.renderer.held(Value(), 0, defaultSettings(), 0);
