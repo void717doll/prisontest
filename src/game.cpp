@@ -1947,6 +1947,10 @@ int Game::autominerTickCost() const {
     return static_cast<int>(std::clamp(1 + std::ceil((bps - 1) * step), 1.0, 2147483647.0));
 }
 
+double Game::autominerRuntime() const {
+    return std::floor(field(state, "autominer_time") / autominerTickCost());
+}
+
 int Game::tickAutominer(double seconds, const Json& sample) {
     if (inShaft())
         return 0;

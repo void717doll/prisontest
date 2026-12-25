@@ -2196,7 +2196,8 @@ void UI::Impl::pointshop() {
 void UI::Impl::automine() {
     Rect box = panel("Autominer", 560, 380);
     float x = box.x + 26, y = box.y + 75, width = box.w - 52;
-    label(x, y, "Time: " + clockText(game.state.get("autominer_time", 0).asDouble()));
+    label(x, y, "Runtime: " + clockText(game.autominerRuntime()));
+    label(x, y + 265, "Stored time: " + clockText(game.state.get("autominer_time", 0).asDouble()), 14);
     int speed = game.state.get("autominer_bps", 3).asInt();
     int unlocked = game.state.get("autominer_unlocked_bps", 3).asInt();
     label(x, y + 38, "Speed: " + std::to_string(speed) + " blocks / second");
@@ -2218,11 +2219,13 @@ void UI::Impl::automine() {
         },
         speed < unlocked);
     const Json& cfg = game.data.systems["autominer"];
-    double cost = cfg.get("upgrade_base_cost", 1000000000).asDouble() +
-                  (unlocked - 1) * cfg.get("upgrade_step", 250).asDouble();
+    const double cost = cfg["upgrade_costs"][std::to_string(unlocked + 1)].asDouble();
+    const bool maxed = unlocked >= cfg.get("max_bps", 10).asInt();
+    const std::string upgrade = maxed ? "10 BPS unlocked" :
+        "Upgrade to " + std::to_string(unlocked + 1) + " BPS: " + compact(cost);
     button(
-        {x + 112, y + 99, width - 112, 34}, unlocked < 10 ? "Upgrade: " + compact(cost) : "10 BPS unlocked",
-        [this] { apply(game.itemAction("autominer_upgrade")); }, unlocked < cfg.get("max_bps", 10).asInt());
+        {x + 112, y + 99, width - 112, 34}, upgrade,
+        [this] { apply(game.itemAction("autominer_upgrade")); }, !maxed && cost > 0);
     bool active = game.state.get("autominer_active", false).asBool();
     button({x, y + 153, width, 38}, active ? "Stop Autominer" : "Start Autominer",
            [this, active] { apply(game.itemAction(active ? "autominer_stop" : "autominer_start")); });
