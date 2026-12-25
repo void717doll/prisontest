@@ -161,6 +161,7 @@ void Multiplayer::leave(UiContext& ctx) {
     ctx.messages.clear();
     ctx.profile = ctx.assets = Json();
     pending.clear();
+    poses.clear();
     mined = Json();
     if (!token.empty()) {
         if (request.valid())
@@ -203,16 +204,27 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
             if (!joining && state["teleport"].asBool() && ctx.profile["mine"].asBool() && beforeTravel)
                 beforeTravel();
             ctx.profile = std::move(state);
+            const auto& players = ctx.profile["players"];
+            for (auto it = poses.begin(); it != poses.end();) {
+                if (std::none_of(players.begin(), players.end(), [&](const Json& p) { return p["uuid"] == it->first; }))
+                    it = poses.erase(it);
+                else
+                    ++it;
+            }
             const auto& profile = ctx.profile;
             if (profile["teleport"].asBool()) {
                 const bool hub = !profile["mine"].asBool();
-                ctx.worldName = hub ? "Spawn" : profile["name"].asString() + "'s mine";
+                const auto& visit = profile["visit"];
+                const auto& owner = visit.isObject() ? visit : profile;
+                ctx.worldName = hub ? "Spawn" : owner["name"].asString() + "'s mine";
                 if (hub) {
                     Json options;
                     options["hub"] = true;
                     mine.setQuarryStyle(Json());
                     mine.configure(options);
                     mine.reset(0, 0, 144);
+                } else if (visit.isObject()) {
+                    resetVisitorMine(mine, visit);
                 } else {
                     startMine(mine, game, true);
                     finishReset(mine);
@@ -226,7 +238,7 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
                 position = mine.spawn();
                 yaw = 0;
                 moved = true;
-                ctx.say(hub ? "Welcome to spawn! /mine to visit your mine." : "Your mine · /spawn to return.");
+                ctx.say(hub ? "Welcome to spawn! /mine to visit your mine." : ctx.worldName + " · /spawn to return.");
             }
             ctx.say(profile["notice"].asString());
             for (const auto& message : profile["messages"])
@@ -269,6 +281,19 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
     if (!moved && !mined.empty() && ctx.profile["mine"].asBool())
         body["dig"] = std::move(mined);
     mined = Json();
+    const auto& actor = ctx.player;
+    auto& look = body["look"];
+    look["pitch"] = actor.pitch;
+    look["capeLift"] = actor.capeLift;
+    look["capeSway"] = actor.capeSway;
+    look["stride"] = actor.stride;
+    look["swing"] = actor.swing;
+    look["left"] = actor.left;
+    look["tier"] = actor.tier;
+    // only send fields the held item renderer needs.
+    for (const auto key : {"id", "tier", "tier_id", "slot", "boost_type", "pet_color", "enchanted", "identified"})
+        if (actor.item.isObject() && actor.item.isMember(key))
+            look["item"][key] = actor.item[key];
     body["native"] = true;
     body["sneaking"] = ctx.player.crouch > .5f;
     send("play", body);
@@ -288,8 +313,30 @@ void Multiplayer::draw(const UiContext& ctx, Renderer& renderer, PlayerRenderSta
         PlayerRenderState peer;
         dress(ctx.assets, other["equipped"], peer);
         const auto& pose = other["pose"];
-        peer.feet = {pose[0].asFloat(), pose[1].asFloat(), pose[2].asFloat()};
-        peer.yaw = pose[3].asFloat();
+        const auto& look = other["look"];
+        const Vec3 target{pose[0].asFloat(), pose[1].asFloat(), pose[2].asFloat()};
+        const float facing = pose[3].asFloat();
+        auto& last = poses.try_emplace(other["uuid"].asString(), RemotePose{target, 0, 0, facing}).first->second;
+        const float blend = 1.f - std::exp(-18.f * dt);
+        const auto offset = target - last.feet;
+        last.feet = std::hypot(offset.x, offset.y, offset.z) > 4 ? target : last.feet + offset * blend;
+        last.yaw += std::remainder(facing - last.yaw, 6.283185f) * blend;
+        last.pitch += (look["pitch"].asFloat() - last.pitch) * blend;
+        last.stride += (look["stride"].asFloat() - last.stride) * blend;
+        last.swing += (look["swing"].asFloat() - last.swing) * blend;
+        last.capeLift += (look["capeLift"].asFloat() - last.capeLift) * blend;
+        last.capeSway += (look["capeSway"].asFloat() - last.capeSway) * blend;
+        peer.capeLift = last.capeLift;
+        peer.capeSway = last.capeSway;
+        peer.feet = last.feet;
+        peer.yaw = last.yaw;
+        peer.pitch = last.pitch;
+        peer.stride = last.stride;
+        peer.swing = last.swing;
+        peer.idle = actor.idle;
+        peer.left = look["left"].asBool();
+        peer.item = look["item"];
+        peer.tier = look["tier"].asInt();
         peer.crouch = other.get("sneaking", false).asBool() ? 1.f : 0.f;
         renderer.player(peer);
         const auto delta = peer.feet - actor.feet;

@@ -2,6 +2,7 @@
 #include "ui.hpp"
 #include "world.hpp"
 #include <future>
+#include <map>
 
 namespace prison {
 class Multiplayer {
@@ -9,6 +10,12 @@ class Multiplayer {
     std::string token;
     std::future<Json> upload;
     Json mined;
+    struct RemotePose {
+        Vec3 feet;
+        float stride = 0, pitch = 0, yaw = 0, swing = 0;
+        float capeLift = 0, capeSway = 0;
+    };
+    std::map<std::string, RemotePose> poses;
     Uint32 next = 0;
     std::deque<UiAction> pending;
     bool leaving = false;

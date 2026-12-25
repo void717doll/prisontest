@@ -1,6 +1,7 @@
 {
   "version": 1,
   "title": "Help",
+  "mine_visits": "/mine invite <player> for one visit or /mine add <player> for permanent access. /mine go <player> to visit. /mine kick <player> revokes access.",
   "sections": [
     {
       "id": "start",

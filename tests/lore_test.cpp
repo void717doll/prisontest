@@ -59,6 +59,8 @@ int main(int argc, char** argv) {
         message["role"] = prison::Json();
         message["rank"] = "C";
         check(plain(multiplayerChat(message, assets)) == "[C] [Miner] Alex: hello", "no empty role prefix");
+        message["tag"] = "";
+        check(plain(multiplayerChat(message, assets)) == "[C] Alex: hello", "unequipped tag");
         const auto gradient = namedText("&#005155&lc&#075657&lh&r!", white);
         check(plain(gradient) == "ch!" && gradient.size() == 3 && gradient[0].style.bold &&
                   gradient[1].style.bold && !gradient[2].style.bold &&

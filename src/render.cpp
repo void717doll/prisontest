@@ -1386,6 +1386,10 @@ void Renderer::player(const PlayerRenderState& a) {
         for (int i = 0; i < 5; ++i) {
             const auto rgb = cape["palette"][i].asUInt();
             palette[i] = {(rgb >> 16) / 255.f, ((rgb >> 8) & 255) / 255.f, (rgb & 255) / 255.f, 1};
+            if (a.lockedCapePreview) {
+                const float gray = .3f * palette[i].r + .59f * palette[i].g + .11f * palette[i].b;
+                palette[i] = {gray, gray, gray, 1};
+            }
         }
         minerBox(0, -8, 0, 10, 16, 1, palette[0], true);
         glBegin(GL_QUADS);

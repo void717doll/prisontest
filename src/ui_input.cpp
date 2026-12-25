@@ -280,13 +280,13 @@ void UI::Impl::event(const SDL_Event& event) {
         }
         return;
     }
+    if ((key == SDLK_RSHIFT || key == SDLK_F8) && ctx.playing) {
+        setPage(page == "hud" ? "" : "hud");
+        return;
+    }
     if (inHub() && key != SDLK_t && key != SDLK_SLASH) {
         if (key == ctx.settings["inventory_key"].asInt())
             setPage(page.empty() ? "cosmetics" : "");
-        return;
-    }
-    if ((key == SDLK_RSHIFT || key == SDLK_F8) && ctx.playing) {
-        setPage(page == "hud" ? "" : "hud");
         return;
     }
     if (ctx.playing && (key == ctx.settings["inventory_key"].asInt() || key == SDLK_TAB ||

@@ -1942,9 +1942,9 @@ void multiplayerChecks(Fixture& f) {
     float yaw = 0;
     network.login(ctx, ctx.actions.back());
     ctx.actions.clear();
-    auto waitForTravel = [&] {
+    auto travel = [&](Multiplayer& connection) {
         for (int i = 0; i < 600; ++i) {
-            if (network.update(ctx, f.ui, f.game, mine, position, yaw))
+            if (connection.update(ctx, f.ui, f.game, mine, position, yaw))
                 return;
             if (!ctx.worldError.empty())
                 throw std::runtime_error(ctx.worldError);
@@ -1952,7 +1952,7 @@ void multiplayerChecks(Fixture& f) {
         }
         throw std::runtime_error("multiplayer timeout");
     };
-    waitForTravel();
+    travel(network);
     check(ctx.online && !ctx.profile["mine"].asBool() && mine.solidAt({0,1,10}), "join shared plaza");
     while (mine.pendingChunks())
         mine.step();
@@ -1965,9 +1965,16 @@ void multiplayerChecks(Fixture& f) {
         f.renderer.screenshot(f.screenshots / "hub.png");
     f.open("cosmetics");
     f.paint("account-cosmetics");
+    f.click({700, 204});
+    f.paint("account-tags");
+    f.click({510, 298});
+    check(f.action("equip", "tag") && ctx.actions.back().newName.empty(), "remove the starter tag");
+    ctx.actions.clear();
+    f.click({550, 245});
+    f.paint("account-effects");
     f.open("");
     network.queue({"say","/mine"});
-    waitForTravel();
+    travel(network);
     check(ctx.profile["mine"].asBool() && !mine.solidAt({0,1,10}), "private mine");
     f.key(ctx.settings["inventory_key"].asInt());
     check(f.ui.menu() == "inventory", "private mine opens the regular inventory");
@@ -1993,10 +2000,10 @@ void multiplayerChecks(Fixture& f) {
         network.save(f.game.snapshot(), false);
     };
     network.queue({"say","/spawn"});
-    waitForTravel();
+    travel(network);
     check(!ctx.profile["mine"].asBool(), "return to spawn");
     network.queue({"say", "/mine"});
-    waitForTravel();
+    travel(network);
     check(mine.blockId(target).empty() && f.game.state["blocks_mined"].asDouble() == blocks + 1,
           "mine travel preserves the excavation and rewards");
     network.leave(ctx);
@@ -2015,6 +2022,31 @@ void multiplayerChecks(Fixture& f) {
     check(ctx.online && f.game.state["blocks_mined"].asDouble() == blocks + 1,
           "login restores mining progress from server");
     reconnect.leave(ctx);
+    f.open("multiplayer");
+    Multiplayer owner;
+    owner.login(ctx, {"register", "TestOwner", "temporary-test-only"});
+    travel(owner);
+    f.game.state["total_prestige"] = 50;
+    owner.save(f.game.snapshot(), false);
+    owner.queue({"say", "/mine add TestMiner"});
+    owner.queue({"say", "/mine"});
+    travel(owner);
+    const int ownerWidth = mine.width();
+    owner.leave(ctx);
+    f.open("multiplayer");
+    Multiplayer visitor;
+    visitor.login(ctx, {"login", "TestMiner", "temporary-test-only"});
+    travel(visitor);
+    const auto home = f.game.state["mine_state"];
+    visitor.queue({"say", "/mine go TestOwner"});
+    travel(visitor);
+    check(mine.width() == ownerWidth && f.game.state["total_prestige"].asInt64() == 0 &&
+              !mine.dig({0, mine.maximum().y, 0}).empty(), "visitor gets owner size and separate blocks");
+    visitor.queue({"say", "/mine"});
+    travel(visitor);
+    check(f.game.state["mine_state"] == home && mine.blockId(target).empty() && mine.width() < ownerWidth,
+          "returning home restores personal size and excavation");
+    visitor.leave(ctx);
 }
 
 void rendererChecks(Fixture& f) {

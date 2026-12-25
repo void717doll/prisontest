@@ -29,6 +29,7 @@ struct PlayerRenderState {
     Vec3 feet;
     float yaw = 0, pitch = 0, headTurn = 0, stride = 0, swing = 0, idle = 0;
     const Json* cape = nullptr;
+    bool lockedCapePreview = false;
     std::string effect;
     float capeLift = 0, capeSway = 0;
     float crouch = 0;

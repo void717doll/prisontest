@@ -135,47 +135,74 @@ void UI::Impl::multiplayer() {
 }
 
 void UI::Impl::cosmetics() {
-    const auto box = panel("Cosmetics", 620, 460);
-    const auto& profile = ctx.profile;
-    const auto& equipped = profile["equipped"];
+    const bool capes = cosmeticSlot == "cape", tags = cosmeticSlot == "tag";
+    const auto box = panel("Cosmetics", 690, capes ? 526 : 444);
     const auto& assets = ctx.assets;
-    const float x = box.x + 20, top = box.y + 65;
-    PlayerRenderState actor;
-    const auto& cape = assets[equipped["cape"].asString()];
-    actor.cape = cape["slot"] == "cape" ? &cape : nullptr;
-    actor.effect = assets[equipped["effect"].asString()]["animation"].asString();
-    draw.previewPlayer({x, top + 45, 186, 210}, actor, x + 93, top + 66, true);
-    label(x, top, profile["name"].asString());
-    const auto tag = equipped["tag"].asString();
-    loreLine(x, top + 268, chatTag(assets[tag.empty() ? "miner" : tag]), 16);
-    paragraph(x, top + 308, 170, "Earn cosmetics on the server.", 14);
-    Rect list{x + 192, top, 388, 372};
-    beginScroll(list);
-    float y = top - scroll;
-    for (const auto slot : {"cape", "effect", "tag"}) {
-        draw.text(list.x, y, slot, brass, 16);
-        y += 28;
-        for (auto it = assets.begin(); it != assets.end(); ++it) {
-            const auto& item = *it;
-            if (item["slot"] != slot)
-                continue;
-            const auto id = it.name();
-            const auto& owned = profile["owned"];
-            const bool have = std::find(owned.begin(), owned.end(), Json(id)) != owned.end();
-            if (!have && (item.isMember("secret") || item.isMember("month") || item.isMember("role")))
-                continue;
-            if (item["slot"] == "tag")
-                loreLine(list.x, y + 6, chatTag(item), 15);
-            else
-                label(list.x, y + 6, item["label"].asString(), 15);
-            const bool on = equipped[slot] == id;
-            const auto locked = item.isMember("blocks") ? compact(item["blocks"].asDouble()) + " blocks" : "Locked";
-            button({list.x + 205, y, 162, 30}, have ? (on ? "Remove" : "Equip") : locked,
-                   [this, slot, id, on] { ctx.actions.push_back({"equip", slot, on ? "" : id}); }, have);
-            y += 36;
-        }
+    const auto& owned = ctx.profile["owned"];
+    const auto& equipped = ctx.profile["equipped"][cosmeticSlot];
+    float left = box.x + 20;
+    for (const std::string slot : {"cape", "effect", "tag"}) {
+        const Rect tab{left, box.y + 52, 150, 32};
+        button(tab, slot == "cape" ? "Capes" : slot == "tag" ? "Chat tags" : "Player effects",
+               [this, slot] { cosmeticSlot = slot; });
+        if (slot == cosmeticSlot)
+            chrome::selectedTab(draw, tab, brass);
+        left += 158;
     }
-    endScroll(y);
+    auto unlocked = [&](const std::string& id) {
+        return std::find(owned.begin(), owned.end(), Json(id)) != owned.end();
+    };
+    std::vector<std::string> ids;
+    for (auto it = assets.begin(); it != assets.end(); ++it) {
+        if ((*it)["slot"] != cosmeticSlot)
+            continue;
+        if (!unlocked(it.name()) && (it->isMember("secret") || it->isMember("month") || it->isMember("role")))
+            continue;
+        ids.push_back(it.name());
+    }
+    std::stable_sort(ids.begin(), ids.end(), [&](const auto& a, const auto& b) {
+        if (unlocked(a) != unlocked(b))
+            return unlocked(a);
+        return assets[a].get("blocks", 0).asDouble() < assets[b].get("blocks", 0).asDouble();
+    });
+    const int count = int(ids.size());
+    const int last = std::max(0, count - 1) / 10;
+    if (capes)
+        capePage = std::min(capePage, last);
+    if (capes && last) {
+        button({box.x + 538, box.y + 52, 60, 32}, "Prev", [this] { --capePage; }, capePage > 0);
+        button({box.x + 608, box.y + 52, 60, 32}, "Next", [this] { ++capePage; }, capePage < last);
+    }
+    const int first = capes ? capePage * 10 : 0;
+    for (int i = first; i < (capes ? std::min(first + 10, count) : count); ++i) {
+        const auto& id = ids[i];
+        const auto& item = assets[id];
+        const bool have = unlocked(id), active = equipped == id;
+        const auto name = item["label"].asString();
+        Rect area;
+        if (capes) {
+            const float x = box.x + 20 + (i % 5) * 131;
+            const float y = box.y + 92 + ((i - first) / 5) * 211;
+            PlayerRenderState preview;
+            preview.cape = &item;
+            preview.lockedCapePreview = !have;
+            draw.previewPlayer({x, y, 124, 142}, preview, x + 62, y + 21, true);
+            draw.text(x + (124 - draw.textWidth(name, 15)) / 2, y + 143, name, active ? brass : foreground, 15);
+            area = {x, y + 166, 124, 32};
+        } else if (tags) {
+            const float x = box.x + 22 + (i % 2) * 330, y = box.y + 103 + (i / 2) * 55;
+            loreLine(x, y + 11, chatTag(item), 16);
+            area = {x + 142, y, 160, 38};
+        } else {
+            const float x = box.x + 22, y = box.y + 103 + i * 55;
+            draw.text(x, y, name, active ? brass : foreground, 16);
+            label(x, y + 21, item["description"].asString(), 13);
+            area = {box.x + box.w - 184, y, 160, 38};
+        }
+        const auto locked = item.isMember("blocks") ? compact(item["blocks"].asDouble()) + " blocks" : "Locked";
+        button(area, have ? (active ? "Remove" : "Equip") : locked,
+               [this, id, active] { ctx.actions.push_back({"equip", cosmeticSlot, active ? "" : id}); }, have);
+    }
 }
 
 void UI::Impl::credits() {
@@ -2145,9 +2172,9 @@ void UI::Impl::help() {
         label(x, y, "T opens chat. Press F5 to change your view.");
         label(x, y + 42, "/spawn   Return to the shared plaza.");
         label(x, y + 84, "/mine   Visit your private mine.");
-        label(x, y + 126, "/cosmetics   Equip your server unlocks.");
+        label(x, y + 126, "/cosmetics   Equip or remove cosmetics.");
         label(x, y + 168, "/seen <player>   Show when a player was last online.");
-        paragraph(x, y + 212, 510, "Use /mine to play. Press E for inventory, M for your pickaxe or /help for gameplay commands.", 15);
+        paragraph(x, y + 212, 510, game.data.help["mine_visits"].asString(), 15);
         if (staff) {
             draw.text(x, y + 274, "Staff commands", brass, 16);
             label(x, y + 304, "/mute  /ban  /banip   <player> [time] [reason]", 15);

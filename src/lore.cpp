@@ -46,9 +46,12 @@ LoreLine multiplayerChat(const Json& message, const Json& assets) {
     const std::string prefix = line.empty() ? "[" : " [";
     line.push_back({prefix + message.get("rank", "A").asString() + "] ", hexColor("#f7c261")});
     const auto& asset = assets[message["tag"].asString()];
-    const auto tag = chatTag(asset["slot"] == "tag" ? asset : assets["miner"]);
-    line.insert(line.end(), tag.begin(), tag.end());
-    line.push_back({" " + message["name"].asString() + ": ", hexColor("#ffffff")});
+    const bool tagged = asset["slot"] == "tag";
+    if (tagged) {
+        const auto tag = chatTag(asset);
+        line.insert(line.end(), tag.begin(), tag.end());
+    }
+    line.push_back({(tagged ? " " : "") + message["name"].asString() + ": ", hexColor("#ffffff")});
     line.push_back({message["text"].asString(), hexColor("#ffffff")});
     return line;
 }

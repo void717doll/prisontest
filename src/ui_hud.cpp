@@ -276,14 +276,6 @@ void UI::Impl::hud() {
         draw.rect({width / 2 - 5, height / 2, 11, 1}, foreground);
         draw.rect({width / 2, height / 2 - 5, 1, 11}, foreground);
     }
-    if (inHub()) {
-        if (page.empty()) {
-            draw.text(18, 16, ctx.worldName, brass, 19);
-            draw.text(18, 42, "/mine   /cosmetics", foreground, 15);
-        }
-        chat();
-        return;
-    }
     if (editing || game.state["settings"].get("show_scoreboard", true).asBool())
         scoreboard();
     const Rect timers = bossBars();

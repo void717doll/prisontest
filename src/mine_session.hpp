@@ -8,6 +8,12 @@ inline void finishReset(Mine& mine) {
     while (mine.resetting() || mine.pendingChunks())
         mine.step(2048, 4);
 }
+inline void resetVisitorMine(Mine& mine, const Json& visit) {
+    mine.takePocketDrops(std::numeric_limits<int>::max());
+    mine.configure(visit["options"]);
+    mine.setQuarryStyle(Json());
+    mine.reset(visit["rank"].asInt(), visit["prestige"].asInt64());
+}
 inline void configureMine(Mine& mine, Game& game) {
     game.state["quarry_style"] = sanitizeQuarryStyle(
         game.state["quarry_style"], game.state["total_prestige"].asInt64(), game.state["rebirth"].asInt64());

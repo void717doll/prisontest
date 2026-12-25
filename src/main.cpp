@@ -308,6 +308,7 @@ int run(const Options& options) {
     ctx.worldId = loadId;
     UI ui(game, renderer, ctx);
     Multiplayer multiplayer;
+    auto visiting = [&] { return ctx.online && ctx.profile["visit"].isObject(); };
     auto inHub = [&] { return ctx.online && !ctx.profile["mine"].asBool(); };
     if (ctx.playing || options.menu == "multiplayer")
         ui.open(options.menu);
@@ -358,6 +359,12 @@ int run(const Options& options) {
     auto save = [&](bool async) {
         if (!ctx.playing || inHub())
             return;
+        if (visiting()) {
+            // visitor excavations never replace the player's home mine or position.
+            multiplayer.save(game.snapshot(), async);
+            saveTime = 0;
+            return;
+        }
         if (saving.valid()) {
             auto saved = saving.get();
             ctx.worldId = saved["slot"]["id"].asString();
@@ -390,8 +397,12 @@ int run(const Options& options) {
         companion.clear();
         game.state["boss"]["active"] = false;
         game.state["boss"]["remaining"] = 0;
-        configureMine(mine, game);
-        mine.reset(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
+        if (visiting())
+            resetVisitorMine(mine, ctx.profile["visit"]);
+        else {
+            configureMine(mine, game);
+            mine.reset(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
+        }
         position = mine.spawn();
         yaw = mine.spawnYaw();
         pitch = -.25f;
@@ -402,6 +413,18 @@ int run(const Options& options) {
     };
     auto apply = [&](const Result& r) {
         ui.apply(r);
+        if (visiting()) {
+            if (r.resetMine) {
+                game.state.removeMember("mine_state");
+                game.state.removeMember("native_player");
+                game.state.removeMember("native_reward_jobs");
+            } else if (r.ok && game.state["mine_state"].isMember("rank_index")) {
+                auto& home = game.state["mine_state"];
+                home["rank_index"] = game.state["rank_index"];
+                home["total_prestige"] = game.state["total_prestige"];
+            }
+            return;
+        }
         if (r.resetMine)
             reset();
         else if (r.ok) {
@@ -530,11 +553,11 @@ int run(const Options& options) {
                         apply(game.activateHeld(index, false));
                 }
             }
-            if (gameInput && !inHub() && event.type == SDL_MOUSEWHEEL) {
+            if (gameInput && event.type == SDL_MOUSEWHEEL) {
                 int slot = game.state.get("selected_hotbar_index", 0).asInt();
                 game.state["selected_hotbar_index"] = (slot - event.wheel.y % 9 + 9) % 9;
             }
-            if (gameInput && !inHub() && event.type == SDL_KEYDOWN && event.key.keysym.sym >= SDLK_1 &&
+            if (gameInput && event.type == SDL_KEYDOWN && event.key.keysym.sym >= SDLK_1 &&
                 event.key.keysym.sym <= SDLK_9)
                 game.state["selected_hotbar_index"] = int(event.key.keysym.sym - SDLK_1);
             ui.event(event);
@@ -552,7 +575,10 @@ int run(const Options& options) {
                 if (action.kind == "login" || action.kind == "register") {
                     multiplayer.login(ctx, action);
                 } else if (action.kind == "equip" || action.kind == "say") {
-                    multiplayer.queue(action);
+                    if (game.inShaft() && action.value.rfind("/mine go ", 0) == 0)
+                        ctx.say("Leave the shaft before visiting another mine.");
+                    else
+                        multiplayer.queue(action);
                 } else if (action.kind == "quit") {
                     save(false);
                     ctx.actions.clear();
@@ -619,8 +645,10 @@ int run(const Options& options) {
                     break;
                 } else if (action.kind == "save")
                     save(false);
-                else if ((action.kind == "mine_options" || action.kind == "quarry_style") && ctx.playing)
+                else if ((action.kind == "mine_options" || action.kind == "quarry_style") && ctx.playing && !visiting())
                     configureMine(mine, game);
+                else if (action.kind == "shaft" && visiting())
+                    ctx.say("Return to /mine before entering a shaft.");
                 else if (action.kind == "shaft" && ctx.playing) {
                     if (!procJobs.empty()) {
                         const bool queued =
@@ -760,7 +788,7 @@ int run(const Options& options) {
             damage = 0;
             shownSlot = -1;
             companion.clear();
-            if (!inHub()) {
+            if (!inHub() && !visiting()) {
                 restorePlayer();
                 if (!procJobs.restore(game.state["native_reward_jobs"], mine)) {
                     multiplayer.leave(ctx);

@@ -58,6 +58,8 @@ struct UI::Impl {
     std::string enchantCategory = "tokens";
     std::string devTab = "items";
     std::string helpPage;
+    std::string cosmeticSlot = "cape";
+    int capePage = 0;
     std::string settingsTab = "Gameplay";
     std::string helpTab = "commands";
     std::string helpQuery;
