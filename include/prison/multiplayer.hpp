@@ -21,7 +21,7 @@ class Multiplayer {
     Uint32 next = 0, nextBoard = 0;
     Json standings;
     unsigned category = 0;
-    bool backgroundBoard = false, openPick = false;
+    bool backgroundBoard = false;
     std::deque<UiAction> pending;
     bool leaving = false, travelling = false;
     void send(std::string path, Json body);

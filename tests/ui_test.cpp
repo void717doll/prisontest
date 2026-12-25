@@ -2045,6 +2045,16 @@ void multiplayerChecks(Fixture& f) {
     check(boardView() != original, "punching the spawn board changes category");
     network.punchHub(f.ui, mine, {-7,3.2f,7}, 0, 0);
     check(f.ui.menu() == "help", "punch the guide station for help");
+    f.paint("spawn-help");
+    f.text("crystals");
+    check(f.game.state["_help_search"] == "crystals", "spawn opens searchable command help");
+    f.open("");
+    f.key(ctx.settings["inventory_key"].asInt());
+    check(f.ui.menu() == "inventory", "spawn uses the regular inventory");
+    f.open("");
+    network.punchHub(f.ui, mine, {7, 3.2f, 7}, 0, 0);
+    check(f.ui.menu() == "enchants" && !network.changingMine(), "spawn enchants open in place");
+    f.paint("spawn-enchants");
     f.open("cosmetics");
     f.paint("account-cosmetics");
     f.click({700, 204});

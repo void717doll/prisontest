@@ -169,7 +169,7 @@ void UI::Impl::setPage(std::string name, bool child) {
     }
     if (page == "rename")
         inputs["rename"] = game.state.get("_rename_old", "Prison Tool").asString();
-    if (page == "help" && !inHub()) {
+    if (page == "help") {
         inputs["help_search"] = game.state.get("_help_search", "").asString();
         if (!inputs["help_search"].empty() && inputs["help_search"][0] == '/')
             helpTab = "commands";
@@ -183,7 +183,7 @@ void UI::Impl::setPage(std::string name, bool child) {
             inputs[key] = ctx.settings[key].asString();
     if (page == "test" || page == "devtools")
         setupDevFields();
-    if (page == "chat" || (page == "help" && !inHub()))
+    if (page == "chat" || page == "help")
         SDL_StartTextInput();
     else
         SDL_StopTextInput();
@@ -644,6 +644,8 @@ std::string UI::menu() const {
     return p->page;
 }
 void UI::open(const std::string& page) {
+    if (page == "help" && p->inHub())
+        p->game.state["_help_search"] = "";
     p->parents.clear();
     p->setPage(page);
 }

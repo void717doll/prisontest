@@ -262,7 +262,7 @@ void Multiplayer::leave(UiContext& ctx, Mine* mine) {
     poses.clear();
     standings.clear();
     nextBoard = category = 0;
-    backgroundBoard = openPick = false;
+    backgroundBoard = false;
     mined = Json();
     if (!token.empty()) {
         if (request.valid())
@@ -388,8 +388,7 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
                     }
                 }
                 finishReset(mine);
-                ui.open(openPick && !hub && !visit.isObject() ? "pick" : "");
-                openPick = false;
+                ui.open("");
                 position = mine.spawn();
                 yaw = 0;
                 moved = true;
@@ -408,8 +407,6 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
                 if (full)
                     finishReset(mine);
             }
-            if (!profile["notice"].asString().empty())
-                openPick = false;
             if (profile["leaderboard"].isObject()) {
                 standings = profile["leaderboard"];
                 if (!backgroundBoard)
@@ -511,7 +508,7 @@ constexpr Station stations[] = {
     {{-12, 3.6f, 10}, "pickaxe", "Your mine", "Mine stone for money and ores for tokens.", "Punch to enter", "/mine"},
     {{-7, 3.6f, 3}, "crystal", "How to play", "Rank up from A to Z, then prestige.", "Punch for help", "help"},
     {{0, 3.6f, 0}, "multiplier", "Leaderboard", "", "Punch to switch · /lb for all", ""},
-    {{7, 3.6f, 3}, "enchant_book", "Enchants", "Spend tokens on your pickaxe.", "Punch for upgrades", "pick"},
+    {{7, 3.6f, 3}, "enchant_book", "Enchants", "Spend tokens on your pickaxe.", "Punch for upgrades", "enchants"},
     {{12, 3.6f, 10}, "rename_token", "Credits", "Pramsing · void717doll · themightyglider", "Punch for credits", "credits"},
 };
 
@@ -534,10 +531,7 @@ void Multiplayer::punchHub(UI& ui, const Mine& mine, Vec3 eye, float yaw, float 
             category = (category + 1) % std::size(leaderboardCategories);
         else if (action == "/mine")
             queue({"say", action});
-        else if (action == "pick") {
-            queue({"say", "/mine"});
-            openPick = true;
-        } else
+        else
             ui.open(action);
         return;
     }

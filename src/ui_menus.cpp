@@ -2204,29 +2204,6 @@ void UI::Impl::searchHelp() {
 }
 
 void UI::Impl::help() {
-    if (inHub()) {
-        const bool staff = ctx.profile["role"] == "Developer" || ctx.profile["role"] == "Moderator";
-        const auto box = panel("Multiplayer help", 600, staff ? 588 : 452);
-        const float x = box.x + 24, y = box.y + 64;
-        const auto& help = game.data.help["multiplayer"];
-        label(x, y, "T opens chat. Press F5 to change your view.");
-        label(x, y + 30, "/spawn   Return to the shared plaza.");
-        label(x, y + 60, "/mine   Visit your private mine.");
-        label(x, y + 90, "/cosmetics   Equip or remove cosmetics.");
-        label(x, y + 120, "/seen <player>   Show when a player was last online.");
-        label(x, y + 150, help["leaderboard"].asString(), 15);
-        paragraph(x, y + 184, 548, help["mine_visits"].asString(), 15);
-        paragraph(x, y + 258, 548, help["sharing"].asString(), 15);
-        label(x, y + 330, help["spawn"].asString(), 14);
-        if (staff) {
-            draw.text(x, y + 364, "Staff commands", brass, 16);
-            label(x, y + 394, "/mute  /ban  /banip   <player> [time] [reason]", 15);
-            label(x, y + 424, "/unmute  /unban  /unbanip   <player>", 15);
-            label(x, y + 484, "/warn <player> [reason]", 15);
-            label(x, y + 454, "3m or 3 minutes. No time means permanent.", 15);
-        }
-        return;
-    }
     Rect box = panel("Help", 730, 570);
     float x = box.x + 22, width = box.w - 44;
     const char* tabs[] = {"commands", "guide"};
@@ -2272,6 +2249,32 @@ void UI::Impl::help() {
                     pages.push_back({"wiki:" + entry["id"].asString(), entry["title"].asString(),
                                      section["title"].asString(), entry["body"]});
     } else {
+        if (ctx.online) {
+            const auto& info = game.data.help["multiplayer"];
+            const bool staff = ctx.profile["role"] == "Developer" || ctx.profile["role"] == "Moderator";
+            HelpPage online{"multiplayer", "Multiplayer", "Commands", Json(::Json::arrayValue)};
+            auto add = [&](const std::string& usage, const std::string& description) {
+                if (!matches(usage + " " + description + " multiplayer"))
+                    return;
+                Json row;
+                row["usage"] = usage;
+                row["description"] = description;
+                online.body.append(row);
+            };
+            add("/spawn", info["spawn"].asString());
+            add("/mine", info["mine_visits"].asString());
+            add("/leaderboard, /lb", info["leaderboard"].asString());
+            add("/cosmetics", "Equip or remove cosmetics.");
+            add("/seen <player>", "Show when a player was last online.");
+            add("Chat", info["sharing"].asString());
+            if (staff) {
+                add("/mute, /ban, /banip <player> [time] [reason]", "Use 3m or 3 minutes. Omit time for permanent.");
+                add("/unmute, /unban, /unbanip <player>", "Remove a restriction.");
+                add("/warn <player> [reason]", "Send a warning.");
+            }
+            if (!online.body.empty())
+                pages.push_back(online);
+        }
         for (const auto& entry : game.data.help["commands"]) {
             const bool dev = entry.get("devmode", false).asBool();
             if ((dev && !game.state.get("devmode", false).asBool()) || !matches(jsonText(entry)))

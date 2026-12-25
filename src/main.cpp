@@ -308,7 +308,9 @@ int run(const Options& options) {
     ctx.worldId = loadId;
     UI ui(game, renderer, ctx);
     Multiplayer multiplayer;
-    auto visiting = [&] { return ctx.online && ctx.profile["visit"].isObject(); };
+    auto awayFromHome = [&] {
+        return ctx.online && (!ctx.profile["mine"].asBool() || ctx.profile["visit"].isObject());
+    };
     auto inHub = [&] { return ctx.online && !ctx.profile["mine"].asBool(); };
     if (ctx.playing || options.menu == "multiplayer")
         ui.open(options.menu);
@@ -357,10 +359,10 @@ int run(const Options& options) {
     };
     restorePlayer();
     auto save = [&](bool async) {
-        if (!ctx.playing || inHub())
+        if (!ctx.playing)
             return;
-        if (visiting()) {
-            // visitor excavations never replace the player's home mine or position.
+        if (awayFromHome()) {
+            // spawn and visited mines never replace the player's home mine or position.
             multiplayer.save(game.snapshot(), async);
             saveTime = 0;
             return;
@@ -394,8 +396,8 @@ int run(const Options& options) {
     };
     multiplayer.beforeTravel = [&] { save(false); };
     auto reset = [&]() {
-        if (visiting()) {
-            ctx.say("Only the owner can reset this mine.");
+        if (awayFromHome()) {
+            ctx.say("Return to /mine to reset your mine.");
             return;
         }
         companion.clear();
@@ -413,7 +415,7 @@ int run(const Options& options) {
     };
     auto apply = [&](const Result& r) {
         ui.apply(r);
-        if (visiting()) {
+        if (awayFromHome()) {
             if (r.resetMine) {
                 game.state.removeMember("mine_state");
                 game.state.removeMember("native_player");
@@ -518,12 +520,11 @@ int run(const Options& options) {
             }
             if (event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT)
                 held = false;
-            if (gameInput && inHub() && event.type == SDL_MOUSEBUTTONDOWN) {
-                held = event.button.button == SDL_BUTTON_LEFT;
-                if (held) {
-                    swing = .01f;
-                    multiplayer.punchHub(ui, mine, position + Vec3{0, ctx.player.eyeHeight(), 0}, yaw, pitch);
-                }
+            if (gameInput && inHub() && event.type == SDL_MOUSEBUTTONDOWN &&
+                event.button.button == SDL_BUTTON_LEFT) {
+                held = true;
+                swing = .01f;
+                multiplayer.punchHub(ui, mine, position + Vec3{0, ctx.player.eyeHeight(), 0}, yaw, pitch);
                 continue;
             }
             if (gameInput && event.type == SDL_MOUSEBUTTONDOWN) {
@@ -544,6 +545,8 @@ int run(const Options& options) {
                     int index = selected;
                     auto item = game.state["inventory_slots"][index];
                     if (item.get("id", "") == "minebomb") {
+                        if (inHub())
+                            continue;
                         auto result = bombs.launch(mine, game, eye, dir, item.get("tier", 1).asInt());
                         if (result.ok) {
                             int count = item.get("count", 1).asInt() - 1;
@@ -649,9 +652,9 @@ int run(const Options& options) {
                     break;
                 } else if (action.kind == "save")
                     save(false);
-                else if ((action.kind == "mine_options" || action.kind == "quarry_style") && ctx.playing && !visiting())
+                else if ((action.kind == "mine_options" || action.kind == "quarry_style") && ctx.playing && !awayFromHome())
                     configureMine(mine, game);
-                else if (action.kind == "shaft" && visiting())
+                else if (action.kind == "shaft" && awayFromHome())
                     ctx.say("Return to /mine before entering a shaft.");
                 else if (action.kind == "shaft" && ctx.playing) {
                     if (!procJobs.empty() || mine.pendingRemovals() || multiplayer.changingMine()) {
@@ -792,7 +795,7 @@ int run(const Options& options) {
             damage = 0;
             shownSlot = -1;
             companion.clear();
-            if (!inHub() && !visiting()) {
+            if (!awayFromHome()) {
                 restorePlayer();
                 if (!procJobs.restore(game.state["native_reward_jobs"], mine)) {
                     multiplayer.leave(ctx, &mine);
@@ -812,7 +815,7 @@ int run(const Options& options) {
             const bool shaftWasComplete = game.shaftComplete();
             if (!multiplayer.changingMine())
                 procJobs.step(game, mine);
-            if (!inHub() && !visiting() && !multiplayer.changingMine())
+            if (!awayFromHome() && !multiplayer.changingMine())
                 mine.tick(dt);
             if (generation != mine.generation()) {
                 generation = mine.generation();
@@ -920,8 +923,7 @@ int run(const Options& options) {
                 }
             }
             const double played = game.statistic("playtime_seconds");
-            if (!inHub())
-                game.tick(elapsed, ui.paused());
+            game.tick(elapsed, ui.paused());
             if (game.state.get("_golden_time", 0).asDouble() > 0 &&
                 (goldenGeneration != mine.generation() || mine.resetting() || mine.blockId(golden).empty()))
                 game.state["_golden_time"] = 0;
@@ -1013,7 +1015,7 @@ int run(const Options& options) {
             if (!shaftWasComplete && game.shaftComplete())
                 ctx.say("Shaft floor cleared. Rewards received; /shaft to descend or return.");
             saveTime += dt;
-            if (!inHub() && saveTime >= (ctx.online ? 15 : 120) && !saving.valid() && !mine.resetting()) {
+            if (saveTime >= (ctx.online ? 15 : 120) && !saving.valid() && !mine.resetting()) {
                 try {
                     save(true);
                 } catch (const std::exception& e) {
