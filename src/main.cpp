@@ -127,9 +127,13 @@ void configureMine(Mine& mine, Game& game) {
 void startMine(Mine& mine, Game& game) {
     mine.takePocketDrops(std::numeric_limits<int>::max());
     configureMine(mine, game);
-    if (!mine.loadSnapshot(game.state["mine_state"], game.state["rank_index"].asInt(),
-                           game.state["total_prestige"].asInt64()))
-        mine.reset(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
+    const int rank = game.state["rank_index"].asInt();
+    const auto prestige = game.state["total_prestige"].asInt64();
+    if (mine.loadSnapshot(game.state["mine_state"], rank, prestige)) {
+        // restore collisions and visible chunks before placing the player in a saved tunnel.
+        finishReset(mine);
+    } else
+        mine.reset(rank, prestige);
 }
 struct SdlLifetime {
     SdlLifetime() {
