@@ -277,6 +277,7 @@ void Mine::beginReset(int rank, std::int64_t prestige, std::uint64_t seed, const
         seed ? seed
              : hash(static_cast<std::uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
     ++generation_;
+    removed_.clear();
     building_ = true;
     restoring_ = false;
     restore_ = Json();
@@ -527,10 +528,53 @@ std::string Mine::dig(Cell c) {
     const auto id = blockId(c);
     if (id.empty())
         return "";
-    if (pocketCells_[i]) {
+    if (pocketCells_[i])
         pendingPocketDrops_ = std::min(1000000000, pendingPocketDrops_ + 1);
-        pocketCells_[i] = 0;
+    if (sharing_)
+        removed_.push_back(static_cast<std::uint32_t>(i));
+    removeCell(c, i);
+    return id;
+}
+
+void Mine::shareChanges(bool enabled) {
+    sharing_ = enabled;
+    if (!enabled)
+        removed_.clear();
+}
+
+Json Mine::sharedLayout() const {
+    Json layout;
+    layout["rank"] = rank_;
+    layout["prestige"] = static_cast<::Json::Int64>(prestige_);
+    layout["seed"] = std::to_string(seed_);
+    layout["options"] = options_;
+    return layout;
+}
+
+Json Mine::takeRemovals() {
+    Json result(::Json::arrayValue);
+    while (!removed_.empty() && result.size() < 8192) {
+        result.append(removed_.front());
+        removed_.pop_front();
     }
+    return result;
+}
+
+void Mine::applyRemovals(const Json& indices) {
+    if (building_ || !indices.isArray())
+        return;
+    for (const auto& value : indices) {
+        if (!value.isUInt())
+            continue;
+        const auto i = value.asUInt();
+        if (i < cells_.size() && cells_[i])
+            removeCell(position(i), i);
+    }
+}
+
+// remote breaks update geometry without awarding drops or sending another break.
+void Mine::removeCell(Cell c, std::size_t i) {
+    pocketCells_[i] = 0;
     cells_[i] = 0;
     const auto p = livePositions_[i], last = live_.back();
     live_[p] = last;
@@ -541,7 +585,6 @@ std::string Mine::dig(Cell c) {
     for (auto d : Neighbours)
         markDirty({c.x + d.x, c.y + d.y, c.z + d.z});
     scheduleReset();
-    return id;
 }
 bool Mine::nextTarget(Cell& cell) const {
     if (building_ || live_.empty())

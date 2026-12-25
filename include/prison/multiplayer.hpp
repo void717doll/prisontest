@@ -10,6 +10,8 @@ class Multiplayer {
     std::string token;
     std::future<Json> upload;
     Json mined;
+    std::string epoch;
+    std::uint64_t roomGeneration = 0;
     struct RemotePose {
         Vec3 feet;
         float stride = 0, pitch = 0, yaw = 0, swing = 0;
@@ -21,14 +23,15 @@ class Multiplayer {
     unsigned category = 0;
     bool backgroundBoard = false, openPick = false;
     std::deque<UiAction> pending;
-    bool leaving = false;
+    bool leaving = false, travelling = false;
     void send(std::string path, Json body);
   public:
     std::function<void()> beforeTravel;
     void save(Json snapshot, bool async);
     void reportDig(Cell cell);
     void login(UiContext& ctx, const UiAction& action);
-    void leave(UiContext& ctx);
+    void leave(UiContext& ctx, Mine* mine = nullptr);
+    bool changingMine() const { return travelling; }
     void queue(const UiAction& action);
     bool update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& position, float& yaw);
     void drawHub(Renderer& renderer, const Mine& mine, const PlayerCamera& camera, float fov) const;

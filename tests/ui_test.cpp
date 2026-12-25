@@ -2128,6 +2128,7 @@ void multiplayerChecks(Fixture& f) {
     owner.queue({"say", "/mine"});
     travel(owner);
     const int ownerWidth = mine.width();
+    const auto ownerBlocks = f.game.state["blocks_mined"].asDouble();
     owner.leave(ctx);
     f.open("multiplayer");
     Multiplayer visitor;
@@ -2136,13 +2137,25 @@ void multiplayerChecks(Fixture& f) {
     const auto home = f.game.state["mine_state"];
     visitor.queue({"say", "/mine go TestOwner"});
     travel(visitor);
+    const Cell sharedTarget{1, mine.maximum().y, 0};
     check(mine.width() == ownerWidth && f.game.state["total_prestige"].asInt64() == 0 &&
-              !mine.dig({0, mine.maximum().y, 0}).empty(), "visitor gets owner size and separate blocks");
+              f.game.mineBlock(mine.dig(sharedTarget)).ok && f.game.state["blocks_mined"].asDouble() == blocks + 2,
+          "visitor mines the owner's layout and earns personal credit");
     visitor.queue({"say", "/mine"});
     travel(visitor);
     check(f.game.state["mine_state"] == home && mine.blockId(target).empty() && mine.width() < ownerWidth,
           "returning home restores personal size and excavation");
-    visitor.leave(ctx);
+    visitor.leave(ctx, &mine);
+    f.open("multiplayer");
+    Multiplayer returningOwner;
+    returningOwner.login(ctx, {"login", "TestOwner", "temporary-test-only"});
+    travel(returningOwner);
+    returningOwner.queue({"say", "/mine"});
+    travel(returningOwner);
+    check(mine.width() == ownerWidth && mine.blockId(sharedTarget).empty() && !mine.blockId(target).empty() &&
+              f.game.state["blocks_mined"].asDouble() == ownerBlocks,
+          "owner sees visitor excavation without inheriting visitor credit or home excavation");
+    returningOwner.leave(ctx, &mine);
 }
 
 void rendererChecks(Fixture& f) {

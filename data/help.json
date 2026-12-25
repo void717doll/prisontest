@@ -5,7 +5,7 @@
     "sharing": "Type [item] to show your held item or [inv], [inventory] or [brag] to share your inventory. Open chat to hover names and items or click an inventory.",
     "spawn": "Punch the icons at spawn. The center board cycles through rankings.",
     "leaderboard": "/leaderboard or /lb   View rankings from saved progress.",
-    "mine_visits": "/mine invite <player> for one visit or /mine add <player> for permanent access. /mine go <player> to visit. /mine kick <player> revokes access."
+    "mine_visits": "/mine invite <player> for one visit or /mine add <player> for permanent access. /mine go <player> to visit. /mine kick <player> revokes access. Everyone sees the same broken blocks and refills. You keep your own rewards and rank."
   },
   "sections": [
     {

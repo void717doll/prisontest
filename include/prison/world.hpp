@@ -146,6 +146,12 @@ class Mine {
     void setBoss(const Json& boss);
     bool inside(Cell cell) const;
     std::string dig(Cell cell);
+    void shareChanges(bool enabled);
+    Json sharedLayout() const;
+    std::uint64_t seed() const { return seed_; }
+    std::size_t pendingRemovals() const { return removed_.size(); }
+    Json takeRemovals();
+    void applyRemovals(const Json& indices);
     bool nextTarget(Cell& cell) const;
     Hit raycast(Vec3 origin, Vec3 direction, float reach) const;
     Vec3 confinePlayer(Vec3 feet, float radius = .30f) const;
@@ -195,6 +201,9 @@ class Mine {
     Json options_, nextOptions_, quarryStyle_;
     std::string layout_ = "scattered";
     float oreRatio_ = .06f;
+    bool sharing_ = false;
+    std::deque<std::uint32_t> removed_;
+    void removeCell(Cell cell, std::size_t index);
     std::vector<std::uint8_t> cells_;
     std::vector<std::uint8_t> pocketCells_;
     int pendingPocketDrops_ = 0;

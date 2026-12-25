@@ -394,15 +394,15 @@ int run(const Options& options) {
     };
     multiplayer.beforeTravel = [&] { save(false); };
     auto reset = [&]() {
+        if (visiting()) {
+            ctx.say("Only the owner can reset this mine.");
+            return;
+        }
         companion.clear();
         game.state["boss"]["active"] = false;
         game.state["boss"]["remaining"] = 0;
-        if (visiting())
-            resetVisitorMine(mine, ctx.profile["visit"]);
-        else {
-            configureMine(mine, game);
-            mine.reset(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
-        }
+        configureMine(mine, game);
+        mine.reset(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
         position = mine.spawn();
         yaw = mine.spawnYaw();
         pitch = -.25f;
@@ -641,7 +641,7 @@ int run(const Options& options) {
                     save(false);
                     ctx.actions.clear();
                     if (ctx.online) {
-                        multiplayer.leave(ctx);
+                        multiplayer.leave(ctx, &mine);
                     }
                     ctx.playing = false;
                     refreshWorlds();
@@ -654,7 +654,7 @@ int run(const Options& options) {
                 else if (action.kind == "shaft" && visiting())
                     ctx.say("Return to /mine before entering a shaft.");
                 else if (action.kind == "shaft" && ctx.playing) {
-                    if (!procJobs.empty()) {
+                    if (!procJobs.empty() || mine.pendingRemovals() || multiplayer.changingMine()) {
                         const bool queued =
                             std::any_of(ctx.actions.begin(), ctx.actions.end(),
                                         [](const UiAction& item) { return item.kind == "shaft"; });
@@ -795,7 +795,7 @@ int run(const Options& options) {
             if (!inHub() && !visiting()) {
                 restorePlayer();
                 if (!procJobs.restore(game.state["native_reward_jobs"], mine)) {
-                    multiplayer.leave(ctx);
+                    multiplayer.leave(ctx, &mine);
                     ctx.playing = false;
                     ui.open("multiplayer");
                     ctx.worldError = "Cannot restore pending mining rewards.";
@@ -810,8 +810,9 @@ int run(const Options& options) {
         }
         if (ctx.playing) {
             const bool shaftWasComplete = game.shaftComplete();
-            procJobs.step(game, mine);
-            if (!inHub())
+            if (!multiplayer.changingMine())
+                procJobs.step(game, mine);
+            if (!inHub() && !visiting() && !multiplayer.changingMine())
                 mine.tick(dt);
             if (generation != mine.generation()) {
                 generation = mine.generation();
@@ -943,7 +944,7 @@ int run(const Options& options) {
             }
             if (!inHub())
                 mine.applyVirtualMining(game.tickAutominer(elapsed, mine.rewardSample()), mine.generation());
-            if (!mine.resetting()) {
+            if (!mine.resetting() && !multiplayer.changingMine()) {
                 bombs.tick(mine, game, dt);
             }
             Vec3 eye = position + Vec3{0, ctx.player.eyeHeight(), 0},
@@ -955,7 +956,7 @@ int run(const Options& options) {
             }
             int index = game.state.get("selected_hotbar_index", 0).asInt();
             bool pick = game.state["inventory_slots"][index].get("id", "") == "pickaxe";
-            if (!inHub() && held && input && hit.mineable && pick &&
+            if (!inHub() && !multiplayer.changingMine() && held && input && hit.mineable && pick &&
                 !game.state["autominer_active"].asBool() && !game.shaftComplete()) {
                 digSoundDelay -= float(dt);
                 if (digSoundDelay <= 0) {
@@ -1143,7 +1144,7 @@ int run(const Options& options) {
         return 3;
     }
     if (ctx.online)
-        multiplayer.leave(ctx);
+        multiplayer.leave(ctx, &mine);
     SDL_SetRelativeMouseMode(SDL_FALSE);
     if (!frameTimes.empty()) {
         std::sort(frameTimes.begin(), frameTimes.end());

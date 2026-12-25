@@ -229,8 +229,31 @@ void Multiplayer::queue(const UiAction& action) {
         pending.push_back(action);
 }
 
-void Multiplayer::leave(UiContext& ctx) {
+void Multiplayer::leave(UiContext& ctx, Mine* mine) {
     leaving = true;
+    travelling = false;
+    std::vector<Json> batches;
+    if (mine) {
+        if (!epoch.empty() && ctx.profile["mine"].asBool()) {
+            Json body;
+            body["shared"] = true;
+            body["native"] = true;
+            body["epoch"] = epoch;
+            if (roomGeneration == mine->generation()) {
+                while (mine->pendingRemovals()) {
+                    body["removed"] = mine->takeRemovals();
+                    batches.push_back(body);
+                }
+            } else if (!ctx.profile["visit"].isObject() && !mine->resetting()) {
+                body["refill"] = true;
+                body["layout"] = mine->sharedLayout();
+                batches.push_back(std::move(body));
+            }
+        }
+        mine->shareChanges(false);
+    }
+    epoch.clear();
+    roomGeneration = 0;
     ctx.online = ctx.connecting = false;
     ctx.player = {};
     ctx.messages.clear();
@@ -244,17 +267,60 @@ void Multiplayer::leave(UiContext& ctx) {
     if (!token.empty()) {
         if (request.valid())
             request.wait();
-        send("logout", Json(::Json::objectValue));
+        request = std::async(std::launch::async, [batches = std::move(batches), session = token] {
+            for (const auto& batch : batches) {
+                try {
+                    fetch("play", batch, session);
+                } catch (const std::exception&) {
+                    break;
+                }
+            }
+            return fetch("logout", Json(::Json::objectValue), session);
+        });
         token.clear();
+    }
+}
+
+static void loadSharedMine(Mine& mine, Game& game, const Json& room, bool visiting) {
+    const auto seed = std::stoull(room["seed"].asString());
+    const auto& home = game.state["mine_state"];
+    if (!visiting && home["seed"].isUInt64() && home["seed"].asUInt64() == seed) {
+        startMine(mine, game, true);
+        return;
+    }
+    // reproduce the original ore distribution before applying later rank changes.
+    const auto rank = room.get("generationRank", room["rank"]).asInt();
+    const auto prestige = room.get("generationPrestige", room["prestige"]).asInt64();
+    mine.takePocketDrops(std::numeric_limits<int>::max());
+    mine.configure(room["options"]);
+    if (visiting)
+        mine.setQuarryStyle(Json());
+    if (room["cells"].isObject()) {
+        Json snapshot = room["cells"];
+        snapshot["seed"] = static_cast<::Json::UInt64>(seed);
+        if (!mine.loadSnapshot(snapshot, snapshot["rank_index"].asInt(), snapshot["total_prestige"].asInt64()))
+            throw std::runtime_error("cannot restore shared mine");
+    } else
+        mine.reset(rank, prestige, seed);
+    finishReset(mine);
+    if (!visiting) {
+        configureMine(mine, game);
+        mine.setProgress(game.state["rank_index"].asInt(), game.state["total_prestige"].asInt64());
+        game.state.removeMember("native_player");
     }
 }
 
 bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& position, float& yaw) {
     bool moved = false;
+    if (game.inShaft() || !ctx.online) {
+        epoch.clear();
+        mine.shareChanges(false);
+    }
     if (request.valid()) {
         if (request.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
             return false;
         try {
+            travelling = false;
             auto state = request.get();
             const bool joining = state.isMember("token");
             if (joining)
@@ -281,6 +347,8 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
             }
             if (!joining && state["teleport"].asBool() && ctx.profile["mine"].asBool() && beforeTravel)
                 beforeTravel();
+            Json room;
+            state.removeMember("room", &room);
             ctx.profile = std::move(state);
             const auto& players = ctx.profile["players"];
             for (auto it = poses.begin(); it != poses.end();) {
@@ -290,7 +358,12 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
                     ++it;
             }
             const auto& profile = ctx.profile;
-            if (profile["teleport"].asBool()) {
+            const bool travel = profile["teleport"].asBool();
+            const bool full = room["seed"].isString() && !game.inShaft();
+            const bool refresh = full && mine.seed() != std::stoull(room["seed"].asString());
+            if (travel || refresh) {
+                epoch.clear();
+                mine.shareChanges(false);
                 nextBoard = 0;
                 const bool hub = !profile["mine"].asBool();
                 const auto& visit = profile["visit"];
@@ -302,6 +375,8 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
                     mine.setQuarryStyle(Json());
                     mine.configure(options);
                     mine.reset(0, 0, 144);
+                } else if (full) {
+                    loadSharedMine(mine, game, room, visit.isObject());
                 } else if (visit.isObject()) {
                     resetVisitorMine(mine, visit);
                 } else {
@@ -318,7 +393,20 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
                 position = mine.spawn();
                 yaw = 0;
                 moved = true;
-                ctx.say(hub ? "Welcome to spawn! /mine to visit your mine." : ctx.worldName + " · /spawn to return.");
+                if (travel)
+                    ctx.say(hub ? "Welcome to spawn! /mine to visit your mine." : ctx.worldName + " · /spawn to return.");
+            }
+            if (full) {
+                epoch = room["epoch"].asString();
+                roomGeneration = mine.generation();
+                mine.shareChanges(true);
+            }
+            if (!epoch.empty() && room["epoch"] == epoch && roomGeneration == mine.generation()) {
+                if (profile["visit"].isObject())
+                    mine.setProgress(room["rank"].asInt(), room["prestige"].asInt64());
+                mine.applyRemovals(room["removed"]);
+                if (full)
+                    finishReset(mine);
             }
             if (!profile["notice"].asString().empty())
                 openPick = false;
@@ -353,7 +441,9 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
         return moved;
     next = SDL_GetTicks() + 100;
     Json body;
-    if (!pending.empty()) {
+    const bool shared = !epoch.empty() && ctx.profile["mine"].asBool() && !game.inShaft();
+    const bool refill = shared && !ctx.profile["visit"].isObject() && roomGeneration != mine.generation();
+    if (!pending.empty() && !refill && mine.pendingRemovals() <= 8192) {
         auto action = pending.front();
         pending.pop_front();
         if (action.kind == "equip") {
@@ -363,6 +453,7 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
             return moved;
         }
         body["text"] = action.value;
+        travelling = action.value == "/spawn" || action.value.rfind("/mine", 0) == 0;
         if (!action.value.empty() && action.value.front() != '/')
             body["chatShare"] = chatShare(game, action.value, ctx.settings.get("show_crystal_tiers", false).asBool());
     }
@@ -373,7 +464,7 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
     }
     for (float v : {position.x,position.y,position.z,yaw})
         body["pose"].append(v);
-    if (!moved && !mined.empty() && ctx.profile["mine"].asBool())
+    if (!moved && !mined.empty() && !game.inShaft() && ctx.profile["mine"].asBool())
         body["dig"] = std::move(mined);
     mined = Json();
     const auto& actor = ctx.player;
@@ -387,6 +478,20 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
     look["tier"] = actor.tier;
     look["item"] = visibleItem(actor.item);
     body["native"] = true;
+    body["shared"] = true;
+    body["shaft"] = game.inShaft();
+    body["epoch"] = epoch;
+    if (shared) {
+        if (!ctx.profile["visit"].isObject()) {
+            body["rank"] = game.state["rank_index"];
+            body["prestige"] = game.state["total_prestige"];
+        }
+        if (refill && !mine.resetting()) {
+            body["refill"] = true;
+            body["layout"] = mine.sharedLayout();
+        } else if (mine.pendingRemovals())
+            body["removed"] = mine.takeRemovals();
+    }
     body["sneaking"] = ctx.player.crouch > .5f;
     send("play", body);
     return moved;
