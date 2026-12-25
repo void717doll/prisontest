@@ -159,7 +159,7 @@ Vec3 Mine::confinePlayer(Vec3 feet, float radius) const {
     feet.y = std::max(feet.y, walkMinimum_.y);
     return feet;
 }
-MoveResult Mine::movePlayer(Vec3 feet, Vec3 delta, float radius, float height) const {
+MoveResult Mine::movePlayer(Vec3 feet, Vec3 delta, float radius, float height, bool sneak) const {
     feet = confinePlayer(feet, radius);
     if (!std::isfinite(delta.x) || !std::isfinite(delta.y) || !std::isfinite(delta.z))
         return {feet, false};
@@ -167,6 +167,12 @@ MoveResult Mine::movePlayer(Vec3 feet, Vec3 delta, float radius, float height) c
     height = std::clamp(height, .2f, 3.0f);
     MoveResult result{feet, false};
     constexpr float epsilon = .0001f;
+    auto supported = [&](Vec3 at) {
+        const float reach = radius - epsilon;
+        return collisionBox({{at.x - reach, at.y - .015f, at.z - reach},
+                             {at.x + reach, at.y, at.z + reach}});
+    };
+    const bool guardEdge = sneak && delta.y <= 0 && supported(feet);
     // sweep against both terrain and scenery to prevent tunnelling during delayed frames.
     for (int a = 0; a < 3; ++a) {
         const float wanted = std::clamp(axis(delta, a), -128.0f, 128.0f);
@@ -200,6 +206,18 @@ MoveResult Mine::movePlayer(Vec3 feet, Vec3 delta, float radius, float height) c
                 for (int x = std::max(lo.x, minimum_.x); x <= std::min(hi.x, maximum_.x); ++x)
                     if (code({x, y, z}))
                         clip({{x - .5f, y - .5f, z - .5f}, {x + .5f, y + .5f, z + .5f}});
+        if (guardEdge && a != 1) {
+            // check the path too, so a long frame cannot skip a one-block hole.
+            const int steps = static_cast<int>(std::ceil(std::abs(allowed) / .05f));
+            Vec3 probe = result.position;
+            for (int i = 1; i <= steps; ++i) {
+                setAxis(probe, a, axis(result.position, a) + allowed * i / steps);
+                if (!supported(probe)) {
+                    allowed = allowed * (i - 1) / steps;
+                    break;
+                }
+            }
+        }
         setAxis(result.position, a, axis(result.position, a) + allowed);
         if (a == 1 && wanted < 0 && allowed > wanted + epsilon)
             result.grounded = true;
@@ -210,10 +228,7 @@ MoveResult Mine::movePlayer(Vec3 feet, Vec3 delta, float radius, float height) c
         result.grounded = true;
     result.position = confined;
     if (!result.grounded)
-        result.grounded = collisionBox({{result.position.x - radius + epsilon, result.position.y - .015f,
-                                         result.position.z - radius + epsilon},
-                                        {result.position.x + radius - epsilon, result.position.y,
-                                         result.position.z + radius - epsilon}});
+        result.grounded = supported(result.position);
     return result;
 }
 } // namespace prison

@@ -803,7 +803,8 @@ int run(const Options& options) {
                 ctx.say("The boss returned to stone.");
             mine.setBoss(game.state["boss"]);
             const Uint8* keys = SDL_GetKeyboardState(nullptr);
-            const float targetCrouch = input && keys[SDL_SCANCODE_LSHIFT] ? 1.f : 0.f;
+            const bool sneak = input && keys[SDL_SCANCODE_LSHIFT];
+            const float targetCrouch = sneak ? 1.f : 0.f;
             const float crouchStep = float(dt) * 8;
             ctx.player.crouch += std::clamp(targetCrouch - ctx.player.crouch, -crouchStep, crouchStep);
             if (input) {
@@ -823,6 +824,8 @@ int run(const Options& options) {
                 float speed = 6.f * (1 + .12f * speedLevel);
                 if (game.inShaft())
                     speed *= game.shaftCondition().get("speed_scale", 1).asFloat();
+                if (sneak)
+                    speed *= .3f;
                 Vec3 move{(-std::sin(yaw) * forward + std::cos(yaw) * side) * speed / norm, 0,
                           (-std::cos(yaw) * forward - std::sin(yaw) * side) * speed / norm};
                 float acceleration = (grounded ? 18.f : 5.f) * float(dt);
@@ -832,7 +835,7 @@ int run(const Options& options) {
                 if (keys[SDL_SCANCODE_SPACE] && grounded)
                     vertical = 6.f * (1 + .12f * jumpLevel);
                 velocity.y = vertical;
-                auto motion = mine.movePlayer(position, velocity * float(dt));
+                auto motion = mine.movePlayer(position, velocity * float(dt), .30f, 1.80f, sneak && grounded);
                 position = motion.position;
                 grounded = motion.grounded;
                 if (grounded)

@@ -271,6 +271,19 @@ int main(int argc, char** argv) {
               "swept vertical collision tunneled");
         auto stopped = mine.movePlayer(landed.position, {100, 0, 0});
         check(stopped.position.x <= 12.201f, "swept wall collision tunneled");
+        mine.dig({1, -1, 0});
+        const auto edge = mine.movePlayer(landed.position, {2, -.01f, 0}, .3f, 1.8f, true);
+        check(edge.grounded && edge.position.x >= .74f && edge.position.x < .8f, "sneaking stops at a hole");
+        const auto slide = mine.movePlayer(edge.position, {.1f, -.01f, .1f}, .3f, 1.8f, true);
+        check(slide.position.x < .8f && slide.position.z > .09f, "sneaking slides along the edge");
+        check(mine.movePlayer(edge.position, {.25f, 0, 0}).position.x > .9f, "release allows walking off");
+        check(mine.movePlayer(edge.position, {.25f, .1f, 0}, .3f, 1.8f, true).position.x > .9f,
+              "jumping clears the sneak guard");
+        mine.dig({0, -1, 0});
+        check(!mine.movePlayer(edge.position, {0, -.1f, 0}, .3f, 1.8f, true).grounded,
+              "sneaking cannot suspend the player after mining the supporting block");
+        mine.reset(0, 0, 1234);
+        finish(mine);
         auto pad = mine.movePlayer(mine.spawn(), {0, -10, 0});
         check(pad.grounded && std::abs(pad.position.y - 1.5f) < .001f, "spawn pad collision is wrong");
         prison::Json boss;
