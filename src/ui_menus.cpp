@@ -510,7 +510,7 @@ void UI::Impl::tool() {
 void UI::Impl::rankRewards() {
     const Rect box = panel("Prestige Rewards", 510, 390);
     const float x = box.x + 24;
-    label(x, box.y + 60, "Every rebirth repeats these rewards. Unclaimed items stack.", 14);
+    label(x, box.y + 60, "Each cycle adds 50% base points. Unclaimed rewards stack.", 14);
     float y = box.y + 84;
     for (int i = 0; i < static_cast<int>(game.data.ranks.size()); ++i) {
         const auto& rank = game.data.ranks[i];
@@ -519,14 +519,15 @@ void UI::Impl::rankRewards() {
         const auto pending = game.rankRewardPending(i);
         const auto cycle = game.data.balance["prestiges_per_rebirth"].asInt();
         const int goal = rank["reward_prestige"].asInt();
-        const auto round = game.rankRewardEarned(i) - pending;
+        const auto preview = game.rankRewardPreview(i);
+        const auto round = preview["round"].asInt64();
         std::string milestone = goal == cycle ? "Rebirth " + std::to_string(round + 1)
                                               : "R" + std::to_string(round) + " · P" + std::to_string(goal);
         if (pending > 1)
             milestone += " · " + compact(pending) + " ready";
-        draw.item({x, y + 12, 48, 48}, rank["reward"], 0, glint);
+        draw.item({x, y + 12, 48, 48}, preview["item"], 0, glint);
         label(x + 66, y + 12, milestone, 16);
-        label(x + 66, y + 38, rank["reward_label"].asString(), 14);
+        label(x + 66, y + 38, preview["label"].asString(), 14);
         button({box.x + box.w - 132, y + 18, 108, 36}, pending ? "Claim" : "Locked",
                [this, i] { apply(game.claimRankReward(i)); }, pending > 0);
         y += 72;

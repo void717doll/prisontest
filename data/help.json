@@ -107,7 +107,8 @@
           "body": [
             "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. Rank changes upgrade the remaining blocks in place. At rank Z, open /prestige to review the cost.",
             "open Prestige rewards on your pickaxe or use /rankrewards. manual and automatic prestiges count. every rebirth repeats the milestones and unclaimed items carry over.",
-            "P10 gives a rename token, P25 gives 10 minutes of automine time and P50 gives three tier 5 mine bombs. each rebirth gives an unidentified tier 3 crystal.",
+            "P10 gives a rename token and 15 points. P25 gives 6 hours of automine time and 25 points. P50 gives 16 tier 20 mine bombs and 50 points.",
+            "rebirth 1 gives an unidentified tier 12 crystal and 125 points. the crystal gains one tier at rebirths 2, 4, 8 and every doubling after that. each new cycle adds 50% of the original points to every milestone, rounded down. stacked rewards pay out oldest first.",
             "In Settings under Gameplay, Auto Rank Up buys every affordable rank while mining rewards are still coming in. Auto Prestige spends your money at rank Z once you can afford the fee and pending enchant and bomb rewards have settled. It clears your cash and includes rebirths. Both switches start off in each world.",
             "Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
           ],

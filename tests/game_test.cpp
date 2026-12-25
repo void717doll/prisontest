@@ -453,11 +453,12 @@ void rankRewards(const prison::Data& data) {
     auto& slots = game.state["inventory_slots"];
     for (unsigned i = 2; i < slots.size(); ++i)
         slots[i] = slots[1];
-    check(!game.claimRankReward(5).ok && !game.rankRewardClaimed(5),
+    const double before = game.state["points"].asDouble();
+    check(!game.claimRankReward(5).ok && !game.rankRewardClaimed(5) && game.state["points"].asDouble() == before,
           "full inventory leaves the rank reward available");
     slots[2] = prison::Json();
     check(game.claimRankReward(5).ok && game.state["inventory_slots"][2]["id"] == "rename_token" &&
-              game.rankRewardClaimed(5) && !game.claimRankReward(5).ok,
+              game.rankRewardClaimed(5) && !game.claimRankReward(5).ok && game.state["points"].asDouble() == before + 15,
           "p10 grants one rename token after freeing space");
     game.state["total_prestige"] = 25;
     game.state["prestige_level"] = 25;
@@ -482,7 +483,13 @@ void rankRewards(const prison::Data& data) {
     check(result.resetMine && result.message.find("/rankrewards") != std::string::npos &&
               game.claimRankReward(12).ok && game.claimRankReward(18).ok && game.claimRankReward(25).ok,
           "automatic rebirth announces and keeps all rewards");
+    check(game.state["inventory_slots"][2]["duration"] == 21600 &&
+              game.state["inventory_slots"][3]["tier"] == 20 && game.state["inventory_slots"][3]["count"] == 16 &&
+              game.state["inventory_slots"][4]["tier"] == 12 && game.state["points"].asDouble() == 200,
+          "first cycle pays six hours, max bombs, a crafted tier crystal and points");
     game.state["total_prestige"] = 212;
+    check(game.rankRewardPreview(25)["item"]["tier"] == 13 && game.rankRewardPreview(25)["points"].asInt() == 187,
+          "second rebirth improves the crystal and points");
     auto repeated = game.snapshot();
     repeated["rank_claims"]["M"] = true;
     game.loadSnapshot(repeated);
@@ -490,7 +497,14 @@ void rankRewards(const prison::Data& data) {
               game.rankRewardPending(25) == 1, "claims stack across rebirths and preserve legacy claims");
     check(game.claimRankReward(5).ok && game.rankRewardPending(5) == 2, "claim one cycle at a time");
     game.loadSnapshot(game.snapshot());
-    check(game.rankRewardPending(5) == 2, "pending rewards survive reload");
+    check(game.rankRewardPending(5) == 2 && game.rankRewardPreview(5)["points"].asInt() == 22,
+          "pending rewards survive reload at their earned value");
+    game.state["total_prestige"] = 404;
+    check(game.rankRewardPreview(25)["item"]["tier"] == 13, "unclaimed rebirth two keeps its original tier");
+    check(game.claimRankReward(25).ok && game.claimRankReward(25).ok &&
+              game.rankRewardPreview(25)["item"]["tier"] == 14, "rebirth four advances another tier");
+    game.state["points"] = prison::MaxProgress;
+    check(!game.claimRankReward(25).ok && game.rankRewardPending(25) == 1, "point cap preserves the pending reward");
 }
 
 void autoProgression(const prison::Data& data) {

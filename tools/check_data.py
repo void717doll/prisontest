@@ -62,6 +62,7 @@ def check(root):
         require(type(row.get("reward_prestige")) is int and
                 1 <= row["reward_prestige"] <= tables["balance"]["prestiges_per_rebirth"],
                 "ranks: invalid prestige milestone")
+        require(type(row.get("reward_points")) is int and row["reward_points"] > 0, "ranks: invalid points")
         reward = row.get("reward")
         require(isinstance(row.get("reward_label"), str) and row["reward_label"].strip() and
                 isinstance(reward, dict) and reward.get("id") in ("rename_token", "automine_time", "minebomb", "crystal") and

@@ -1225,17 +1225,47 @@ bool Game::rankRewardClaimed(int index) const {
     return rankRewardUnlocked(index) && rankRewardPending(index) == 0;
 }
 
+Json Game::rankRewardPreview(int index) const {
+    if (index < 0 || index >= static_cast<int>(data.ranks.size()) || !data.ranks[index]["reward"].isObject())
+        return {};
+    const auto& rank = data.ranks[index];
+    // price the oldest outstanding cycle so delaying a claim cannot upgrade it.
+    const auto round = rankRewardEarned(index) - rankRewardPending(index);
+    Json preview;
+    preview["round"] = round;
+    auto& reward = preview["item"];
+    reward = rank["reward"];
+    std::string label = rank["reward_label"].asString();
+    if (reward["id"] == "crystal") {
+        int tier = reward["tier"].asInt();
+        for (auto rebirth = round + 1; rebirth >= 2; rebirth /= 2)
+            ++tier;
+        reward["tier"] = tier;
+        label = "T" + std::to_string(tier) + " " + label;
+    }
+    const double points = std::min(progressLimit, std::floor(rank["reward_points"].asDouble() * (1 + .5 * round)));
+    preview["points"] = points;
+    preview["label"] = label + " + " + compact(points) + " pts";
+    return preview;
+}
+
 Result Game::claimRankReward(int index) {
     if (!rankRewardUnlocked(index))
         return {false, "Prestige reward unavailable."};
     if (rankRewardClaimed(index))
         return {false, "Already claimed."};
-    const auto& rank = data.ranks[index];
-    if (!giveItem(rank["reward"], false))
+    const auto preview = rankRewardPreview(index);
+    const double points = preview["points"].asDouble();
+    const double balance = field(state, "points", 0, progressLimit);
+    if (balance > progressLimit - points)
+        return {false, "Spend some points before claiming this reward."};
+    if (!giveItem(preview["item"], false))
         return {false, "Make room in your inventory first."};
-    auto& claimed = state["rank_claims"][rank["name"].asString()];
+    state["points"] = balance + points;
+    addStatistic("points_earned", points);
+    auto& claimed = state["rank_claims"][data.ranks[index]["name"].asString()];
     claimed = progressCount(claimed) + 1;
-    return {true, "Received " + rank["reward_label"].asString() + "."};
+    return {true, "Received " + preview["label"].asString() + "."};
 }
 
 Result Game::rankUp(bool maximum) {

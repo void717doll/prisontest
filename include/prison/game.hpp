@@ -63,6 +63,7 @@ class Game {
     Result rankUp(bool maximum = false);
     ::Json::Int64 rankRewardEarned(int index) const;
     ::Json::Int64 rankRewardPending(int index) const;
+    Json rankRewardPreview(int index) const;
     bool rankRewardUnlocked(int index) const;
     bool rankRewardClaimed(int index) const;
     Result claimRankReward(int index);
