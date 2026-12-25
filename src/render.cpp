@@ -1191,9 +1191,9 @@ void Renderer::playerName(const std::string& name, Vec3 feet, float yaw, float p
         nameWidth += textWidth(span.text, 16);
     const float countWidth = blocks.empty() ? 0 : textWidth(blocks, 13);
     const float statWidth = blocks.empty() ? 0 : countWidth + textWidth(" blocks mined", 13);
-    const float width = nameWidth + 8;
+    const float width = std::max(nameWidth, statWidth) + 8;
     const float top = blocks.empty() ? 0 : -21;
-    rect({-width / 2, top - 2, width, 22}, {0, 0, 0, .62f});
+    rect({-width / 2, top - 2, width, blocks.empty() ? 22.f : 41.f}, {0, 0, 0, .22f});
     const auto drawTag = [&](float alpha) {
         float x = -nameWidth / 2;
         for (const auto& span : line) {

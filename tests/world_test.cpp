@@ -26,6 +26,16 @@ void checkRooftopRun(const Data& data) {
     hub.configure(options);
     hub.reset(0, 0, 144);
     finish(hub);
+    bool lake = false, canal = false;
+    for (const auto& v : hub.shellMesh().vertices) {
+        const int tile = int(v.v * TerrainAtlasRows) * TerrainAtlasColumns + int(v.u * TerrainAtlasColumns);
+        if (tile != TerrainWaterTile || (v.x < -30 && v.z > 17))
+            continue;
+        check(std::abs(v.y - 1.5f) < .001f, "spawn water must meet the bank at ground level");
+        lake |= v.z >= 18;
+        canal |= v.z < 10;
+    }
+    check(lake && canal, "both spawn waterways must be visible");
     for (float side : {-1.f, 1.f}) {
         const auto aisle = hub.movePlayer({30 * side, 1.5f, 10}, {0, 0, -24}).position;
         check(aisle.z == -14, "both buildings must be accessible on foot");

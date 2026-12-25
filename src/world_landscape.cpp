@@ -91,11 +91,17 @@ int gardenTile(float x, float z) {
         return TerrainBoardTile;
     if (z >= 32 && z < 38 && x >= -6 && x < 2)
         return TerrainTimberTile;
-    if (z >= 32 || z < -34)
-        return TerrainGrassTile;
     // three timber bridges connect the paths on both sides of the canal.
     if (z >= 1 && z < 10 && (a < 4 || std::abs(a - 30) < 2))
         return TerrainBoardTile;
+    // water shares the ground mesh so the banks meet it without exposed box sides.
+    if (z >= 18 && z < 46 && std::hypot((x - 35) / 15, (z - 32) / 14) < 1)
+        return TerrainWaterTile;
+    if (z >= 32 || z < -34)
+        return TerrainGrassTile;
+    if (a < 40 && z >= 1 && z < 10 &&
+        std::abs(z - 5.5f - .65f * std::sin(x * .38f)) < std::min(2.9f, (40 - a) * .42f))
+        return TerrainWaterTile;
     const float circle = std::hypot(x, z + 8);
     if (circle < 7)
         return circle > 6 ? TerrainSlateTile : circle > 5 ? TerrainCopperTile : TerrainPavingTile;
@@ -243,9 +249,22 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
                 continue;
             hillside(mesh, hills, x, z);
             seed += 11;
-            if (interior && (gardenTile(x + .5f, z + .5f) != TerrainGrassTile ||
-                             hills.height(x + .5f, z + .5f) < 1.65f))
-                continue;
+            if (interior) {
+                const float cx = x + .5f, cz = z + .5f;
+                if (gardenTile(cx, cz) != TerrainGrassTile)
+                    continue;
+                if (hills.height(cx, cz) < 1.65f) {
+                    if (gardenTile(cx - 1, cz) == TerrainWaterTile || gardenTile(cx + 1, cz) == TerrainWaterTile ||
+                        gardenTile(cx, cz - 1) == TerrainWaterTile || gardenTile(cx, cz + 1) == TerrainWaterTile) {
+                        const auto bank = hills.ground(cx, cz);
+                        if (random(seed) < .2f)
+                            cluster(mesh, bank, .65f, {}, seed, TerrainRockTile);
+                        else if (random(seed + 1) < .55f)
+                            plants_.push_back({bank, .7f + .25f * random(seed + 2), TerrainTallGrassTile});
+                    }
+                    continue;
+                }
+            }
             const float patch = std::sin(x * .38f + z * .17f) + std::cos(z * .53f - x * .13f);
             if (hills.foundation(x + .5f, z + .5f) || random(seed) > .44f + .17f * patch)
                 continue;
@@ -261,33 +280,6 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
     }
 
     if (hub) {
-        for (int x = -40; x < 40; ++x) {
-            const float a = std::abs(x + .5f);
-            if (a < 4 || std::abs(a - 30) < 2)
-                continue;
-            const float mid = 5.5f + .65f * std::sin(x * .38f);
-            const float span = std::min(2.9f, (40 - a) * .42f);
-            shell_.push_back({{float(x), 1.5f, mid - span}, {x + 1.f, 1.68f, mid + span}, TerrainWaterTile});
-            for (float side : {-1.f, 1.f}) {
-                const auto p = hills.ground(x + .5f, mid + side * (span + .25f));
-                if (x % 4 == 0)
-                    cluster(mesh, p + Vec3{0, .12f, 0}, .55f, {}, x + 42, TerrainRockTile);
-                else
-                    plants_.push_back({p, .7f + .4f * random(81 + x), TerrainTallGrassTile});
-            }
-        }
-        for (int z = 18; z < 46; ++z) {
-            const float t = (z - 31.5f) / 14;
-            const float span = 15 * std::sqrt(1 - t * t);
-            shell_.push_back({{35 - span, 1.5f, float(z)}, {35 + span, 1.7f, z + 1.f}, TerrainWaterTile});
-            for (float side : {-1.f, 1.f}) {
-                auto p = hills.ground(35 + side * span, z + .5f);
-                if (z % 4 == 0)
-                    cluster(mesh, p, .76f, {}, z, TerrainRockTile);
-                else
-                    plants_.push_back({p, 1, TerrainTallGrassTile});
-            }
-        }
         for (float side : {-1.f, 1.f}) {
             for (int i = 0; i < 80; ++i) {
                 const float x = side * (8 + 17 * random(i + 900));
