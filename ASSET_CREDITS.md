@@ -16,5 +16,10 @@
 - the [icon generator](tools/generate_icon.mjs)
   draws the transparent steel gate, brass lock and world globe with Node 22 and ffmpeg.
 - block breaks use [breaking rock](https://opengameart.org/content/breaking-rock) by themightyglider (CC0), trimmed, filtered and pitch adjusted.
+- retro uses the original v0.1.48 pickaxe and six mining samples. the crack recordings by
+  [Benboncan](https://freesound.org/people/Benboncan/sounds/71823/) and stone impacts by
+  [Erdie](https://freesound.org/people/Erdie/sounds/41579/) are licensed under
+  [cc by 3.0](https://creativecommons.org/licenses/by/3.0/). the original oggs were decoded
+  to mono 44.1 khz pcm wav without other changes.
 - other [game sounds](sounds/README.md) are synthesized locally.
 - DejaVu Sans and DejaVu Sans Bold retain their [license](fonts/LICENSE-DejaVu.txt).

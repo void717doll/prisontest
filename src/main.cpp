@@ -789,6 +789,8 @@ int run(const Options& options) {
         }
         if (!running)
             break;
+        const bool digging = ctx.online && held && damage > 0 && !game.state["autominer_active"].asBool();
+        const auto minedBefore = digging ? game.state["blocks_mined"].asInt64() : 0;
         if (multiplayer.update(ctx, ui, game, mine, position, yaw)) {
             procJobs.clear();
             bombs.clear();
@@ -811,6 +813,8 @@ int run(const Options& options) {
             held = false;
             generation = mine.generation();
         }
+        if (digging && ctx.online && held && game.state["blocks_mined"].asInt64() > minedBefore)
+            audio.play(MiningSound::Break, ctx.settings.get("master_volume", 1).asFloat(), renderer.retro());
         const bool minimized = !options.frames && (SDL_GetWindowFlags(window.get()) & SDL_WINDOW_MINIMIZED);
         if (minimized) {
             SDL_Delay(50);
@@ -988,7 +992,7 @@ int run(const Options& options) {
                 !game.state["autominer_active"].asBool() && !game.shaftComplete()) {
                 digSoundDelay -= float(dt);
                 if (digSoundDelay <= 0) {
-                    audio.play(MiningSound::Dig, ctx.settings.get("master_volume", 1).asFloat());
+                    audio.play(MiningSound::Dig, ctx.settings.get("master_volume", 1).asFloat(), renderer.retro());
                     digSoundDelay = .25f;
                 }
                 int efficiency = game.activeEnchantLevel("efficiency");
@@ -1013,7 +1017,7 @@ int run(const Options& options) {
                             goldenGeneration = mine.generation();
                             ctx.say(event);
                         }
-                        audio.play(MiningSound::Break, ctx.settings.get("master_volume", 1).asFloat());
+                        audio.play(MiningSound::Break, ctx.settings.get("master_volume", 1).asFloat(), renderer.retro());
                     }
                     damage = 0;
                 }

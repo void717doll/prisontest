@@ -16,7 +16,7 @@ class SoundManager {
     SoundManager(const SoundManager&) = delete;
     SoundManager& operator=(const SoundManager&) = delete;
 
-    void play(MiningSound sound, float volume);
+    void play(MiningSound sound, float volume, bool retro);
     void play(ActionSound sound, float volume);
 
   private:
@@ -31,8 +31,9 @@ class SoundManager {
     void queue(const std::vector<Uint8>& sample, float volume);
     static constexpr unsigned variants = 3;
     static constexpr unsigned miningClips = 2 * variants;
+    static constexpr unsigned retroStart = miningClips + unsigned(ActionSound::None);
     SDL_AudioDeviceID device_ = 0;
-    std::array<std::vector<Uint8>, miningClips + unsigned(ActionSound::None)> sounds_;
+    std::array<std::vector<Uint8>, retroStart + miningClips> sounds_;
     std::array<Voice, 8> voices_{};
     std::array<Uint32, 2> lastPlay_{};
     std::array<unsigned, 2> nextClip_{};

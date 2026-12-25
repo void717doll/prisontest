@@ -21,6 +21,12 @@ sounds/identify.wav
 sounds/pick_1.wav
 sounds/pick_2.wav
 sounds/pick_3.wav
+sounds/prison/default_dig_cracky.1.wav
+sounds/prison/default_dig_cracky.2.wav
+sounds/prison/default_dig_cracky.3.wav
+sounds/prison/default_hard_footstep.1.wav
+sounds/prison/default_hard_footstep.2.wav
+sounds/prison/default_hard_footstep.3.wav
 sounds/rock_1.wav
 sounds/rock_2.wav
 sounds/rock_3.wav
