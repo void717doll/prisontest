@@ -1149,6 +1149,8 @@ TimedMultiplier Game::activeMultiplier(const std::string& type) const {
 }
 
 Result Game::buyPermanent(const std::string& kind, bool perk) {
+    if (submit)
+        return submit("buyPermanent", intentArgs({kind, perk}));
     if (kind != "money" && kind != "token" && kind != "xp")
         return {false, "Unknown upgrade."};
     auto& level = state[perk ? "rebirth_perks" : "prestige_shop"][kind];
@@ -1332,6 +1334,8 @@ Json Game::rankRewardPreview(int index) const {
 }
 
 Result Game::claimRankReward(int index) {
+    if (submit)
+        return submit("claimRankReward", intentArgs({index}));
     if (!rankRewardUnlocked(index))
         return {false, "Prestige reward unavailable."};
     if (rankRewardClaimed(index))
@@ -1351,6 +1355,8 @@ Result Game::claimRankReward(int index) {
 }
 
 Result Game::rankUp(bool maximum) {
+    if (submit)
+        return submit("rankUp", intentArgs({maximum}));
     if (progressCount(state["total_prestige"]) > 0)
         return {false, nextPrestigeLevel() ? "Use /prestige to advance." : "Use /rebirth to advance."};
     if (inShaft())
@@ -1388,6 +1394,8 @@ Result Game::rankUp(bool maximum) {
     return {true, "Rank " + string(state, "rank_name") + "."};
 }
 Result Game::prestige(bool confirmed) {
+    if (submit)
+        return submit("prestige", intentArgs({confirmed}));
     if (inShaft())
         return {false, "Return to your mine before prestiging."};
     if (!validProgression(*this) || !validNumber(state["tokens"], cap(*this)) ||
@@ -1447,6 +1455,8 @@ Result Game::prestige(bool confirmed) {
     return {true, message, "", !fixedSize && total < MineSizePrestigeCap};
 }
 Result Game::rebirth(bool confirmed) {
+    if (submit)
+        return submit("rebirth", intentArgs({confirmed}));
     if (nextPrestigeLevel())
         return {false, "Reach P" + std::to_string(rebirthTarget()) + " to rebirth."};
     return prestige(confirmed);
@@ -1636,6 +1646,8 @@ void Game::awardJackpot() {
 }
 
 Result Game::buyEnchant(const std::string& id, int count) {
+    if (submit)
+        return submit("buyEnchant", intentArgs({id, count}));
     const Json& definition = data.enchants["defs"][id];
     if (!definition.isObject())
         return {false, "Unknown enchant."};
@@ -1677,6 +1689,8 @@ int Game::enchantPrestige(const std::string& id) const {
 }
 
 Result Game::prestigeEnchant(const std::string& id) {
+    if (submit)
+        return submit("prestigeEnchant", intentArgs({id}));
     const auto& def = data.enchants["defs"][id];
     const int limit = integer(def, "max");
     if (!boolean(def, "prestige", true))
@@ -1694,6 +1708,8 @@ Result Game::prestigeEnchant(const std::string& id) {
 }
 
 Result Game::prestigeParts() {
+    if (submit)
+        return submit("prestigeParts", {});
     const int required = std::min(integer(state, "parts_prestige"), 2147483646) + 1;
     for (const char* slot : {"head", "binding", "rod"}) {
         const Json& part = state["equipped_parts"][slot];

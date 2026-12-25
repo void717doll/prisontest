@@ -43,6 +43,8 @@ std::vector<Milestone> Game::milestones() const {
 }
 
 Result Game::claimMilestones() {
+    if (submit)
+        return submit("claimMilestones", {});
     const auto rows = milestones();
     int points = 0;
     for (const auto& row : rows)
@@ -96,6 +98,8 @@ Json Game::dailyReward(std::time_t now) const {
 }
 
 Result Game::claimDailyReward(std::time_t now) {
+    if (submit)
+        return submit("claimDailyReward", {});
     const Json reward = dailyReward(now);
     if (!reward["available"].asBool())
         return {false, "Daily reward unavailable. Use /daily to see the next claim time."};

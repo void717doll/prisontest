@@ -391,6 +391,21 @@ void timberStacks(const Add& add, float left, float right, float front) {
 }
 } // namespace
 
+Json Mine::buildings() const {
+    if (buildings_.isArray())
+        return buildings_;
+    Json rows(::Json::arrayValue);
+    for (std::size_t i = 0; i < std::min(buildingCount_, shell_.size()); ++i) {
+        const auto& box = shell_[i];
+        Json row;
+        for (float value : {box.low.x, box.low.y, box.low.z, box.high.x, box.high.y, box.high.z})
+            row.append(value);
+        row.append(box.tile);
+        rows.append(row);
+    }
+    return rows;
+}
+
 void Mine::buildScenery() {
     plants_.clear();
     const float minX = minimum_.x - .5f, maxX = maximum_.x + .5f, minZ = minimum_.z - .5f,
@@ -411,6 +426,24 @@ void Mine::buildScenery() {
         walkMinimum_ = {-55.5f, 1.5f, -55.5f};
         walkMaximum_ = {55.5f, 22, 55.5f};
         shell_.clear();
+        if (buildings_.isArray()) {
+            if (buildings_.empty() || buildings_.size() > 5000)
+                throw std::runtime_error("invalid spawn size");
+            for (const auto& row : buildings_) {
+                if (!row.isArray() || row.size() != 7 || !row[6].isInt() || row[6].asInt() < 1 ||
+                    row[6].asInt() > TerrainBoardTile)
+                    throw std::runtime_error("invalid spawn tile");
+                for (int axis = 0; axis < 3; ++axis)
+                    if (!row[axis].isNumeric() || !row[axis + 3].isNumeric() ||
+                        row[axis].asDouble() < -64 || row[axis + 3].asDouble() > 64 ||
+                        row[axis].asDouble() >= row[axis + 3].asDouble())
+                        throw std::runtime_error("invalid spawn bounds");
+                add({row[0].asFloat(), row[1].asFloat(), row[2].asFloat()},
+                    {row[3].asFloat(), row[4].asFloat(), row[5].asFloat()}, row[6].asInt());
+            }
+            buildSurroundings(-57, 57, -57, 57);
+            return;
+        }
         auto column = [&](float x, float z, float radius, float y, float topY, int tile) {
             add({x - radius, y, z - radius}, {x + radius, topY, z + radius}, tile);
         };
@@ -466,6 +499,7 @@ void Mine::buildScenery() {
             }
         }
         lakeRun(add);
+        buildingCount_ = shell_.size();
         buildSurroundings(-57, 57, -57, 57);
         return;
     }

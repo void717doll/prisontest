@@ -787,6 +787,21 @@ void focusLoss(Fixture& f) {
     event.window.event = SDL_WINDOWEVENT_MINIMIZED;
     f.ui.event(event);
     check(f.ui.paused(), "minimizing pauses gameplay");
+    check(!f.ui.allowsMovement(), "solo pause blocks movement");
+    f.context.online = true;
+    check(!f.ui.paused() && f.ui.allowsMovement() && f.ui.capturesInput(), "online pause keeps movement only");
+    f.open("chat");
+    check(!f.ui.allowsMovement(), "typing cannot move the player");
+    f.context.online = false;
+    WalkCycle walk;
+    float low = 0, high = 0;
+    for (int frame = 0; frame < 120; ++frame) {
+        float stride = walk.advance({.1f, 0, 0}, 1.f / 60);
+        low = std::min(low, stride);
+        high = std::max(high, stride);
+    }
+    check(low < -.9f && high > .9f, "walking alternates legs with travel");
+    check(walk.advance({10, 0, 0}, .1f) == 0, "teleports reset walking");
     f.open("inventory");
     event.window.event = SDL_WINDOWEVENT_FOCUS_LOST;
     f.ui.event(event);
@@ -2107,18 +2122,32 @@ void multiplayerChecks(Fixture& f) {
     f.key(SDLK_RETURN);
     check(f.action("command", "/pets"), "private mine routes gameplay commands to the game");
     ctx.actions.clear();
-    const Cell target{0, mine.maximum().y, 0};
+    auto mineOne = [&](Multiplayer& connection, float side) {
+        const double before = f.game.state["blocks_mined"].asDouble();
+        for (int i = 0; i < 600; ++i) {
+            const bool walking = position.z > mine.maximum().z + .5f;
+            connection.input(walking ? 1.f : 0.f, walking ? side : 0.f, false, !walking, -1.55f);
+            connection.update(ctx, f.ui, f.game, mine, position, yaw);
+            if (f.game.state["blocks_mined"].asDouble() > before) {
+                connection.input(0, 0, false, false, 0);
+                for (int x = mine.minimum().x; x <= mine.maximum().x; ++x)
+                    for (int z = mine.minimum().z; z <= mine.maximum().z; ++z) {
+                        Cell cell{x, mine.maximum().y, z};
+                        if (mine.blockId(cell).empty()) return cell;
+                    }
+            }
+            SDL_Delay(10);
+        }
+        throw std::runtime_error("server did not confirm a mined block");
+    };
     const auto money = f.game.state["money"].asDouble();
     const auto tokens = f.game.state["tokens"].asDouble();
     const auto blocks = f.game.state["blocks_mined"].asDouble();
-    const auto reward = f.game.mineBlock(mine.dig(target));
-    check(reward.ok && f.game.state["blocks_mined"].asDouble() == blocks + 1 &&
+    const Cell target = mineOne(network, 0);
+    check(f.game.state["_rampage_blocks"].asDouble() == 1 && f.game.state["_rush_blocks"].asInt() == 1 &&
+              f.game.state["_blocks_per_minute"].asDouble() == 1 &&
               (f.game.state["money"].asDouble() > money || f.game.state["tokens"].asDouble() > tokens),
-          "private mining awards blocks and currency");
-    network.beforeTravel = [&] {
-        f.game.state["mine_state"] = mine.snapshot();
-        network.save(f.game.snapshot(), false);
-    };
+          "server streams direct mining rewards and streaks");
     network.queue({"say","/spawn"});
     travel(network);
     check(!ctx.profile["mine"].asBool(), "return to spawn");
@@ -2155,8 +2184,6 @@ void multiplayerChecks(Fixture& f) {
     Multiplayer owner;
     owner.login(ctx, {"register", "TestOwner", "temporary-test-only"});
     travel(owner);
-    f.game.state["total_prestige"] = 50;
-    owner.save(f.game.snapshot(), false);
     owner.queue({"say", "/mine add TestMiner"});
     owner.queue({"say", "/mine"});
     travel(owner);
@@ -2170,13 +2197,13 @@ void multiplayerChecks(Fixture& f) {
     const auto home = f.game.state["mine_state"];
     visitor.queue({"say", "/mine go TestOwner"});
     travel(visitor);
-    const Cell sharedTarget{1, mine.maximum().y, 0};
+    const Cell sharedTarget = mineOne(visitor, .35f);
     check(mine.width() == ownerWidth && f.game.state["total_prestige"].asInt64() == 0 &&
-              f.game.mineBlock(mine.dig(sharedTarget)).ok && f.game.state["blocks_mined"].asDouble() == blocks + 2,
+              f.game.state["blocks_mined"].asDouble() == blocks + 2,
           "visitor mines the owner's layout and earns personal credit");
     visitor.queue({"say", "/mine"});
     travel(visitor);
-    check(f.game.state["mine_state"] == home && mine.blockId(target).empty() && mine.width() < ownerWidth,
+    check(f.game.state["mine_state"] == home && mine.blockId(target).empty() && mine.width() == ownerWidth,
           "returning home restores personal size and excavation");
     visitor.leave(ctx, &mine);
     f.open("multiplayer");

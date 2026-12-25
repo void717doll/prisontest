@@ -91,7 +91,7 @@ void UI::Impl::title() {
 
 void UI::Impl::multiplayer() {
     const bool official = std::getenv("PRISON_OFFICIAL");
-    inputs.try_emplace("server_ip", official ? "api.prisontest.com" : "127.0.0.1");
+    inputs.try_emplace("server_ip", official ? "play.prisontest.com" : "127.0.0.1");
     inputs.try_emplace("server_port", official ? "443" : std::getenv("PRISON_LOCAL_TEST") ? "18787" : "8787");
     const auto box = panel(registering ? "Register" : "Multiplayer", 520, registering ? 460 : 410);
     const float x = box.x + 24, y = box.y + 60;
@@ -99,7 +99,7 @@ void UI::Impl::multiplayer() {
     label(x + 354, y, "Port", 15);
     input({x, y + 24, 342, 38}, "server_ip", "Server address");
     input({x + 354, y + 24, 118, 38}, "server_port", "Port");
-    input({x, y + 74, 472, 38}, "account", "Username (3-16 letters, numbers or _)");
+    input({x, y + 74, 472, 38}, "account", "Username (2-16 letters, numbers or _)");
     input({x, y + 124, 472, 38}, "password", "Password (12-128 characters)");
     if (registering)
         input({x, y + 174, 472, 38}, "confirm_password", "Re-enter password");
@@ -430,7 +430,7 @@ void UI::Impl::statistics() {
     pageButton({box.x + box.w - 230, box.y + 10, 134, 32}, "Milestones", "milestones");
     const float x = box.x + 22, width = box.w - 44;
     label(x, box.y + 60,
-          statisticsCategory == "Mining" ? "Blocks in the last 60 seconds: " + blockCount(game.blocksPerMinute())
+          statisticsCategory == "Mining" ? "Blocks in the last 60 seconds: " + blockCount(game.state.get("_blocks_per_minute", game.blocksPerMinute()).asDouble())
           : statisticsCategory == "Records" ? "Personal records for this world" : "Totals for this world", 14);
     std::vector<std::string> categories;
     for (const auto& entry : statisticDefinitions())
@@ -635,6 +635,10 @@ void UI::Impl::settings() {
             const bool on = ctx.playing && game.state[group][key] == true;
             const Rect control{x + width - 100, top, 100, 36};
             button(control, "", [this, group, key, on] {
+                if (game.submit) {
+                    game.submit("setting", intentArgs({key, !on}));
+                    return;
+                }
                 game.state[group][key] = !on;
                 if (!on && settingsTab == "Auto Combine")
                     game.autoCombine();
@@ -1000,6 +1004,10 @@ void UI::Impl::enchantDetail() {
     if (level > 0) {
         const bool active = game.activeEnchantLevel(selectedEnchant) > 0;
         button({maxed ? x : x + width - 160, box.y + 88, maxed ? width : 160, 35}, active ? "Turn off" : "Turn on", [this, active] {
+            if (game.submit) {
+                game.submit("enchant", intentArgs({selectedEnchant, active}));
+                return;
+            }
             auto& disabled = game.state["disabled_enchants"];
             if (active)
                 disabled[selectedEnchant] = true;
@@ -1220,7 +1228,10 @@ void UI::Impl::pets() {
         const bool sit = i == 0;
         Rect control{x + 96 + i * 84, box.y + 285, 76, 32};
         button(control, sit ? "Sit" : "Follow", [this, sit] {
-            game.state["pet_data"]["companion_sitting"] = sit;
+            if (game.submit)
+                game.submit("setting", intentArgs({"companion_sitting", sit}));
+            else
+                game.state["pet_data"]["companion_sitting"] = sit;
             action("save");
         }, pet.isObject() && pet.get("id", "") == "pet" && sitting != sit);
         if (pet.isObject() && sitting == sit)
@@ -2317,6 +2328,7 @@ void UI::Impl::help() {
             add("Block tags", info["block_tags"].asString());
             add("Chat", info["sharing"].asString());
             if (staff) {
+                add("/fly", info["fly"].asString());
                 add("/mute, /ban, /banip <player> [time] [reason]", "Use 3m or 3 minutes. Omit time for permanent.");
                 add("/unmute, /unban, /unbanip <player>", "Remove a restriction.");
                 add("/warn <player> [reason]", "Send a warning.");

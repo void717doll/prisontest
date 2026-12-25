@@ -1163,6 +1163,19 @@ void Renderer::companion(const PetCompanion& companion, const Json& pet, float y
     glDisable(GL_ALPHA_TEST);
 }
 
+float WalkCycle::advance(Vec3 displacement, float dt) {
+    const float distance = std::hypot(displacement.x, displacement.z);
+    if (dt <= 0 || distance > 4) {
+        phase = amount = 0;
+        return 0;
+    }
+    // use rendered travel so infrequent network samples cannot cancel opposite steps.
+    phase = std::fmod(phase + distance * 1.9f, 6.283185f);
+    const float target = std::min(1.f, distance / (dt * 5));
+    amount += (target - amount) * (1 - std::exp(-14 * dt));
+    return amount * std::sin(phase);
+}
+
 void Renderer::playerName(const std::string& name, Vec3 feet, float yaw, float pitch, float distance,
                           bool sneaking, const std::string& role, const std::string& blocks) {
     if (name.empty() || distance >= (sneaking ? 32.f : 64.f))

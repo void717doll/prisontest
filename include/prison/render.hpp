@@ -25,6 +25,10 @@ struct RenderStats {
     std::size_t heldUploads = 0;
 };
 enum class ViewMode { First, Rear, Front };
+struct WalkCycle {
+    float phase = 0, amount = 0;
+    float advance(Vec3 displacement, float dt);
+};
 struct PlayerRenderState {
     Vec3 feet;
     float yaw = 0, pitch = 0, headTurn = 0, stride = 0, swing = 0, idle = 0;

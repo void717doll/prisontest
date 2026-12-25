@@ -259,7 +259,7 @@ void UI::Impl::event(const SDL_Event& event) {
                     }
                     const auto verb = text.substr(0, text.find(' '));
                     bool serverCommand = false;
-                    for (const auto name : {"/mine", "/spawn", "/leaderboard", "/lb", "/seen", "/mute", "/ban", "/banip",
+                    for (const auto name : {"/mine", "/spawn", "/leaderboard", "/lb", "/fly", "/seen", "/mute", "/ban", "/banip",
                                             "/unmute", "/unban", "/unbanip", "/warn",
                                             "/enchantcolor"}) {
                         if (SDL_strcasecmp(verb.c_str(), name) == 0) {

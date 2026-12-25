@@ -505,6 +505,8 @@ void Mine::buildShell() {
     buildScenery();
     for (const auto& box : shell_)
         boxMesh(shellMesh_.vertices, box.low, box.high, box.tile);
+    if (options_["hub"] == true && buildings_.isNull())
+        buildings_ = buildings();
     // shallow pools and falling water are visual surfaces, never collision walls.
     shell_.erase(std::remove_if(shell_.begin(), shell_.end(),
                                 [](const auto& box) { return box.tile == TerrainWaterTile; }), shell_.end());

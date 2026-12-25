@@ -234,6 +234,7 @@ double Game::nextVaultCost() const {
 }
 
 void Game::returnStoredItems() {
+    if (submit) return;
     if (!state.isMember("forge_slots") || !state["forge_slots"].isArray())
         return;
     bool pending = false;
@@ -288,6 +289,8 @@ bool Game::giveItem(Json item, bool automatic) {
 }
 
 Result Game::transfer(const std::string& sourceName, int index, const std::string& targetName, int target) {
+    if (submit)
+        return submit("transfer", intentArgs({sourceName, index, targetName, target}));
     const int sourcePage = vaultPage(state, sourceName), targetPage = vaultPage(state, targetName);
     const std::string from = sourcePage >= 0 ? "vault:" + std::to_string(sourcePage) : sourceName;
     const std::string to = targetPage >= 0 ? "vault:" + std::to_string(targetPage) : targetName;

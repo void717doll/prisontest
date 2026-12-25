@@ -122,6 +122,8 @@ bool Game::tickBoss(double seconds) {
 }
 
 Result Game::claimBossReward() {
+    if (submit)
+        return submit("claimBossReward", {});
     auto& boss = state["boss"];
     const int tier = boss.get("crystal_reward", 0).asInt();
     if (tier <= 0)

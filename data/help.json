@@ -2,7 +2,8 @@
   "version": 1,
   "title": "Help",
   "multiplayer": {
-    "cosmetics": "Use /cosmetics to equip skins, wings, capes, effects and tags from your server account. The first cape unlocks at 250,000 blocks. Seasonal capes require 500,000 lifetime blocks and mining during their month. Remove a skin to return to the prison jumpsuit.",
+    "cosmetics": "Use /cosmetics to equip skins, wings, capes, effects and tags from your server account. The first cape unlocks at 500,000 blocks and Crown at 500 million. Seasonal capes require 1.5 million lifetime blocks and mining during their month. Remove a skin to return to the prison jumpsuit.",
+    "fly": "Moderators and developers can toggle flight with /fly. Hold Space to rise or Left Shift to descend.",
     "block_tags": "Settings > Display > Block tags shows blocks counted by the server below player names. Turn it off to hide your count and stop seeing others on nametags.",
     "connect": "Enter the server IP or hostname and port above your login. Local testing uses 127.0.0.1 port 8787. Remote servers use HTTPS.",
     "sharing": "Type [item] to show your held item or [inv], [inventory] or [brag] to share your inventory. The server counts shared blocks once per mine reset. Balances come from your latest save. Open chat to hover names and items or click an inventory.",
@@ -63,7 +64,7 @@
           "title": "controls and menus",
           "body": [
             "use WASD to move and the mouse to look around. press Space to jump. hold Left Shift to crouch, move at 30% speed and stop at ledges. jumping or mining away your footing can still drop you. hold left-click with your pickaxe to mine; right-click to use a held item. select a hotbar slot with 1-9 or the mouse wheel.",
-            "E opens inventory and M opens your pickaxe. the pickaxe menu shows level progress, equipment, the prestige shop and rewards ready to claim. choose More from either menu for mines, contracts, rewards, pets and storage. T opens chat. Type / to start a command or /help to browse commands. Esc goes back or pauses the game. switching windows or minimizing during play opens the pause menu. press Esc to resume.",
+            "E opens inventory and M opens your pickaxe. the pickaxe menu shows level progress, equipment, the prestige shop and rewards ready to claim. choose More from either menu for mines, contracts, rewards, pets and storage. T opens chat. Type / to start a command or /help to browse commands. Esc goes back or opens the pause menu. in multiplayer, you can still move and jump with this menu open. switching windows or minimizing during play opens the pause menu. press Esc to resume.",
             "Settings → Controls changes mouse sensitivity and the inventory and pickaxe keys. Right Shift or F8 opens the HUD editor. F5 cycles first person, rear view and front view. open your inventory to preview your miner or open Statistics."
           ],
           "keywords": ["controls", "keys", "mouse", "hotbar", "inventory", "menus", "sensitivity", "hud"]
@@ -75,10 +76,10 @@
             "mine directly with your pickaxe to build rampage. every 2,500 raw blocks adds +0.1x mining money, tokens, gems and EXP, up to +2x for each. the streak caps at 50,000 blocks for 3x total rewards.",
             "after 30 seconds without directly mining a block, the streak loses 5%. another 5% is lost for each further 30 seconds idle. mining restarts the idle countdown and earns the lost boost back. leaving the world clears the streak.",
             "the red boss bar appears only above +0.1x. it shows the streak and boost; the bar empties as the next idle decay approaches. enchant clears, bombs and automining never increase the streak or refresh its timer. automining and daily rewards receive no rampage bonus.",
-            "Golden blocks appear after 5 to 15 minutes of active pickaxe mining outside the shaft. The countdown pauses while idle or during another golden event and carries over between sessions. Break the highlighted neighbour by hand within 12 seconds. Mine resets or other clears can remove it.",
-            "A frenzy doubles ore tokens for 20 seconds or guarantees an enabled area enchant on your next three eligible hits within 15 seconds. Without an area enchant you always get double ore. Automining gets neither effect. Pause freezes both timers. Leaving the world ends events.",
+            "Golden blocks appear after 5 to 15 minutes of active pickaxe mining outside the shaft. The countdown pauses while idle or during another golden event and carries over between sessions. Break the highlighted neighbour by hand within 12 seconds. In multiplayer, only you see your target. Another miner, a reset or an area clear can remove it.",
+            "A frenzy doubles ore tokens for 20 seconds or guarantees an enabled area enchant on your next three eligible hits within 15 seconds. Without an area enchant you always get double ore. Automining gets neither effect. Singleplayer pause freezes both timers. Multiplayer timers keep running in menus. Leaving the world ends events.",
             "Synergies require both enchants enabled. Jackhammer also triggers Explosive. Token Greed and Experienced together count a direct ore hit twice toward the next Rush.",
-            "Pause freezes Rampage and Rush timers. Mine 250 blocks with your pickaxe to start a 45-second Rush. Rushes rotate between double money, triple tokens and gems, and double EXP. When one ends, mine another 250 blocks. Check /boosts for the next one."
+            "In singleplayer, pause freezes Rampage and Rush timers. Mine 250 blocks with your pickaxe to start a 45-second Rush. Rushes rotate between double money, triple tokens and gems, and double EXP. When one ends, mine another 250 blocks. Check /boosts for the next one."
           ],
           "keywords": ["rampage", "streak", "mining", "money", "tokens", "experience", "bonus", "boss bar", "rush", "boosts", "golden", "frenzy", "synergies", "secret"]
         },

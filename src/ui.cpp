@@ -638,7 +638,10 @@ bool UI::capturesInput() const {
     return !p->page.empty();
 }
 bool UI::paused() const {
-    return p->page == "pause" || (!p->parents.empty() && p->parents.front() == "pause");
+    return !p->ctx.online && (p->page == "pause" || (!p->parents.empty() && p->parents.front() == "pause"));
+}
+bool UI::allowsMovement() const {
+    return p->page.empty() || (p->ctx.online && p->page == "pause");
 }
 std::string UI::menu() const {
     return p->page;

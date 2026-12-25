@@ -8,13 +8,13 @@ namespace prison {
 class Multiplayer {
     std::future<Json> request;
     std::string token, serverUrl;
-    std::future<Json> upload;
-    Json mined;
-    std::string epoch;
-    std::uint64_t roomGeneration = 0;
+    Game* account = nullptr;
+    Json controls;
+    std::deque<Json> actions;
     struct RemotePose {
         Vec3 feet;
-        float stride = 0, pitch = 0, yaw = 0, swing = 0;
+        float pitch = 0, yaw = 0, swing = 0;
+        WalkCycle walk{};
         float capeLift = 0, capeSway = 0;
     };
     std::map<std::string, RemotePose> poses;
@@ -26,9 +26,7 @@ class Multiplayer {
     bool leaving = false, travelling = false;
     void send(std::string path, Json body);
   public:
-    std::function<void()> beforeTravel;
-    void save(Json snapshot, bool async);
-    void reportDig(Cell cell);
+    void input(float forward, float side, bool jump, bool mine, float pitch, bool down = false);
     void login(UiContext& ctx, const UiAction& action);
     void leave(UiContext& ctx, Mine* mine = nullptr);
     bool changingMine() const { return travelling; }

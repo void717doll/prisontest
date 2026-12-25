@@ -77,6 +77,8 @@ class Mine {
   public:
     explicit Mine(const Data& data);
     void configure(const Json& options);
+    Json buildings() const;
+    void setBuildings(Json layout) { buildings_ = std::move(layout); }
     void setQuarryStyle(const Json& style);
     const Json& quarryStyle() const {
         return quarryStyle_;
@@ -222,6 +224,8 @@ class Mine {
     std::vector<std::uint32_t> live_, livePositions_;
     std::vector<ChunkMesh> chunks_;
     ChunkMesh shellMesh_;
+    Json buildings_;
+    std::size_t buildingCount_ = 0;
     std::vector<Box> shell_;
     std::vector<Box> bossBoxes_;
     std::vector<Plant> plants_;

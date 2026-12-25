@@ -221,6 +221,8 @@ Result Game::command(const std::string& input) {
         return rebirth(true);
     }
     if (name == "prestige" || name == "prestigemax") {
+        if (submit)
+            return submit("command", intentArgs({name}));
         if (!args.empty())
             return error("Usage: /" + name);
         const int first = nextPrestigeLevel();
@@ -256,6 +258,8 @@ Result Game::command(const std::string& input) {
         return result;
     }
     if (name == "resetmine") {
+        if (submit)
+            return submit("command", intentArgs({name}));
         if (inShaft())
             return error("Use /shaft to finish the floor or return to your mine.");
         if (!args.empty())

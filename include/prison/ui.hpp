@@ -87,6 +87,7 @@ class UI {
     void draw();
     bool capturesInput() const;
     bool paused() const;
+    bool allowsMovement() const;
     std::string menu() const;
     void open(const std::string& page);
     void apply(const Result& result);

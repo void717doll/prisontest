@@ -316,7 +316,8 @@ int run(const Options& options) {
         ui.open(options.menu);
     else
         ui.open("title");
-    float yardTime = 0, gait = 0, walking = 0, lower = 0;
+    float yardTime = 0, lower = 0;
+    WalkCycle walk;
     ViewMode view = ViewMode::First;
     Json shownItem;
     int shownTier = 0, shownSlot = -1;
@@ -361,9 +362,7 @@ int run(const Options& options) {
     auto save = [&](bool async) {
         if (!ctx.playing)
             return;
-        if (awayFromHome()) {
-            // spawn and visited mines never replace the player's home mine or position.
-            multiplayer.save(game.snapshot(), async);
+        if (ctx.online) {
             saveTime = 0;
             return;
         }
@@ -373,11 +372,6 @@ int run(const Options& options) {
         }
         game.state["native_reward_jobs"] = procJobs.snapshot(mine);
         Json snapshot = capture(game, mine, position, yaw, pitch);
-        if (ctx.online) {
-            multiplayer.save(std::move(snapshot), async);
-            saveTime = 0;
-            return;
-        }
         if (ctx.worldId.empty()) {
             const auto stamp = std::chrono::duration_cast<std::chrono::microseconds>(
                                    std::chrono::system_clock::now().time_since_epoch())
@@ -394,7 +388,6 @@ int run(const Options& options) {
             ctx.worldId = saves.save(id, name, snapshot)["slot"]["id"].asString();
         saveTime = 0;
     };
-    multiplayer.beforeTravel = [&] { save(false); };
     auto reset = [&]() {
         if (awayFromHome()) {
             ctx.say("Return to /mine to reset your mine.");
@@ -415,6 +408,7 @@ int run(const Options& options) {
     };
     auto apply = [&](const Result& r) {
         ui.apply(r);
+        if (ctx.online) return;
         if (awayFromHome()) {
             if (r.resetMine) {
                 game.state.removeMember("mine_state");
@@ -547,6 +541,10 @@ int run(const Options& options) {
                     if (item.get("id", "") == "minebomb") {
                         if (inHub())
                             continue;
+                        if (ctx.online) {
+                            game.submit("bomb", {});
+                            continue;
+                        }
                         auto result = bombs.launch(mine, game, eye, dir, item.get("tier", 1).asInt());
                         if (result.ok) {
                             int count = item.get("count", 1).asInt() - 1;
@@ -572,8 +570,10 @@ int run(const Options& options) {
         if (ui.capturesInput() || !focused) {
             held = false;
             damage = 0;
-            velocity = {};
-            vertical = 0;
+            if (!ctx.online) {
+                velocity = {};
+                vertical = 0;
+            }
         }
         auto actions = std::move(ctx.actions);
         ctx.actions.clear();
@@ -654,6 +654,8 @@ int run(const Options& options) {
                     save(false);
                 else if ((action.kind == "mine_options" || action.kind == "quarry_style") && ctx.playing && !awayFromHome())
                     configureMine(mine, game);
+                else if (action.kind == "shaft" && ctx.online)
+                    game.submit("shaft", intentArgs({action.value}));
                 else if (action.kind == "shaft" && awayFromHome())
                     ctx.say("Return to /mine before entering a shaft.");
                 else if (action.kind == "shaft" && ctx.playing) {
@@ -711,6 +713,8 @@ int run(const Options& options) {
                     } else
                         ui.apply({false, "Boss unavailable. Leave the shaft, stop automining or finish "
                                          "the current fight and collect its reward."});
+                } else if (action.kind == "reset" && ctx.online) {
+                    game.command("/resetmine");
                 } else if (action.kind == "reset" && ctx.playing) {
                     if (game.inShaft())
                         ui.apply({false, "Use /shaft to descend or return to your mine."});
@@ -795,7 +799,7 @@ int run(const Options& options) {
             damage = 0;
             shownSlot = -1;
             companion.clear();
-            if (!awayFromHome()) {
+            if (!ctx.online && !awayFromHome()) {
                 restorePlayer();
                 if (!procJobs.restore(game.state["native_reward_jobs"], mine)) {
                     multiplayer.leave(ctx, &mine);
@@ -807,15 +811,17 @@ int run(const Options& options) {
             held = false;
             generation = mine.generation();
         }
-        if (!options.frames && (SDL_GetWindowFlags(window.get()) & SDL_WINDOW_MINIMIZED)) {
+        const bool minimized = !options.frames && (SDL_GetWindowFlags(window.get()) & SDL_WINDOW_MINIMIZED);
+        if (minimized) {
             SDL_Delay(50);
-            continue;
+            if (!ctx.online || !ctx.playing)
+                continue;
         }
         if (ctx.playing) {
             const bool shaftWasComplete = game.shaftComplete();
             if (!multiplayer.changingMine())
                 procJobs.step(game, mine);
-            if (!awayFromHome() && !multiplayer.changingMine())
+            if (!ctx.online && !awayFromHome() && !multiplayer.changingMine())
                 mine.tick(dt);
             if (generation != mine.generation()) {
                 generation = mine.generation();
@@ -863,7 +869,7 @@ int run(const Options& options) {
                 }
             }
             autoProgressDelay -= elapsed;
-            if (!inHub() && autoProgressDelay <= 0 && !ui.capturesInput() && !mine.resetting() &&
+            if (!ctx.online && !inHub() && autoProgressDelay <= 0 && !ui.capturesInput() && !mine.resetting() &&
                 !game.state["_stress"].get("active", false).asBool()) {
                 autoProgressDelay = .5;
                 const auto result = game.autoProgression(!procJobs.empty() || !bombs.empty());
@@ -871,21 +877,31 @@ int run(const Options& options) {
                     apply(result);
             }
             ctx.resetting = mine.resetting();
-            ctx.resetRemaining = game.inShaft() && mine.minedRatio() < .7 ? -1 : mine.resetRemaining();
+            if (!ctx.online)
+                ctx.resetRemaining = game.inShaft() && mine.minedRatio() < .7 ? -1 : mine.resetRemaining();
             ctx.mineSize = {mine.width(), mine.height(), mine.depth()};
             bool input = !ui.capturesInput() && focused && !mine.resetting();
-            if (!inHub() && game.tickBoss(elapsed))
+            if (!ctx.online && !inHub() && game.tickBoss(elapsed))
                 ctx.say("The boss returned to stone.");
             if (!inHub())
                 mine.setBoss(game.state["boss"]);
             const Uint8* keys = SDL_GetKeyboardState(nullptr);
-            const bool sneak = input && keys[SDL_SCANCODE_LSHIFT];
+            const bool movement = focused && !minimized && !mine.resetting() && ui.allowsMovement();
+            const bool flying = ctx.online && ctx.profile["flying"].asBool();
+            const bool down = movement && keys[SDL_SCANCODE_LSHIFT];
+            const bool jump = movement && keys[SDL_SCANCODE_SPACE];
+            const bool sneak = down && !flying;
+            const Vec3 previousPosition = position;
             const float targetCrouch = sneak ? 1.f : 0.f;
             const float crouchStep = float(dt) * 8;
             ctx.player.crouch += std::clamp(targetCrouch - ctx.player.crouch, -crouchStep, crouchStep);
-            if (input) {
-                float forward = (keys[SDL_SCANCODE_W] ? 1.f : 0) - (keys[SDL_SCANCODE_S] ? 1.f : 0),
-                      side = (keys[SDL_SCANCODE_D] ? 1.f : 0) - (keys[SDL_SCANCODE_A] ? 1.f : 0);
+            if (ctx.online && mine.resetting())
+                multiplayer.input(0, 0, false, false, pitch);
+            if (movement || (ctx.online && !mine.resetting())) {
+                const float forward = movement ? keys[SDL_SCANCODE_W] - keys[SDL_SCANCODE_S] : 0;
+                const float side = movement ? keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A] : 0;
+                if (ctx.online)
+                    multiplayer.input(forward, side, jump, input && held, pitch, down);
                 float norm = std::max(1.f, std::sqrt(forward * forward + side * side));
                 int index = game.state.get("selected_hotbar_index", 0).asInt();
                 bool pick = game.state["inventory_slots"][index].get("id", "") == "pickaxe";
@@ -904,12 +920,15 @@ int run(const Options& options) {
                     speed *= .3f;
                 Vec3 move{(-std::sin(yaw) * forward + std::cos(yaw) * side) * speed / norm, 0,
                           (-std::cos(yaw) * forward - std::sin(yaw) * side) * speed / norm};
-                float acceleration = (grounded ? 18.f : 5.f) * float(dt);
+                float acceleration = (grounded || flying ? 18.f : 5.f) * float(dt);
                 velocity.x += std::clamp(move.x - velocity.x, -acceleration, acceleration);
                 velocity.z += std::clamp(move.z - velocity.z, -acceleration, acceleration);
-                vertical = std::max(-30.f, vertical - float(dt) * 18);
-                if (keys[SDL_SCANCODE_SPACE] && grounded)
+                if (flying)
+                    vertical = 6.f * (int(jump) - int(down));
+                else if (jump && grounded)
                     vertical = 6.f * (1 + .12f * jumpLevel);
+                else
+                    vertical = std::max(-30.f, vertical - float(dt) * 18);
                 velocity.y = vertical;
                 auto motion = mine.movePlayer(position, velocity * float(dt), .30f, 1.80f, sneak && grounded);
                 position = motion.position;
@@ -923,7 +942,14 @@ int run(const Options& options) {
                 }
             }
             const double played = game.statistic("playtime_seconds");
-            game.tick(elapsed, ui.paused());
+            if (!ctx.online) game.tick(elapsed, ui.paused());
+            if (ctx.online && game.state.get("_golden_time", 0).asDouble() > 0) {
+                const auto& cell = game.state["_golden_cell"];
+                if (cell.isArray() && cell.size() == 3) {
+                    golden = {cell[0].asInt(), cell[1].asInt(), cell[2].asInt()};
+                    goldenGeneration = mine.generation();
+                }
+            }
             if (game.state.get("_golden_time", 0).asDouble() > 0 &&
                 (goldenGeneration != mine.generation() || mine.resetting() || mine.blockId(golden).empty()))
                 game.state["_golden_time"] = 0;
@@ -944,7 +970,7 @@ int run(const Options& options) {
                             " · /milestones claim");
                 game.state["_milestones_announced"] = unlocked;
             }
-            if (!inHub())
+            if (!ctx.online && !inHub())
                 mine.applyVirtualMining(game.tickAutominer(elapsed, mine.rewardSample()), mine.generation());
             if (!mine.resetting() && !multiplayer.changingMine()) {
                 bombs.tick(mine, game, dt);
@@ -975,33 +1001,17 @@ int run(const Options& options) {
                     duration = std::max(.08, duration) * game.state["shaft"]["floor"]["dig_scale"].asDouble();
                 damage += dt / duration;
 
-                if (damage >= 1) {
+                if (ctx.online) {
+                    damage = std::min(damage, .95f);
+                    if (swing <= 0) swing = .01f;
+                } else if (damage >= 1) {
                     auto block = mine.dig(hit.cell);
                     if (!block.empty()) {
-                        const bool found = game.state.get("_golden_time", 0).asDouble() > 0 &&
-                            golden.x == hit.cell.x && golden.y == hit.cell.y && golden.z == hit.cell.z;
                         reward(block, hit.cell, true);
-                        if (ctx.online)
-                            multiplayer.reportDig(hit.cell);
-                        if (found)
-                            ctx.say(game.collectGoldenBlock());
-                        else if (!game.inShaft() && game.state.get("_frenzy_time", 0).asDouble() <= 0 &&
-                                 game.state.get("_golden_time", 0).asDouble() <= 0 &&
-                                 game.state.get("golden_wait", 1) == 0.0) {
-                            // a neighbour always has a face exposed by the direct hit.
-                            for (Cell offset : {Cell{0,-1,0}, {1,0,0}, {-1,0,0}, {0,0,1}, {0,0,-1}, {0,1,0}}) {
-                                Cell cell{hit.cell.x + offset.x, hit.cell.y + offset.y, hit.cell.z + offset.z};
-                                if (mine.blockId(cell).empty())
-                                    continue;
-                                game.state.removeMember("golden_wait");
-                                golden = cell;
-                                goldenGeneration = mine.generation();
-                                const int seconds = 12 + 4 * game.skill("xp", 2) + 4 * game.skill("xp", 3);
-                                game.state["_golden_time"] = seconds;
-                                game.state["_golden_duration"] = seconds;
-                                ctx.say("Golden block nearby! Break it with your pickaxe.");
-                                break;
-                            }
+                        const auto event = goldenHit(game, mine, hit.cell, golden);
+                        if (!event.empty()) {
+                            goldenGeneration = mine.generation();
+                            ctx.say(event);
                         }
                         audio.play(MiningSound::Break, ctx.settings.get("master_volume", 1).asFloat());
                     }
@@ -1011,7 +1021,7 @@ int run(const Options& options) {
                 damage = 0;
                 digSoundDelay = 0;
             }
-            game.awardPocketDrops(mine.takePocketDrops());
+            if (!ctx.online) game.awardPocketDrops(mine.takePocketDrops());
             if (!shaftWasComplete && game.shaftComplete())
                 ctx.say("Shaft floor cleared. Rewards received; /shaft to descend or return.");
             saveTime += dt;
@@ -1062,16 +1072,13 @@ int run(const Options& options) {
                 if (swing >= 1)
                     swing = 0;
             }
-            const float speed = std::hypot(velocity.x, velocity.z);
             const float step = std::min(float(dt), .1f);
-            walking += ((input ? std::min(1.f, speed / 5) : 0.f) - walking) * step * 10;
-            gait = std::fmod(gait + std::min(speed, 9.f) * step * 1.9f, 6.283185f);
             actor.feet = position;
             const float sideways = velocity.x * std::cos(yaw) - velocity.z * std::sin(yaw);
             actor.headTurn += (std::clamp(sideways * .065f, -.5f, .5f) - actor.headTurn) * step * 8;
             actor.yaw = yaw - actor.headTurn;
             actor.pitch = pitch;
-            actor.stride = walking * std::sin(gait);
+            actor.stride = walk.advance(position - previousPosition, flying ? 0.f : step);
             const float forwardSpeed = -velocity.x * std::sin(yaw) - velocity.z * std::cos(yaw);
             const float lift = std::clamp(forwardSpeed * 6 - velocity.y * 2, 0.f, 65.f);
             actor.capeLift += (lift - actor.capeLift) * step * 7;
@@ -1090,6 +1097,8 @@ int run(const Options& options) {
                 shownItem = heldItem;
                 shownTier = tier;
             }
+            if (minimized)
+                continue;
             const auto camera = playerCamera(mine, eye, yaw, pitch, view);
             renderer.begin(gui, mine.skyColor());
             renderer.world(mine, camera.eye, camera.yaw, camera.pitch,
@@ -1123,7 +1132,8 @@ int run(const Options& options) {
         } else {
             view = ViewMode::First;
             shownSlot = -1;
-            swing = walking = ctx.player.headTurn = ctx.player.crouch = 0;
+            walk = {};
+            swing = ctx.player.headTurn = ctx.player.crouch = 0;
             renderer.begin(ctx.settings.get("gui_scale", 1).asFloat());
         }
         ctx.fps = dt > 0 ? ctx.fps * .9 + (1 / dt) * .1 : ctx.fps;

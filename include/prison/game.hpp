@@ -1,9 +1,16 @@
 #pragma once
 #include "common.hpp"
 #include <ctime>
+#include <functional>
 #include <deque>
 #include <random>
 namespace prison {
+inline Json intentArgs(std::initializer_list<Json> args) {
+    Json result(::Json::arrayValue);
+    for (const auto& arg : args)
+        result.append(arg);
+    return result;
+}
 constexpr int RushBlocks = 250;
 constexpr int RushSeconds = 45;
 constexpr const char* RushLabels[] = {"", "2x mining money", "3x mining tokens", "2x mining EXP"};
@@ -34,6 +41,8 @@ class Game {
     explicit Game(const Data& source);
     const Data& data;
     Json state;
+    // multiplayer menus send the same intents that local games execute here.
+    std::function<Result(const std::string&, const Json&)> submit;
     std::mt19937_64 random{std::random_device{}()};
     void newWorld(bool devmode = false);
     void loadSnapshot(const Json& snapshot);

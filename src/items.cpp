@@ -14,13 +14,19 @@ using namespace item_detail;
 std::string item_detail::rollPetColor(Game& game, const Json& tier) {
     if (tier.get("merge_only", false).asBool())
         return tier.get("color", "#71ea5b").asString();
-    static constexpr const char* coats[] = {
-        "#df7162", "#eea16c", "#efc271", "#c78759", // fox, apricot, honey, chestnut
-        "#89b880", "#66c2a2", "#57aeba", "#79b8e6", // sage, mint, teal, sky
-        "#698ed6", "#8c83d2", "#bd91de", "#e48eb4", // blue, iris, lilac, rose
-        "#edcead", "#b99a8c", "#8f9caf", "#d9e1e9"  // sand, cocoa, slate, frost
-    };
-    return coats[game.random() % std::size(coats)];
+    // vary hue, saturation and brightness while keeping dark facial details legible.
+    const auto roll = std::uniform_int_distribution<int>(0, 1535)(game.random);
+    const double hue = (roll % 96) / 16.;
+    const double saturation = .28 + .18 * ((roll / 96) % 4);
+    const double brightness = .64 + .12 * (roll / 384);
+    std::ostringstream color;
+    color << '#' << std::hex << std::setfill('0');
+    for (int offset : {5, 3, 1}) {
+        const auto k = std::fmod(hue + offset, 6.);
+        const auto value = brightness * (1 - saturation * std::clamp(std::min(k, 4 - k), 0., 1.));
+        color << std::setw(2) << std::lround(255 * value);
+    }
+    return color.str();
 }
 
 namespace {
@@ -308,6 +314,8 @@ const Json& Game::pointShopProducts() const {
 }
 
 Result Game::useItem(int index) {
+    if (submit)
+        return submit("useItem", intentArgs({index}));
     if (index < 0 || index >= int(state["inventory_slots"].size()))
         return fail("Invalid inventory slot.");
     if (index == 0)
@@ -590,6 +598,8 @@ void Game::autoCombine() {
 }
 
 Result Game::itemAction(const std::string& action, const Json& args) {
+    if (submit)
+        return submit("itemAction", intentArgs({action, args}));
     if (action == "combinecrystals") {
         const auto quote = crystalCombineQuote(args.isObject() ? args["items"] : Json());
         if (quote.isMember("error"))
