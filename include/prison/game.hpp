@@ -42,6 +42,10 @@ class Game {
     double statistic(const std::string& id) const;
     void recordEnchantProc(const std::string& id);
     double enchantProcCount(const std::string& id) const;
+    static constexpr int PrestigeShopCap = 25;
+    ::Json::Int64 permanentBalance(bool perk) const;
+    Result buyPermanent(const std::string& kind, bool perk);
+    double blocksPerMinute() const;
     void recordMiningIncome(double money, double tokens, int blocks = 0);
     void recordEnchantPayout(const std::string& id, const std::string& wallet, double amount);
     Json captureRewardContext() const;

@@ -815,6 +815,18 @@ void Game::loadSnapshot(const Json& snapshot) {
     state["total_prestige"] =
         std::min(progressLimit, std::max(field(state, "total_prestige"),
                                          field(state, "rebirth") * cycle + field(state, "prestige_level")));
+    for (bool perk : {false, true}) {
+        const char* key = perk ? "rebirth_perks" : "prestige_shop";
+        state[key] = Json(::Json::objectValue);
+        if (!snapshot[key].isObject())
+            continue;
+        for (const char* kind : {"money", "token", "xp"}) {
+            const auto level = progressCount(snapshot[key][kind], perk ? MaxProgress : PrestigeShopCap);
+            const auto spent = perk ? level : level * (level + 1) / 2;
+            if (level > 0 && spent <= permanentBalance(perk))
+                state[key][kind] = level;
+        }
+    }
     state["pick_custom_name"] = string(snapshot, "pick_custom_name", "Prison Tool");
     if (state["pick_custom_name"].asString().empty())
         state["pick_custom_name"] = "Prison Tool";
@@ -1103,6 +1115,29 @@ TimedMultiplier Game::activeMultiplier(const std::string& type) const {
     return best;
 }
 
+::Json::Int64 Game::permanentBalance(bool perk) const {
+    auto available = progressCount(state[perk ? "rebirth" : "total_prestige"]);
+    const auto& levels = state[perk ? "rebirth_perks" : "prestige_shop"];
+    for (const char* kind : {"money", "token", "xp"}) {
+        const auto level = progressCount(levels[kind], perk ? MaxProgress : PrestigeShopCap);
+        available -= perk ? level : level * (level + 1) / 2;
+    }
+    return std::max<::Json::Int64>(0, available);
+}
+
+Result Game::buyPermanent(const std::string& kind, bool perk) {
+    if (kind != "money" && kind != "token" && kind != "xp")
+        return {false, "Unknown upgrade."};
+    auto& level = state[perk ? "rebirth_perks" : "prestige_shop"][kind];
+    const auto current = progressCount(level);
+    if (!perk && current >= PrestigeShopCap)
+        return {false, "Maximum level reached."};
+    if (permanentBalance(perk) < (perk ? 1 : current + 1))
+        return {false, perk ? "Rebirth to earn another perk." : "Not enough prestige points."};
+    level = current + 1;
+    return {true, "Permanent " + kind + " bonus increased."};
+}
+
 double Game::boost(const std::string& type) const {
     const std::string kind = rewardKind(type);
     if (kind.empty())
@@ -1145,7 +1180,9 @@ double Game::boost(const std::string& type) const {
     value *= 1 + mutationBonus(kind);
     // A matching crystal raises the ceiling too, so high tiers still stack at late prestiges.
     const double limit = field(data.balance, (kind + "_effective_multiplier_cap").c_str(), 1e20);
-    return currency(*this, std::min(value, limit * (1 + crystals)));
+    const double permanent = 1 + .05 * progressCount(state["prestige_shop"][kind]) +
+                             .25 * progressCount(state["rebirth_perks"][kind]);
+    return currency(*this, std::min(value, limit * (1 + crystals)) * permanent);
 }
 
 double Game::rankCost(int index) const {
@@ -1336,6 +1373,10 @@ Result Game::prestige(bool confirmed) {
     updateDerived(*this);
     std::string message = "Prestige P" + std::to_string(next) + ".";
     const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
+    if (next == 0)
+        message += " Choose a permanent perk in /perks.";
+    else if (total == 0)
+        message += " Spend prestige points in /prestigeshop.";
     const int milestone = static_cast<int>(std::fmod(total, cycle)) + 1;
     for (const auto& rank : data.ranks)
         if (integer(rank, "reward_prestige") == milestone) {

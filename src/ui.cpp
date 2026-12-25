@@ -53,6 +53,7 @@ void UI::Impl::back() {
 }
 
 void UI::Impl::setPage(std::string name, bool child) {
+    pendingPerk.clear();
     if (name == "milestones" && page != name)
         milestoneTrack = game.data.systems["achievements"][0]["title"].asString();
     if ((name == "statistics" || name == "stats") && page != "statistics" && page != "milestones")
@@ -535,6 +536,8 @@ void UI::Impl::paint() {
         tutorial();
     else if (page == "settings" || page == "itemviewer" || page == "theme")
         settings();
+    else if (page == "prestige_shop")
+        prestigeShop();
     else if (page == "rank_rewards")
         rankRewards();
     else if (page == "pick")

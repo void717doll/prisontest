@@ -128,6 +128,8 @@ struct UI::Impl {
     void settings();
     void tool();
     void rankRewards();
+    void prestigeShop();
+    std::string pendingPerk;
     void enchants();
     int remainingEnchant() const;
     void setAmount(int value);

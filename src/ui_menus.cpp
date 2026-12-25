@@ -228,6 +228,8 @@ void UI::Impl::statistics() {
         if (std::find(categories.begin(), categories.end(), entry.category) == categories.end())
             categories.push_back(entry.category);
     categories.push_back("Records");
+    categories.push_back("Mining");
+    categories.push_back("Payouts");
     if (std::find(categories.begin(), categories.end(), statisticsCategory) == categories.end())
         statisticsCategory = categories.front();
     const float categoryWidth = std::min(152.f, width * .25f);
@@ -245,8 +247,10 @@ void UI::Impl::statistics() {
     Rect list{listX, box.y + 127, x + width - listX, box.h - 187};
     const bool enchants = statisticsCategory == "Enchants";
     const bool records = statisticsCategory == "Records";
-    const std::string valueHeading = records ? "Best" : "Total";
-    label(list.x, box.y + 95, records ? "Record" : "Statistic", 14);
+    const bool mining = statisticsCategory == "Mining";
+    const bool payouts = statisticsCategory == "Payouts";
+    const std::string valueHeading = records ? "Best" : mining ? "Blocks · Money · Tokens" : "Total";
+    label(list.x, box.y + 95, records ? "Record" : mining ? "Playtime" : payouts ? "Enchant" : "Statistic", 14);
     label(list.x + list.w - draw.textWidth(valueHeading, 14) - 10, box.y + 95, valueHeading, 14);
     draw.rect({list.x, box.y + 118, list.w, 1}, outline);
     beginScroll(list);
@@ -256,6 +260,28 @@ void UI::Impl::statistics() {
         label(list.x + list.w - draw.textWidth(value, 14) - 10, y + 5, value, 14);
         y += 32;
     };
+    if (mining) {
+        row("Blocks in the last 60s", blockCount(game.blocksPerMinute()));
+        const auto& history = game.state["records"]["mining_history"];
+        if (history.empty())
+            row("Mine blocks to start tracking", "");
+        for (auto i = history.size(); i > 0; --i) {
+            const auto& entry = history[i - 1];
+            row(clockText(entry["minute"].asDouble() * 60),
+                blockCount(entry["blocks"].asDouble()) + " · " + compact(entry["money"].asDouble()) +
+                " · " + compact(entry["tokens"].asDouble()));
+        }
+    }
+    if (payouts) {
+        const auto& totals = game.state["records"]["enchant_totals"];
+        if (totals.empty())
+            row("No enchant payouts yet", "");
+        for (const auto& id : totals.getMemberNames()) {
+            const auto name = game.data.enchants["defs"][id].get("label", id).asString();
+            for (const auto& wallet : totals[id].getMemberNames())
+                row(name + " · " + wallet, compact(totals[id][wallet].asDouble()));
+        }
+    }
     if (records) {
         const auto& best = game.state["records"];
         auto amount = [&](const Json& record) {
@@ -325,7 +351,10 @@ void UI::Impl::statistics() {
     }
     endScroll(y);
     paragraph(x, box.y + box.h - 43, width,
-              records ? game.state.get("devmode", false).asBool()
+              (mining || payouts) && game.state.get("devmode", false).asBool() ? "Tracking is off in devmode."
+              : mining ? "Last 15 active minutes by playtime. The current minute is partial."
+              : payouts ? "Direct payouts only. Bonuses can overlap with block-clearing enchants."
+              : records ? game.state.get("devmode", false).asBool()
                             ? "Devmode worlds do not set records."
                             : "Older worlds start prestige timing after their next prestige."
                       : "Older worlds only include activity that was recorded.", 12);
@@ -481,6 +510,7 @@ void UI::Impl::tool() {
     draw.item({center - 120, box.y + 59, preview, preview},
               game.state["inventory_slots"][0], game.state.get("parts_prestige", 0).asInt(), glint);
     pageButton({center - 24, box.y + 77, 184, 44}, "Prestige rewards", "rank_rewards");
+    pageButton({box.x + 20, box.y + 77, 174, 44}, "Prestige shop", "prestige_shop");
     const float width = (box.w - 52) / 2;
     static constexpr struct {
         const char* label;
@@ -505,6 +535,45 @@ void UI::Impl::tool() {
         }
     }
     inventory(box);
+}
+
+void UI::Impl::prestigeShop() {
+    const Rect box = panel("Prestige Shop", 640, 472);
+    const float x = box.x + 22;
+    const auto points = game.permanentBalance(false);
+    const auto perks = game.permanentBalance(true);
+    label(x, box.y + 60, "Prestige points: " + blockCount(points) + "    Rebirth choices: " + blockCount(perks));
+    label(x, box.y + 90, "Earn one point per prestige and one permanent choice per rebirth.", 14);
+    label(x, box.y + 134, "Mining bonus", 14);
+    label(x + 208, box.y + 134, "Shop · +5% per level", 14);
+    label(x + 416, box.y + 134, "Perk · +25% per choice", 14);
+    float y = box.y + 165;
+    for (const std::string kind : {"money", "token", "xp"}) {
+        const std::string name = kind == "money" ? "Money" : kind == "token" ? "Tokens" : "XP";
+        const int level = game.state["prestige_shop"][kind].asInt();
+        const auto choices = progressCount(game.state["rebirth_perks"][kind]);
+        const bool maxed = level >= Game::PrestigeShopCap;
+        label(x, y, name + "  +" + compact(level * 5 + choices * 25) + "%");
+        label(x, y + 25, "Lv " + std::to_string(level) + " · " + blockCount(choices) + " perks", 13);
+        button({x + 204, y, 180, 40}, maxed ? "Max" : "Buy · " + std::to_string(level + 1) + " PP",
+               [this, kind] {
+                   apply(game.buyPermanent(kind, false));
+                   action("save");
+               }, !maxed && points > level);
+        button({x + 410, y, 184, 40}, pendingPerk == kind ? "Confirm " + name : "Choose " + name,
+               [this, kind] {
+                   if (pendingPerk != kind) {
+                       pendingPerk = kind;
+                       return;
+                   }
+                   apply(game.buyPermanent(kind, true));
+                   pendingPerk.clear();
+                   action("save");
+               }, perks > 0);
+        y += 74;
+    }
+    label(x, box.y + 395, "Shop levels cap at 25 per bonus. Perks stack without a level cap.", 14);
+    label(x, box.y + 422, "Choices are permanent. Click the same perk twice to confirm.", 14);
 }
 
 void UI::Impl::rankRewards() {

@@ -68,7 +68,8 @@ bool validContext(const Json& context) {
         !validNumber(context["prestige"], 0, 9e15, true))
         return false;
     for (const char* kind : {"money", "token", "xp"}) {
-        const double cap = std::string(kind) == "money" ? 5000 : 3500;
+        // crystals and permanent upgrades can exceed the base multiplier caps.
+        constexpr double cap = 9e33;
         if (!validNumber(context[std::string(kind) + "_mult"], 0, cap) ||
             !validNumber(context[std::string("pace_") + kind], 0, 1.2))
             return false;

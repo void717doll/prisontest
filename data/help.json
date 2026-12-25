@@ -87,6 +87,7 @@
             "open /stats, /statistics or Statistics in the pause menu to see totals for this world.",
             "track blocks mined, play time, money, tokens, rubies, sapphires and points earned, plus total and per-enchant activations. earned currency counts what you have received over time, including money already spent.",
             "item totals include pets fed and hatched, pets made into food, food used and created, crystals dusted and crafted, parts salvaged, and other completed actions. bosses defeated are tracked too.",
+            "Mining shows blocks in the last 60 seconds and earnings for the last 15 active playtime minutes. Payouts shows credited currency per enchant. effects can overlap, so these totals are not additive. both tabs exclude devmode.",
             "statistics save with each world. older worlds keep their recorded totals; actions that were never tracked start at zero."
           ],
           "keywords": ["statistics", "stats", "totals", "earned", "procs", "world"]
@@ -106,6 +107,8 @@
           "title": "Ranks and prestige",
           "body": [
             "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. Rank changes upgrade the remaining blocks in place. At rank Z, open /prestige to review the cost.",
+            "open Prestige shop on the pickaxe or use /prestigeshop or /perks. every prestige earns one prestige point, separate from mining points. upgrade money, tokens or XP by 5% per level. levels cost 1 through 25 points per track.",
+            "each rebirth grants a permanent +25% choice for money, tokens or XP. click twice to confirm. perks stack with shop levels and unused choices carry over. existing worlds receive credit for past progress.",
             "open Prestige rewards on your pickaxe or use /rankrewards. manual and automatic prestiges count. every rebirth repeats the milestones and unclaimed items carry over.",
             "P10 gives a rename token and 15 points. P25 gives 6 hours of automine time and 25 points. P50 gives 16 tier 20 mine bombs and 50 points.",
             "rebirth 1 gives an unidentified tier 12 crystal and 125 points. the crystal gains one tier at rebirths 2, 4, 8 and every doubling after that. each new cycle adds 50% of the original points to every milestone, rounded down. stacked rewards pay out oldest first.",
@@ -694,6 +697,13 @@
       "category": "Ranks & Prestige",
       "description": "Show rank status.",
       "usage": "/rank"
+    },
+    {
+      "command": "prestigeshop",
+      "category": "Ranks & Prestige",
+      "description": "spend prestige points or choose permanent rebirth perks.",
+      "usage": "/prestigeshop",
+      "aliases": ["perks"]
     },
     {
       "command": "rankrewards",

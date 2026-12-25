@@ -177,12 +177,16 @@ void fullLayer(const prison::Data& data) {
 
 void invalidSnapshots(const prison::Data& data) {
     prison::Game game(data);
+    game.state["total_prestige"] = 60000;
+    check(game.buyPermanent("money", false).ok, "buy a late-game upgrade");
     prison::Mine mine(data);
     mine.reset(0, 0, 12345);
     finish(mine);
     prison::RewardQueue rewards;
     check(rewards.enqueue(game, mine, {"jackhammer", 1}, {0, -1, 0}), "fixture enqueue failed");
     const auto original = rewards.snapshot(mine);
+    check(original["jobs"][0]["context"]["money_mult"].asDouble() > 5000 && rewards.restore(original, mine),
+          "restore boosted mining rewards above the base cap");
     const auto state = game.snapshot();
     std::vector<prison::Json> invalid;
     auto row = original;

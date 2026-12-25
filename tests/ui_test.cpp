@@ -215,6 +215,26 @@ void rankRewards(Fixture& f) {
     f.click(claim);
     check(f.game.rankRewardClaimed(5), "p10 item can be claimed");
     f.paint("rank-rewards");
+    f.game.state["total_prestige"] = 101;
+    f.game.state["rebirth"] = 1;
+    f.open("pick");
+    f.click({pick.x + 90, pick.y + 99});
+    check(f.ui.menu() == "prestige_shop", "pickaxe opens prestige shop");
+    f.click({630, 348});
+    check(f.game.permanentBalance(false) == 100, "shop spends prestige points");
+    f.click({820, 348});
+    check(f.game.permanentBalance(true) == 1, "perks require confirmation");
+    f.paint("permanent-upgrades");
+    f.click({820, 348});
+    check(f.game.permanentBalance(true) == 0, "confirm spends one perk");
+    f.game.state["devmode"] = false;
+    f.game.recordMiningIncome(3500, 400, 18);
+    f.game.recordEnchantPayout("greed", "money", 750);
+    f.open("statistics");
+    f.click({350, 529});
+    f.paint("mining-history");
+    f.click({350, 563});
+    f.paint("enchant-income");
 }
 
 void enchants(Fixture& f) {

@@ -438,6 +438,42 @@ void nativeContent(prison::Data data) {
     check(game.command("/contracts").ok, "contracts remain available");
 }
 
+void permanentUpgrades(const prison::Data& data) {
+    prison::Game game(data);
+    check(game.command("/perks").menu == "prestige_shop" && !game.buyPermanent("token", false).ok &&
+              !game.buyPermanent("xp", true).ok, "permanent bonuses require earned progress");
+    game.state["total_prestige"] = 3;
+    game.state["points"] = 77;
+    const double base = game.boost("token");
+    check(game.buyPermanent("token", false).ok && game.buyPermanent("token", false).ok &&
+              game.permanentBalance(false) == 0 && !game.buyPermanent("money", false).ok,
+          "shop prices rise per track");
+    near(game.boost("token"), base * 1.1, "permanent shop affects mining");
+    game.state["rebirth"] = 1;
+    game.state["total_prestige"] = 101;
+    check(game.buyPermanent("xp", true).ok && !game.buyPermanent("money", true).ok,
+          "one permanent choice per rebirth");
+    game.loadSnapshot(game.snapshot());
+    check(game.permanentBalance(true) == 0 && game.permanentBalance(false) == 98 &&
+              game.state["points"].asDouble() == 77, "permanent costs persist independently of mining points");
+    near(game.boost("xp"), game.boost("money") * 1.25, "perk survives reload");
+    for (int i = 0; i < 16; ++i) {
+        game.state["playtime_seconds"] = 60 * i;
+        game.recordMiningIncome(10, 20, 3);
+        game.recordMiningIncome(20, 40, 5);
+        game.recordEnchantPayout("greed", "money", 2);
+    }
+    game.loadSnapshot(game.snapshot());
+    const auto& history = game.state["records"]["mining_history"];
+    check(history.size() == 15 && history[0]["minute"].asInt() == 1 && history[14]["money"].asInt() == 30 &&
+              history[14]["tokens"].asInt() == 60 && game.blocksPerMinute() == 8,
+          "recent mining minutes are bounded and saved");
+    check(game.state["records"]["enchant_totals"]["greed"]["money"].asInt() == 32,
+          "enchant contributions accumulate");
+    game.state["playtime_seconds"] = 960;
+    check(game.blocksPerMinute() == 0, "rolling blocks expire when idle");
+}
+
 void rankRewards(const prison::Data& data) {
     prison::Game game(data);
     check(!game.rankRewardUnlocked(5) && !game.claimRankReward(5).ok,
@@ -1010,6 +1046,7 @@ int main(int argc, char** argv) {
         prison::Data data;
         data.load(argc > 1 ? argv[1] : "..");
         nativeContent(data);
+        permanentUpgrades(data);
         rankRewards(data);
         autoProgression(data);
         continuingChallenges(data);
