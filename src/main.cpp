@@ -700,7 +700,8 @@ int run(const Options& options) {
                     std::transform(verb.begin(), verb.end(), verb.begin(),
                                    [](unsigned char c) { return char(std::tolower(c)); });
                     bool progression = action.kind == "progression" || verb == "rankup" ||
-                                       verb == "rankupmax" || verb == "prestige";
+                                       verb == "rankupmax" || verb == "prestige" || verb == "prestigemax" ||
+                                       verb == "rebirth";
                     if (progression && !procJobs.empty()) {
                         bool queued =
                             std::any_of(ctx.actions.begin(), ctx.actions.end(), [](const UiAction& a) {

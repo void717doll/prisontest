@@ -459,7 +459,7 @@ void importsAndCommands(const Data& data, const std::filesystem::path& root) {
         const auto before = game.snapshot();
         check(!game.command(command).ok && game.snapshot() == before, "invalid command mutated state");
     }
-    check(!game.command("/prestigemax").ok && !game.command("/gang").ok, "removed commands became active");
+    check(!game.command("/gang").ok, "removed gang command became active");
     auto help = game.command("/help crystals");
     check(help.menu == "help" && help.message.empty() && game.state["_help_search"] == "crystals",
           "help must pass search to its menu without flooding chat");

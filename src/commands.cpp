@@ -223,10 +223,45 @@ Result Game::command(const std::string& input) {
             return error("Usage: /rankup [max]");
         return rankUp(name == "rankupmax" || !args.empty());
     }
-    if (name == "prestige") {
+    if (name == "rebirth") {
         if (!args.empty())
-            return error("Usage: /prestige");
-        return prestige(true);
+            return error("Usage: /rebirth");
+        return rebirth(true);
+    }
+    if (name == "prestige" || name == "prestigemax") {
+        if (!args.empty())
+            return error("Usage: /" + name);
+        const int first = nextPrestigeLevel();
+        if (!first)
+            return error("Rebirth ready. Use /rebirth.");
+        const double tokens = state["tokens"].asDouble();
+        auto result = prestige(true);
+        if (!result.ok)
+            return result;
+        while (name == "prestigemax" && nextPrestigeLevel()) {
+            const auto next = prestige(true);
+            if (!next.ok)
+                break;
+            result.resetMine = result.resetMine || next.resetMine;
+        }
+        const int last = state["prestige_level"].asInt();
+        if (last > first) {
+            result.message = "Bought " + std::to_string(last - first + 1) + " prestiges. Now P" +
+                             std::to_string(last) + ".";
+            const double earned = state["tokens"].asDouble() - tokens;
+            if (earned > 0)
+                result.message += " +" + compact(earned) + " tokens.";
+            for (const auto& rank : data.ranks) {
+                const int goal = rank.get("reward_prestige", 0).asInt();
+                if (goal >= first && goal <= last) {
+                    result.message += " New rewards in /rankrewards.";
+                    break;
+                }
+            }
+        }
+        if (!nextPrestigeLevel())
+            result.message += " Use /rebirth to start the next cycle.";
+        return result;
     }
     if (name == "resetmine") {
         if (inShaft())

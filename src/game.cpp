@@ -1392,7 +1392,7 @@ Result Game::claimRankReward(int index) {
 
 Result Game::rankUp(bool maximum) {
     if (progressCount(state["total_prestige"]) > 0)
-        return {false, "Use /prestige to advance."};
+        return {false, nextPrestigeLevel() ? "Use /prestige to advance." : "Use /rebirth to advance."};
     if (inShaft())
         return {false, "Return to your mine before ranking up."};
     if (data.ranks.empty())

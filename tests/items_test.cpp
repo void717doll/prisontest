@@ -714,7 +714,7 @@ int main(int argc, char** argv) {
         check(!game.command("/givecrystal 10").ok, "grants devmode gated");
         check(!game.command("/test max").ok, "test presets devmode gated");
         check(game.state == before, "denied grants leave state");
-        check(!game.command("/prestigemax").ok, "removed command remains removed");
+        check(!game.command("/prestigemax 2").ok, "prestigemax takes no arguments");
         check(game.command("/bin").menu == "salvage" && game.command("/trash").menu == "salvage",
               "salvage aliases");
         check(game.command("/enchantcolor off").ok && !game.state["enchant_colors_enabled"].asBool(),

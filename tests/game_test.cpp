@@ -641,6 +641,41 @@ void rankRewards(const prison::Data& data) {
     check(!game.claimRankReward(25).ok && game.rankRewardPending(25) == 1, "point cap preserves the pending reward");
 }
 
+void prestigeMax(const prison::Data& data) {
+    prison::Game game(data);
+    game.state["money"] = 1e30;
+    check(!game.command("/prestigemax").ok, "prestigemax requires rank z");
+    check(game.rankUp(true).ok, "reach z for bulk prestige");
+    prison::Game single(data);
+    single.loadSnapshot(game.snapshot());
+    double cost = 0;
+    for (int i = 0; i < 55; ++i) {
+        cost += single.prestigeCost();
+        check(single.prestige(true).ok, "single prestige comparison");
+    }
+    game.state["money"] = cost + 123;
+    const auto result = game.command("/prestigemax");
+    check(result.ok && result.menu.empty() && result.resetMine && game.state["prestige_level"] == 55 &&
+              game.state["money"] == 123.0 && game.state["tokens"] == single.state["tokens"] &&
+              game.rankRewardPending(18) == 1 && game.statistic("rankups") == single.statistic("rankups"),
+          "bulk prestige matches single purchases and grows the mine once");
+    check(!game.command("/prestigemax").ok, "cannot afford another prestige");
+    game.state["money"] = 1e30;
+    check(!game.command("/rebirth").ok, "rebirth cannot skip the prestige target");
+    const auto maxed = game.command("/prestigemax");
+    check(maxed.ok && !maxed.resetMine && game.state["prestige_level"] == 1000 &&
+              !game.command("/prestigemax").ok && game.state["rebirth"].asDouble() == 0,
+          "bulk prestige stops before rebirth and keeps max size terrain");
+    const auto ready = game.snapshot();
+    check(!game.command("/prestige").ok && !game.command("/rebirth 1").ok && game.snapshot() == ready,
+          "only an explicit rebirth spends at the target");
+    check(!game.command("/rebrith").ok, "rebirth has no misspelled alias");
+    const auto bought = game.command("/rebirth");
+    check(bought.ok && bought.menu.empty() && game.state["rebirth"].asInt() == 1 &&
+              game.state["prestige_level"].asInt() == 0 && game.rebirthTarget() == 1500,
+          "rebirth command starts the longer cycle");
+}
+
 void autoProgression(const prison::Data& data) {
     prison::Game game(data);
     game.state["money"] = 1e30;
@@ -1158,6 +1193,7 @@ int main(int argc, char** argv) {
         playerCosmeticsShop(data);
         permanentUpgrades(data);
         rankRewards(data);
+        prestigeMax(data);
         autoProgression(data);
         continuingChallenges(data);
         miningRush(data);

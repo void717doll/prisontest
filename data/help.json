@@ -109,14 +109,14 @@
           "id": "progression",
           "title": "Ranks and prestige",
           "body": [
-            "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. Rank changes upgrade the remaining blocks in place. The mine reaches full size at lifetime P50. Later prestiges and rebirths keep your tunnels and position. Reopening a world restores your tunnels and any active refill countdown. Normal refills and /rm still work. At rank Z, check the cost on the scoreboard. Use /prestige to pay immediately without a confirmation menu.",
+            "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. Rank changes upgrade the remaining blocks in place. The mine reaches full size at lifetime P50. Later prestiges and rebirths keep your tunnels and position. Reopening a world restores your tunnels and any active refill countdown. Normal refills and /rm still work. At rank Z, check the cost on the scoreboard. Use /prestige to pay immediately without a confirmation menu. Use /prestigemax to buy every affordable prestige and stop before rebirth.",
             "open Prestige shop on the pickaxe or use /prestigeshop or /perks. every prestige earns one prestige point, separate from mining points. the next level on each track costs its level in points. money, tokens and XP gain 5% per level through 25. later levels add 5% times the square root of levels above 25.",
             "open Skill tree in the prestige shop to see all three branches. the second and third choices in money each add one guaranteed hit, tokens add five seconds of double ore each, and XP adds four seconds to reach a golden block each. each rebirth grants a permanent +25% choice for money, tokens or XP. the first choice on each track extends its matching mining Rush from 45 to 60 seconds. click twice to confirm. perks stack with shop levels and unused choices carry over. existing worlds receive credit for past progress.",
             "open Prestige rewards on your pickaxe or use /rankrewards. manual and automatic prestiges count. every rebirth repeats the milestones and unclaimed items carry over.",
             "P10 gives a rename token and 15 points. P25 gives 6 hours of automine time and 25 points. P50 gives 16 tier 20 mine bombs and 50 points. P75 gives a tier 10 crystal and 75 points. its tier grows on the same schedule as the rebirth crystal.",
             "rebirth 1 gives an unidentified tier 12 crystal and 300 points. the crystal gains one tier at rebirths 2, 4, 8 and every doubling after that. each new cycle adds 50% of the original points to every milestone, rounded down. stacked rewards pay out oldest first.",
             "In Settings under Gameplay, Auto Rank Up buys every affordable rank while mining rewards are still coming in. Auto Prestige spends your money at rank Z once you can afford the fee and pending enchant and bomb rewards have settled. It keeps all unspent cash and includes rebirths. From P1 onward only Auto Prestige is needed. Both switches start off in each world.",
-            "The first prestige costs twice the price of rank Z. After P1, the mine stays at its final tier. Each prestige shows one total that includes every rank cost plus the fee. Previously paid ranks in older saves count toward that total. The P1 to P2 price starts at 26% of the full combined price. This discount fades through P30. Reach P1000 and pay the displayed rebirth cost to return to P0. Each rebirth raises the next target by 500 levels. Check /rankrewards for your next target, starting at P1000, then P1500 and P2000. Your lifetime prestige and gear stay with you. Each prestige adds 1% and each rebirth adds 10% to mining money, tokens and pickaxe EXP. These bonuses add together across cycles. The rebirth purchase counts only as a rebirth. Automatic token payouts repeat each cycle at P1, 2, 3, 5, 10, 15, 20, 30, 40, 50, 75 and 100, then every 50 levels. From P150, the P100 payout scales with the square root of (prestige divided by 100). Payouts rise to 2x in cycle 2, 3x in cycle 4 and gain another step at each doubling. Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
+            "The first prestige costs twice the price of rank Z. After P1, the mine stays at its final tier. Each prestige shows one total that includes every rank cost plus the fee. Previously paid ranks in older saves count toward that total. The P1 to P2 price starts at 26% of the full combined price. This discount fades through P30. Reach P1000 and use /rebirth to pay the displayed rebirth cost to return to P0. Each rebirth raises the next target by 500 levels. Check /rankrewards for your next target, starting at P1000, then P1500 and P2000. Your lifetime prestige and gear stay with you. Each prestige adds 1% and each rebirth adds 10% to mining money, tokens and pickaxe EXP. These bonuses add together across cycles. The rebirth purchase counts only as a rebirth. Automatic token payouts repeat each cycle at P1, 2, 3, 5, 10, 15, 20, 30, 40, 50, 75 and 100, then every 50 levels. From P150, the P100 payout scales with the square root of (prestige divided by 100). Payouts rise to 2x in cycle 2, 3x in cycle 4 and gain another step at each doubling. Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
           ],
           "keywords": [
             "rank",
@@ -664,8 +664,20 @@
     {
       "command": "prestige",
       "category": "Ranks & Prestige",
-      "description": "Pay the displayed price immediately for one prestige or the next rebirth.",
+      "description": "Pay the displayed price immediately for one prestige. At the target, use /rebirth.",
       "usage": "/prestige"
+    },
+    {
+      "command": "prestigemax",
+      "category": "Ranks & Prestige",
+      "description": "Buy all affordable prestiges in this cycle. Keep leftover money and use /rebirth separately.",
+      "usage": "/prestigemax"
+    },
+    {
+      "command": "rebirth",
+      "category": "Ranks & Prestige",
+      "description": "At the prestige target, pay the rebirth cost to start the next cycle at P0 and earn a perk.",
+      "usage": "/rebirth"
     },
     {
       "command": "mines",
