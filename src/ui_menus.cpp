@@ -90,22 +90,13 @@ void UI::Impl::title() {
 }
 
 void UI::Impl::credits() {
-    Rect box = panel("Credits", 620, 520);
-    Rect list{box.x + 24, box.y + 62, box.w - 48, box.h - 86};
-    beginScroll(list);
-    float y = list.y - scroll;
-    const std::pair<const char*, const char*> entries[] = {
-        {"Pramsing", "Original concept."},
-        {"void717doll", "Adaptation of the original concept."},
-        {"Luanti", "Engine used by the original Prisontest game and a reference for this client."},
-        {"Minecraft and Roblox", "Their OP Prison game modes inspired the mining and progression."},
-        {"Cookie Clicker (Steam)", "Inspired the pacing of golden blocks and rewards that keep players engaged."},
-        {"Codex", "Help with coding and development."}};
-    for (const auto& [name, contribution] : entries) {
-        label(list.x, y, name, 17);
-        y = paragraph(list.x, y + 25, list.w - 8, contribution, 14) + 18;
-    }
-    endScroll(y);
+    Rect box = panel("Credits", 440, 282);
+    label(box.x + 24, box.y + 62, "Pramsing", 17);
+    label(box.x + 24, box.y + 87, "Original concept", 14);
+    label(box.x + 24, box.y + 128, "void717doll", 17);
+    label(box.x + 24, box.y + 153, "Game adaptation", 14);
+    label(box.x + 24, box.y + 194, "themightyglider", 17);
+    label(box.x + 24, box.y + 219, "Block breaking sound", 14);
 }
 
 std::string UI::Impl::fitWorldText(std::string text, float width, int size) {
