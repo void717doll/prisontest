@@ -6,6 +6,89 @@ using namespace world_detail;
 
 namespace {
 template <class Add>
+void prisonWing(const Add& add, float center, float roof) {
+    // open the front bays onto a covered walkway.
+    auto box = [&](float x, float y, float z, float right, float top, float front, int tile) {
+        add({center + x, y, z}, {center + right, top, front}, tile);
+    };
+    box(-1.5f, 1.5f, -16, 1.5f, 1.52f, 3, TerrainPavingTile);
+    for (float x : {-1.75f, 1.5f})
+        box(x, 1.5f, -16, x + .25f, 1.52f, 3, TerrainTrimTile);
+    box(-7, 1.5f, -26, 7, roof, -25, TerrainMasonryTile);
+    box(-7, 1.5f, -25, 7, 1.52f, -16, TerrainPavingTile);
+    for (float side : {-1.f, 1.f}) {
+        const float edge = 6.5f * side;
+        box(edge - .5f, 1.5f, -25, edge + .5f, roof, -17, TerrainMasonryTile);
+        for (float z : {-24.f, -21.f, -18.f}) {
+            const float x = side * 5.8f;
+            box(x - .3f, 3, z, x + .3f, 4, z + .6f, TerrainLampTile);
+        }
+        const float x = 4 * side;
+        box(x - 2, 1.5f, -18, x + 2, roof, -17, TerrainMasonryTile);
+        for (float y = 3; y + 2 < roof; y += 3.5f) {
+            box(x - 1, y, -17, x + 1, y + 2, -16.9f, TerrainLampTile);
+            for (float bar : {x - .75f, x, x + .75f})
+                box(bar - .11f, y, -16.9f, bar + .11f, y + 2, -16.7f, TerrainMetalTile);
+            box(x - 1.4f, y - .3f, -17, x + 1.4f, y, -16.5f, TerrainTrimTile);
+        }
+        for (float post : {2.f * side, edge}) {
+            box(post - .4f, 1.5f, -17, post + .4f, roof - .5f, -16, TerrainTimberTile);
+            box(post - .6f, 1.5f, -17, post + .6f, 2.5f, -15.8f, TerrainTrimTile);
+        }
+    }
+    box(-2, 5, -18, 2, roof, -17, TerrainMasonryTile);
+    box(-1, 5.2f, -17, 1, roof - .8f, -16.8f, TerrainBannerTile);
+    box(-7.5f, roof - .75f, -26.5f, 7.5f, roof - .35f, -15.5f, TerrainTimberTile);
+    box(-7.75f, roof - .35f, -26.75f, 7.75f, roof, -15.75f, TerrainTrimTile);
+    for (int i = -3; i <= 3; ++i) {
+        const float x = i * 2.f;
+        box(x - .6f, roof, -26, x + .6f, roof + 1, -25, TerrainMasonryTile);
+    }
+}
+
+template <class Add>
+void rooftopRun(const Add& add) {
+    float top = 1.5f;
+    for (auto [x, z] : {std::pair{17, 4}, {17, 1}, {18, -2}, {17, -5}, {16, -8},
+                        {17, -11}, {20, -11}, {23, -10}, {26, -11}, {26, -14}}) {
+        top += .625f;
+        const bool timber = x % 2;
+        const float width = timber ? .55f : .85f;
+        add({x - width, 1.5f, z - width}, {x + width, top - .35f, z + width},
+            timber ? TerrainTimberTile : TerrainMasonryTile);
+        add({x - 1.f, top - .35f, z - 1.f}, {x + 1.f, top - .15f, z + 1.f}, TerrainLampTile);
+        add({x - 1.f, top - .15f, z - 1.f}, {x + 1.f, top, z + 1.f}, TerrainMetalTile);
+    }
+    for (float x : {24.f, 28.f}) {
+        add({x - .3f, 8.375f, -22}, {x + .3f, 12, -21}, TerrainTimberTile);
+        add({x - .5f, 12, -22}, {x + .5f, 13, -21}, TerrainLampTile);
+    }
+    add({23, 13, -22.5f}, {29, 13.5f, -20.5f}, TerrainTrimTile);
+    add({25, 11, -22}, {27, 13, -21}, TerrainBannerTile);
+}
+
+template <class Add>
+void clockTower(const Add& add) {
+    add({-4, 1.5f, -39}, {4, 16, -33}, TerrainMasonryTile);
+    for (float side : {-1.f, 1.f}) {
+        const float x = side * 3.5f;
+        add({x - .5f, 1.5f, -33}, {x + .5f, 16, -32}, TerrainTimberTile);
+        add({x - .7f, 3, -32}, {x + .7f, 8, -31.9f}, TerrainBannerTile);
+    }
+    add({-2, 1.5f, -33}, {2, 6, -32.8f}, TerrainTimberTile);
+    for (int i = -3; i <= 3; ++i)
+        add({i * .6f - .1f, 1.5f, -32.8f}, {i * .6f + .1f, 6, -32.6f}, TerrainMetalTile);
+    add({-2.3f, 6, -33}, {2.3f, 6.5f, -32}, TerrainTrimTile);
+    add({-4.5f, 8, -39}, {4.5f, 9, -31.5f}, TerrainTrimTile);
+    add({-2, 9.5f, -33}, {2, 15.5f, -32.5f}, TerrainLampTile);
+    add({-3, 10.5f, -33}, {3, 14.5f, -32.4f}, TerrainLampTile);
+    add({-.25f, 12.25f, -32.4f}, {.25f, 15, -32}, TerrainMetalTile);
+    add({.25f, 12.25f, -32.4f}, {2, 12.75f, -32}, TerrainMetalTile);
+    for (int i = 0; i < 5; ++i)
+        add({-5.f + i, 16.f + i, -41.f + i}, {5.f - i, 17.f + i, -31.f - i}, TerrainMetalTile);
+}
+
+template <class Add>
 void gantry(const Add& add, float minX, float maxX, float minZ, float maxZ, float centre) {
     // Keep the corners of the walkway clear.
     auto support = [&](float x, float z) {
@@ -287,6 +370,10 @@ void Mine::buildScenery() {
         }
         add({-4.4f, 8, -8}, {4.4f, 9, -6}, TerrainTimberTile);
         add({-3, 7.6f, -7.5f}, {3, 8, -6.5f}, TerrainLampTile);
+        prisonWing(add, -26, 12);
+        prisonWing(add, 26, 8.375f);
+        rooftopRun(add);
+        clockTower(add);
         buildSurroundings(-41, 41, -41, 41);
         return;
     }

@@ -149,7 +149,10 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
             const int key = 137 + i * 7;
             const float x = 74 * random(key) - 37, z = 74 * random(key + 1) - 37;
             if (std::abs(x) < 6 || std::abs(z - 6) < 4 ||
-                (std::abs(x) < 18 && z > -11 && z < 23))
+                (std::abs(x) < 18 && z > -11 && z < 23) ||
+                (std::abs(x) > 14 && std::abs(x) < 37 && z > -30 && z < -12) ||
+                (std::abs(x) > 21 && std::abs(x) < 31 && z > -16 && z < 6) ||
+                (x > 12 && x < 30 && z > -16 && z < 6) || (std::abs(x) < 9 && z < -28))
                 continue;
             const Vec3 foot{x, 1.46f, z};
             if (i < 110) {

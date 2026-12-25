@@ -19,6 +19,29 @@ void finish(Mine& mine) {
     while (mine.pendingChunks())
         mine.step(0, 2);
 }
+void checkRooftopRun(const Data& data) {
+    Mine hub(data);
+    prison::Json options;
+    options["hub"] = true;
+    hub.configure(options);
+    hub.reset(0, 0, 144);
+    finish(hub);
+    Vec3 feet{17, 1.5f, 7};
+    for (auto [x, z] : {std::pair{17, 4}, {17, 1}, {18, -2}, {17, -5}, {16, -8}, {17, -11},
+                        {20, -11}, {23, -10}, {26, -11}, {26, -14}, {26, -17}}) {
+        const float target = feet.y + .625f;
+        const Vec3 step = (Vec3{float(x), feet.y, float(z)} - feet) * (1.f / 32);
+        float vertical = 6;
+        for (int frame = 0; frame < 40; ++frame) {
+            Vec3 delta = frame < 32 ? step : Vec3{};
+            delta.y = vertical / 60;
+            feet = hub.movePlayer(feet, delta).position;
+            vertical -= 18.f / 60;
+        }
+        check(std::abs(feet.y - target) < .001f && std::abs(feet.x - x) < .01f &&
+              std::abs(feet.z - z) < .01f, "spawn jump requires an upgraded pickaxe");
+    }
+}
 void checkMetalBands(const Mine& mine) {
     const auto& vertices = mine.shellMesh().vertices;
     bool found = false, cap = false;
@@ -115,6 +138,7 @@ int main(int argc, char** argv) {
 #endif
         Data full;
         full.load(root);
+        checkRooftopRun(full);
         Mine shaft(full);
         prison::Json options;
         options["shaft"]["depth"] = ::Json::Int64(3000000001LL);
