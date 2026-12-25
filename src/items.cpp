@@ -642,7 +642,16 @@ Result Game::itemAction(const std::string& action, const Json& args) {
             const Json quote = robotUpgradeQuote(index, args.get("levels", 1).asInt());
             if (quote.isMember("error"))
                 return fail(quote["error"].asString());
-            if (quote != args)
+            // mining can consume fuel while the confirmation is open.
+            Json selected = args;
+            if (selected["robot"].isObject()) {
+                for (const char* key : {"fuel", "fuel_credit"}) {
+                    selected["robot"].removeMember(key);
+                    if (robot.isMember(key))
+                        selected["robot"][key] = robot[key];
+                }
+            }
+            if (!sameSelection(selected, quote))
                 return fail("The robot changed. Review the upgrade again.");
             for (const char* wallet : {"rubies", "sapphires"})
                 if (state[wallet].asDouble() < quote[wallet].asDouble())

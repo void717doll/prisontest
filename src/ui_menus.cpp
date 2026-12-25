@@ -1139,6 +1139,15 @@ void UI::Impl::robots() {
                   14);
     Rect list{box.x + 22, box.y + 95, box.w - 44, box.h - 333};
     beginScroll(list);
+    const auto& items = game.state["inventory_slots"];
+    bool hasFuel = false;
+    for (int i = 1; i < int(items.size()); ++i) {
+        if (items[i].get("id", "") == "robot_fuel") {
+            hasFuel = true;
+            break;
+        }
+    }
+    const auto& config = game.data.systems["robots"];
     const char* names[] = {"SellBoost Robot", "EXPBoost Robot", "TokenBoost Robot"};
     for (int i = 0; i < 3; ++i) {
         const Json& robot = game.state["robot_slots"][i];
@@ -1160,8 +1169,10 @@ void UI::Impl::robots() {
         const float right = list.x + list.w - 188;
         Json args;
         args["index"] = i;
-        button({right, y + 3, 176, 29}, "Load Fuel",
-               [this, args] { apply(game.itemAction("robot_refuel", args)); });
+        const bool full = config.get("fuel_capacity", 1000000000).asInt() - robot["fuel"].asInt() <
+                          config.get("fuel_per_item", 250).asInt();
+        button({right, y + 3, 176, 29}, full ? "Fuel Full" : hasFuel ? "Load Fuel" : "No Fuel",
+               [this, args] { apply(game.itemAction("robot_refuel", args)); }, hasFuel && !full);
         for (int b = 0; b < 2; ++b) {
             const int levels = b == 0 ? 1 : 10;
             button(
