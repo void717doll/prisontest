@@ -6,31 +6,6 @@ using namespace world_detail;
 
 namespace {
 template <class Add>
-void furnishRoom(const Add& box, bool workshop) {
-    // leave a clear aisle from the doorway to the back wall.
-    for (float x : {-3.7f, 3.7f}) {
-        for (float dx : {-1.f, 1.f})
-            box(x + dx - .16f, 1.5f, -22, x + dx + .16f, 2.4f, -21, TerrainTimberTile);
-        box(x - 1.5f, 2.4f, -22.25f, x + 1.5f, 2.62f, -20.75f, TerrainTimberTile);
-        box(x - .2f, 2.62f, -21.7f, x + .2f, 3.15f, -21.3f, TerrainLampTile);
-        for (float z : {-23.f, -20.f}) {
-            box(x - 1.2f, 1.5f, z - .24f, x + 1.2f, 1.9f, z + .24f, TerrainTimberTile);
-            box(x - 1.3f, 1.9f, z - .35f, x + 1.3f, 2.05f, z + .35f,
-                workshop ? TerrainTealTile : TerrainClayTile);
-        }
-    }
-    for (float y : {1.5f, 2.8f, 4.08f}) {
-        box(-5.8f, y, -25, 5.8f, y + .2f, -24, TerrainTimberTile);
-        for (int i = workshop ? -4 : -1; i <= (workshop ? 1 : 4); ++i) {
-            const float x = i * 1.2f;
-            const int tile = workshop ? (i % 2 ? TerrainCopperTile : TerrainRankOre)
-                                      : (i % 2 ? TerrainTealTile : TerrainClayTile);
-            box(x - .42f, y + .2f, -24.9f, x + .42f, y + (i % 3 ? .95f : .65f), -24.2f, tile);
-        }
-    }
-}
-
-template <class Add>
 void fountain(const Add& add, float x, float z) {
     auto tier = [&](float radius, float y, float top, int tile) {
         add({x - radius, y, z - radius}, {x + radius, top, z + radius}, tile);
@@ -54,147 +29,167 @@ void fountain(const Add& add, float x, float z) {
 }
 
 template <class Add>
-void lodge(const Add& box) {
-    box(-7, 1.5f, -26, 7, 8, -25, TerrainTimberTile);
-    for (float side : {-1.f, 1.f}) {
-        const float wall = side * 6.5f;
-        box(wall - .5f, 1.5f, -25, wall + .5f, 8, -17, TerrainPlasterTile);
-        for (float z : {-25.f, -21.f, -17.f})
-            box(wall - .7f, 1.5f, z - .3f, wall + .7f, 8, z + .3f, TerrainTimberTile);
-        const float bay = side * 4;
-        box(bay - 2, 1.5f, -18, bay + 2, 2.6f, -17, TerrainMasonryTile);
-        box(bay - 2, 2.6f, -18, bay + 2, 6, -17, TerrainPlasterTile);
-        box(bay - 1.4f, 3, -17, bay + 1.4f, 5.2f, -16.7f, TerrainLampTile);
-        box(bay - 1.6f, 4, -16.7f, bay + 1.6f, 4.2f, -16.5f, TerrainTimberTile);
-        for (float dx : {-1.4f, 0.f, 1.4f})
-            box(bay + dx - .1f, 3, -16.7f, bay + dx + .1f, 5.2f, -16.5f, TerrainTimberTile);
-        box(bay - 1.7f, 2.7f, -17, bay + 1.7f, 3, -16, TerrainClayTile);
-        for (float x : {side * 2, wall}) {
-            box(x - .25f, 1.5f, -14.4f, x + .25f, 5.6f, -13.9f, TerrainTreeTile);
-            box(x - .45f, 1.5f, -14.6f, x + .45f, 2.4f, -13.7f, TerrainMasonryTile);
-            box(x - .32f, 4, -14, x + .32f, 4.7f, -13.4f, TerrainLampTile);
-        }
-        box(bay - 2.45f, 2.55f, -14.3f, bay + 2.45f, 2.8f, -14, TerrainTimberTile);
-    }
-    box(-7, 5.4f, -18, 7, 8, -17, TerrainTimberTile);
-    for (int i = 0; i < 4; ++i)
-        box(-7.6f, 5.25f + i * .42f, -14.f - i, 7.6f, 5.7f + i * .42f, -13.f - i, TerrainClayTile);
-    box(-7, 7.5f, -26, 7, 8, -17, TerrainTimberTile);
-    for (int i = 0; i < 8; ++i) {
-        const float y = 8 + .9f * i, span = 8.f - i;
-        box(.5f - span, y, -26, span - .5f, y + .9f, -17, TerrainPlasterTile);
+void villageHouse(const Add& add, float center, bool mill) {
+    const int walls = mill ? TerrainPlasterTile : TerrainBrickTile;
+    const int roof = mill ? TerrainTealTile : TerrainSlateTile;
+    auto box = [&](float x, float y, float z, float right, float top, float front, int tile) {
+        add({center + x, y, z}, {center + right, top, front}, tile);
+    };
+    // a long ridge parallel to the canal with a deep overhang above the doors.
+    box(-8, 1.5f, -18, 8, 8, -17, walls);
+    box(-8, 7.6f, -17, 8, 8, -5, TerrainBoardTile);
+    for (int i = 0; i < 7; ++i) {
+        const float y = 8 + i * .75f;
         for (float side : {-1.f, 1.f}) {
-            const float x = side * (span - .5f);
-            box(x - .5f, y, -27, x + .5f, y + .94f, -16, TerrainClayTile);
-            box(x - .5f, y, -16, x + .5f, y + .94f, -15.6f, TerrainTimberTile);
+            const float z = -11.5f + side * (6.5f - i);
+            box(-8.75f, y, z - .5f, 8.75f, y + .8f, z + .5f, roof);
+            const float x = 7.5f * side;
+            box(x - .5f, y, -18 + i, x + .5f, y + .75f, -5 - i, TerrainBoardTile);
         }
     }
-    box(-.6f, 15.2f, -27, .6f, 15.55f, -15.6f, TerrainCopperTile);
-    box(-6, 7.9f, -17, 6, 8.4f, -16.4f, TerrainTimberTile);
-    box(-.24f, 8, -17, .24f, 14.8f, -16.45f, TerrainTimberTile);
-    for (float x : {-1.75f, 1.75f}) {
-        box(x - .75f, 9, -17, x + .75f, 11, -16.6f, TerrainLampTile);
-        box(x - .12f, 9, -16.6f, x + .12f, 11, -16.35f, TerrainTimberTile);
-        box(x - 1, 8.8f, -17, x + 1, 9, -16, TerrainCopperTile);
-    }
-    box(-5, 6, -25, -3.5f, 15, -23, TerrainMasonryTile);
-    box(-5.25f, 15, -25.25f, -3.25f, 15.5f, -22.75f, TerrainTrimTile);
-    box(-5.6f, 1.5f, -25, -2.4f, 7.5f, -23.9f, TerrainMasonryTile);
-    box(-5, 1.5f, -24, -3, 3, -23.8f, TerrainLampTile);
-    box(-5.75f, 3, -24, -2.25f, 3.4f, -23.6f, TerrainTimberTile);
-}
-
-template <class Add>
-void workshop(const Add& box) {
-    box(-7, 1.5f, -26, 7, 8, -25, TerrainMasonryTile);
+    box(-9, 13.25f, -12, 9, 13.65f, -11, TerrainCopperTile);
     for (float side : {-1.f, 1.f}) {
-        const float wall = side * 6.5f;
-        box(wall - .5f, 1.5f, -25, wall + .5f, 3, -17, TerrainMasonryTile);
-        for (float z : {-25.f, -21.f, -17.f}) {
-            box(wall - .42f, 3, z - .42f, wall + .42f, 8, z + .42f, TerrainMetalTile);
-            box(wall - .55f, 6.7f, z - .55f, wall + .55f, 7.2f, z + .55f, TerrainCopperTile);
+        const float edge = side * 7.5f, bay = side * 4.75f;
+        box(edge - .5f, 1.5f, -17, edge + .5f, 8, -5, walls);
+        box(bay - 2.75f, 1.5f, -6, bay + 2.75f, 8, -5, walls);
+        for (float x : {edge, side * 2}) {
+            box(x - .3f, 1.5f, -5.3f, x + .3f, 8, -4.65f, TerrainTimberTile);
+            box(x - .45f, 1.5f, -5.5f, x + .45f, 2.5f, -4.5f, TerrainTrimTile);
         }
-        const float x = 4.3f * side;
-        box(x - 2.65f, 5.7f, -17.4f, x + 2.65f, 7.7f, -16.6f, TerrainTimberTile);
-        for (int i = 0; i < 3; ++i)
-            box(x - 2.7f, 5.7f + i * .45f, -15.5f - i, x + 2.7f, 6.2f + i * .45f, -14.5f - i,
-                TerrainTealTile);
-        box(x - 2, 1.5f, -18, x + 2, 2.45f, -17, TerrainTimberTile);
-        box(x - 2.2f, 2.45f, -18.2f, x + 2.2f, 2.7f, -16.8f, TerrainCopperTile);
-        box(x - .42f, 2.7f, -18, x + .42f, 3.54f, -17.16f, TerrainRankOre);
+        // inset shop windows with sills, shutters and striped canvas shades.
+        box(bay - 2, 3, -5, bay + 2, 5, -4.78f, TerrainAmberTile);
+        box(bay - 2.3f, 2.7f, -5, bay + 2.3f, 3, -4, TerrainTimberTile);
+        for (float dx : {-2.f, 2.f})
+            box(bay + dx - .25f, 3, -4.9f, bay + dx + .25f, 5, -4.55f, roof);
+        for (int i = 0; i < 5; ++i) {
+            const float x = bay - 2.5f + i;
+            const int fabric = i % 2 ? TerrainPlasterTile : mill ? TerrainTealTile : TerrainClayTile;
+            box(x, 5.5f, -5, x + 1, 5.9f, -4, fabric);
+            box(x, 5, -4, x + 1, 5.55f, -3, fabric);
+        }
+        for (float z : {-15.f, -10.f}) {
+            box(edge - .65f, 3, z, edge + .65f, 5, z + 2, TerrainAmberTile);
+            box(edge - .85f, 2.75f, z - .25f, edge + .85f, 3, z + 2.25f, TerrainTimberTile);
+        }
+        box(bay - 2, 1.5f, -16, bay + 2, 2.5f, -14.5f, TerrainTimberTile);
+        box(bay - 2.2f, 2.5f, -16, bay + 2.2f, 2.8f, -14.25f, TerrainBoardTile);
+        for (float dx : {-1.f, 1.f}) {
+            box(bay + dx - .4f, 1.5f, -13.5f, bay + dx + .4f, 2, -12.7f, TerrainCopperTile);
+            box(bay + dx - .4f, 2, -13.5f, bay + dx + .4f, 2.2f, -12.7f, roof);
+        }
     }
-    box(-7.5f, 7.5f, -26, 7.5f, 8, -16, TerrainMetalTile);
-    box(-7.6f, 8, -26.5f, 7.6f, 8.375f, -15.75f, TerrainTimberTile);
-    box(-1.65f, 5, -17.4f, 1.65f, 7.5f, -16.6f, TerrainTealTile);
-    box(-.8f, 5.2f, -16.6f, .8f, 7.3f, -16.3f, TerrainBannerTile);
-    // the furnace flues and loading crane frame the rooftop finish.
-    for (float x : {3.f, 5.f}) {
-        const float height = 10 + x;
-        box(x - .75f, 1.5f, -25, x + .75f, height, -23.5f, TerrainClayTile);
-        for (float y : {9.f, height - 1})
-            box(x - .9f, y, -25.15f, x + .9f, y + .55f, -23.35f, TerrainMetalTile);
-    }
-    box(2, 1.5f, -24, 6, 4.5f, -23.5f, TerrainMetalTile);
-    box(2.5f, 2, -23.5f, 5.5f, 3.25f, -23.3f, TerrainLampTile);
-    box(-6, 8.375f, -21, -5, 15, -20, TerrainTimberTile);
-    box(-11, 13.4f, -21, -3, 14, -20, TerrainCopperTile);
-    box(-4, 12, -21.4f, -3, 13.4f, -19.6f, TerrainMetalTile);
-    box(-10.2f, 8, -20.6f, -10, 13.4f, -20.4f, TerrainMetalTile);
-    box(-11, 6, -21.5f, -9, 8, -19.5f, TerrainTimberTile);
-    box(-11.1f, 7, -21.6f, -8.9f, 7.3f, -19.4f, TerrainMetalTile);
-}
-
-template <class Add>
-void rooftopRun(const Add& add) {
-    // broken trestle across the millpond, then a turn onto the workshop scaffolding.
-    float top = 1.5f;
-    int index = 0;
-    for (auto [x, z] : {std::pair{17, 4}, {19, 2}, {21, 0}, {21, -3}, {19, -5},
-                        {17, -7}, {18, -10}, {21, -10}, {24, -10}, {26, -13}}) {
-        top += .625f;
-        ++index;
-        const bool landing = index == 4 || index == 7;
-        const float w = landing ? 1.25f : index % 2 ? .85f : 1.f;
-        const float d = landing ? 1.15f : .85f;
-        if (index <= 3) {
-            add({x - w, 1.5f, z - d}, {x + w, top - .3f, z + d}, TerrainTreeTile);
-        } else {
-            for (float side : {-1.f, 1.f}) {
-                const float post = x + side * (w - .2f);
-                add({post - .18f, 1.5f, z - .22f}, {post + .18f, top - .3f, z + .22f}, TerrainTimberTile);
+    box(-8.5f, 7.25f, -5, 8.5f, 8, -4.25f, TerrainTimberTile);
+    box(-2, 5, -6, 2, 7.5f, -5, walls);
+    box(-.85f, 5, -5, .85f, 7.5f, -4.6f, TerrainBannerTile);
+    if (mill) {
+        // stepped windmill tower on the outer wing.
+        for (int i = 0; i < 3; ++i) {
+            float span = 3.5f - i * .55f, y = 1.5f + 5 * i;
+            box(8 - span, y, -10 - span, 8 + span, y + 5, -10 + span, TerrainPlasterTile);
+            box(7.75f - span, y + 4.5f, -10.25f - span, 8.25f + span, y + 5, -9.75f + span, TerrainTimberTile);
+        }
+        for (int i = 0; i < 4; ++i)
+            box(4.5f + i, 16.5f + i, -13.5f + i, 11.5f - i, 17.5f + i, -6.5f - i, roof);
+        box(7.5f, 12, -8, 8.5f, 13, -3, TerrainCopperTile);
+        for (float side : {-1.f, 1.f}) {
+            for (int i = 1; i <= 5; ++i) {
+                const float d = side * i, w = i < 3 ? .35f : .85f;
+                box(7.5f + d, 12.5f + d - w, -4, 8.5f + d, 12.5f + d + w, -3.5f, TerrainBoardTile);
+                box(8 + d - w, 12 - d, -4, 8 + d + w, 13 - d, -3.5f, TerrainBoardTile);
             }
-            add({x - w, top - .65f, z - .25f}, {x + w, top - .3f, z + .25f}, TerrainCopperTile);
         }
-        add({x - w, top - .3f, z - d}, {x + w, top, z + d}, landing ? TerrainTealTile : TerrainTimberTile);
-        add({x - .3f, top - .3f, z + d}, {x + .3f, top, z + d + .08f}, TerrainLampTile);
+    } else {
+        for (float x : {-6.f, -3.f}) {
+            box(x - .9f, 8, -15, x + .9f, 16 + x * .35f, -13, TerrainBrickTile);
+            box(x - 1.1f, 16 + x * .35f, -15.2f, x + 1.1f, 16.5f + x * .35f, -12.8f, TerrainSlateTile);
+        }
+        box(-2, 1.5f, -17, 2, 6, -16, TerrainMasonryTile);
+        box(-1.5f, 2, -16, 1.5f, 4, -15.8f, TerrainAmberTile);
+        box(-2, 4, -16, 2, 4.4f, -15.5f, TerrainSlateTile);
+        box(-7, 6, -5, 7, 6.55f, -4.75f, TerrainCopperTile);
     }
-    for (float x : {24.f, 28.f}) {
-        add({x - .3f, 8.375f, -22}, {x + .3f, 12, -21}, TerrainTimberTile);
-        add({x - .5f, 12, -22}, {x + .5f, 13, -21}, TerrainLampTile);
-    }
-    add({23, 13, -22.5f}, {29, 13.5f, -20.5f}, TerrainTrimTile);
-    add({25, 11, -22}, {27, 13, -21}, TerrainBannerTile);
 }
 
 template <class Add>
-void clockTower(const Add& add) {
-    add({-4, 1.5f, -39}, {4, 16, -33}, TerrainMasonryTile);
-    for (float side : {-1.f, 1.f}) {
-        const float x = side * 3.5f;
-        add({x - .5f, 1.5f, -33}, {x + .5f, 16, -32}, TerrainTimberTile);
-        add({x - .7f, 3, -32}, {x + .7f, 8, -31.9f}, TerrainBannerTile);
+void stationHall(const Add& add) {
+    // one continuous roof over the waiting platform and ticket office.
+    for (int i = 0; i < 6; ++i) {
+        const float y = 7.5f + i * .55f;
+        add({-17, y, -27.f + i}, {17, y + .6f, -15.f - i}, TerrainSlateTile);
     }
-    add({-2, 1.5f, -33}, {2, 6, -32.8f}, TerrainTimberTile);
-    for (int i = -3; i <= 3; ++i)
-        add({i * .6f - .1f, 1.5f, -32.8f}, {i * .6f + .1f, 6, -32.6f}, TerrainMetalTile);
-    add({-2.3f, 6, -33}, {2.3f, 6.5f, -32}, TerrainTrimTile);
-    add({-4.5f, 8, -39}, {4.5f, 9, -31.5f}, TerrainTrimTile);
-    add({-2, 9.5f, -33}, {2, 15.5f, -32.5f}, TerrainLampTile);
-    add({-3, 10.5f, -33}, {3, 14.5f, -32.4f}, TerrainLampTile);
-    add({-.25f, 12.25f, -32.4f}, {.25f, 15, -32}, TerrainMetalTile);
-    add({.25f, 12.25f, -32.4f}, {2, 12.75f, -32}, TerrainMetalTile);
-    for (int i = 0; i < 5; ++i)
-        add({-5.f + i, 16.f + i, -41.f + i}, {5.f - i, 17.f + i, -31.f - i}, TerrainMetalTile);
+    add({-17.2f, 10.8f, -21.6f}, {17.2f, 11.15f, -20.4f}, TerrainCopperTile);
+    for (float z : {-25.f, -17.f}) {
+        add({-17, 7, z - .4f}, {17, 7.5f, z + .4f}, TerrainTimberTile);
+        add({-17, 7.35f, z - .5f}, {17, 7.55f, z + .5f}, TerrainCopperTile);
+        for (float x : {-15.f, -6.f, 6.f, 15.f}) {
+            add({x - .65f, 1.5f, z - .65f}, {x + .65f, 3, z + .65f}, TerrainMasonryTile);
+            add({x - .38f, 3, z - .38f}, {x + .38f, 7, z + .38f}, TerrainTimberTile);
+            for (int i = 0; i < 3; ++i) {
+                const float w = .8f + i * .6f;
+                add({x - w, 5.5f + i * .5f, z - .3f}, {x + w, 6.f + i * .5f, z + .3f}, TerrainTimberTile);
+            }
+        }
+        for (float x : {-10.f, -3.f, 3.f, 10.f}) {
+            add({x - .08f, 6, z - .08f}, {x + .08f, 7, z + .08f}, TerrainMetalTile);
+            add({x - .4f, 5.25f, z - .4f}, {x + .4f, 6, z + .4f}, TerrainLampTile);
+        }
+    }
+    add({-15, 1.5f, -25}, {-6, 7.5f, -19}, TerrainBrickTile);
+    add({-14, 3, -19}, {-7, 5.6f, -18.8f}, TerrainAmberTile);
+    for (int i = -14; i <= -7; ++i)
+        add({i - .1f, 3, -18.8f}, {i + .1f, 5.6f, -18.6f}, TerrainTimberTile);
+    add({-14.5f, 2.8f, -19}, {-6.5f, 3.1f, -18}, TerrainBoardTile);
+    add({-12.5f, 6.3f, -15}, {-8.5f, 10.3f, -14.6f}, TerrainCopperTile);
+    add({-12.1f, 6.7f, -14.6f}, {-8.9f, 9.9f, -14.4f}, TerrainPlasterTile);
+    add({-10.65f, 8.15f, -14.4f}, {-10.35f, 9.7f, -14.2f}, TerrainMetalTile);
+    add({-10.5f, 8.15f, -14.4f}, {-9.35f, 8.45f, -14.2f}, TerrainMetalTile);
+    for (float x : {8.f, 13.f}) {
+        add({x - 1.6f, 1.5f, -23}, {x + 1.6f, 2.25f, -21.8f}, TerrainBoardTile);
+        add({x - 1.6f, 2.25f, -23}, {x + 1.6f, 3.2f, -22.7f}, TerrainTealTile);
+    }
+}
+
+template <class Add>
+void lakeRun(const Add& add) {
+    // broad rest decks at the turns, narrow beams out over the water.
+    float top = 1.5f;
+    int step = 0;
+    for (auto [x, z] : {std::pair{26, 18}, {29, 20}, {32, 22}, {36, 22}, {40, 22},
+                        {43, 24}, {46, 26}, {46, 30}, {46, 34}, {44, 37},
+                        {41, 39}, {37, 39}, {33, 39}, {29, 39}, {26, 37},
+                        {24, 34}, {24, 30}, {27, 28}, {31, 28}, {34, 30}}) {
+        ++step;
+        top += step % 4 == 0 ? .25f : .625f;
+        const bool rest = step % 5 == 0;
+        const float w = rest ? 1.4f : step % 3 ? .72f : .52f;
+        const float d = rest ? 1.4f : step % 3 ? .66f : .95f;
+        const int tile = rest ? TerrainTealTile : step % 2 ? TerrainBoardTile : TerrainSlateTile;
+        add({x - .32f, 1.5f, z - .32f}, {x + .32f, top - .4f, z + .32f}, TerrainTreeTile);
+        add({x - w, top - .4f, z - d}, {x + w, top - .24f, z + d}, TerrainAmberTile);
+        add({x - w, top - .24f, z - d}, {x + w, top, z + d}, tile);
+        if (rest)
+            add({x - 1, top - .7f, z - 1}, {x + 1, top - .4f, z + 1}, TerrainCopperTile);
+    }
+    for (float x : {33.f, 35.f}) {
+        add({x - .15f, top, 31}, {x + .15f, top + 3, 31.3f}, TerrainCopperTile);
+        add({x - .3f, top + 3, 30.9f}, {x + .3f, top + 3.6f, 31.5f}, TerrainLampTile);
+    }
+    add({33, top + 2.4f, 31}, {35, top + 3.4f, 31.3f}, TerrainBannerTile);
+}
+
+template <class Add>
+void canalBridge(const Add& add, float x, float half) {
+    for (float side : {-1.f, 1.f}) {
+        const float edge = x + side * (half - .18f);
+        add({edge - .1f, 2.4f, 1}, {edge + .1f, 2.6f, 10}, TerrainBoardTile);
+        for (float z : {1.f, 4.f, 7.f, 10.f}) {
+            add({edge - .2f, 1.5f, z - .2f}, {edge + .2f, 2.75f, z + .2f}, TerrainTimberTile);
+            if (z == 1 || z == 10) {
+                add({edge - .28f, 2.75f, z - .28f}, {edge + .28f, 3.4f, z + .28f}, TerrainAmberTile);
+                add({edge - .4f, 3.4f, z - .4f}, {edge + .4f, 3.6f, z + .4f}, TerrainSlateTile);
+            }
+        }
+    }
 }
 
 template <class Add>
@@ -413,32 +408,26 @@ void Mine::buildScenery() {
     walkMinimum_ = {left + border, bottom + 1, back + border};
     walkMaximum_ = {right - border, top + 50, front - border};
     if (options_.get("hub", false).asBool()) {
-        walkMinimum_ = {-39.5f, 1.5f, -39.5f};
-        walkMaximum_ = {39.5f, 20, 39.5f};
+        walkMinimum_ = {-55.5f, 1.5f, -55.5f};
+        walkMaximum_ = {55.5f, 22, 55.5f};
         shell_.clear();
         auto column = [&](float x, float z, float radius, float y, float topY, int tile) {
             add({x - radius, y, z - radius}, {x + radius, topY, z + radius}, tile);
         };
-        for (auto p : {Vec3{-12, 0, 10}, {-7, 0, 3}, {0, 0, 0}, {7, 0, 3}, {12, 0, 10}}) {
+        for (auto p : {Vec3{-11, 0, 14}, {-19, 0, -5}, {0, 0, -8}, {19, 0, -5}, {11, 0, 14}}) {
             column(p.x, p.z, 1.8f, 1.5f, 1.64f, TerrainMasonryTile);
             column(p.x, p.z, 1.5f, 1.64f, 1.79f, TerrainLampTile);
             column(p.x, p.z, 1.6f, 1.79f, 1.95f, TerrainMetalTile);
             column(p.x, p.z, 1.1f, 1.95f, 2, TerrainTrimTile);
         }
         for (float side : {-1.f, 1.f}) {
-            // lanterns and benches face the central mosaic.
-            for (float z : {8.f, 14.f}) {
-                const float x = side * (z == 8 ? 7 : 5);
-                column(x, z, .38f, 1.5f, 2.1f, TerrainTrimTile);
-                column(x, z, .15f, 2.1f, 3.7f, TerrainTimberTile);
-                column(x, z, .34f, 3.7f, 4.38f, TerrainLampTile);
-                column(x, z, .46f, 4.38f, 4.54f, TerrainTealTile);
+            canalBridge(add, side * 30, 2);
+            villageHouse(add, side * 30, side > 0);
+            for (float x : {side * 7, side * 16, side * 24}) {
+                column(x, 17, .26f, 1.5f, 4, TerrainTimberTile);
+                column(x, 17, .44f, 4, 4.8f, TerrainAmberTile);
+                column(x, 17, .55f, 4.8f, 5, TerrainSlateTile);
             }
-            const float bench = side * 7.5f;
-            for (float dx : {-1.f, 1.f})
-                column(bench + dx, 14, .21f, 1.5f, 2, TerrainMetalTile);
-            add({bench - 1.5f, 2, 13.6f}, {bench + 1.5f, 2.18f, 14.4f}, TerrainTimberTile);
-            add({bench - 1.5f, 2.18f, 14.3f}, {bench + 1.5f, 2.8f, 14.5f}, TerrainTimberTile);
             const float rail = -2 + side * 3.85f;
             for (float z : {32.2f, 35.f, 37.8f}) {
                 column(rail, z, .18f, 5.8f, 7.25f, TerrainTimberTile);
@@ -452,7 +441,7 @@ void Mine::buildScenery() {
                 add({rail - .1f, y, 32.2f}, {rail + .1f, y + .16f, 37.8f}, TerrainTimberTile);
                 add({-4 + side * 2, y, 37.7f}, {side * 2, y + .16f, 37.9f}, TerrainTimberTile);
             }
-            for (float z : {-34.f, -24.f, -14.f, 23.f}) {
+            for (float z : {-31.f, -14.f, 23.f}) {
                 const float x = side * 4 + (z > 17 ? 4 * std::sin((z - 17) * .23f) : 0.f);
                 const float base = hubGround(x, z) - 1.5f;
                 column(x, z, .62f, base + 1, base + 2.3f, TerrainMasonryTile);
@@ -460,44 +449,24 @@ void Mine::buildScenery() {
                 column(x, z, .46f, base + 4.1f, base + 5, TerrainLampTile);
                 column(x, z, .55f, base + 5, base + 5.2f, TerrainTrimTile);
             }
-            // twin watchtowers frame the entrance to the north garden.
-            const float x = side * 6;
-            column(x, -7, 2, 1.46f, 3, TerrainMasonryTile);
-            column(x, -7, 1.6f, 3, 10, TerrainPlasterTile);
-            for (float dx : {-1.5f, 1.5f})
-                for (float dz : {-1.5f, 1.5f})
-                    column(x + dx, -7 + dz, .24f, 3, 10, TerrainTimberTile);
-            add({x - .8f, 4, -5.4f}, {x + .8f, 9, -5.08f}, TerrainBannerTile);
-            column(x, -7, 2.1f, 10, 10.7f, TerrainTimberTile);
-            column(x, -7, 1.4f, 10.7f, 12.5f, TerrainLampTile);
-            for (int i = 0; i < 4; ++i)
-                column(x, -7, 2.4f - i * .6f, 12.5f + i * .6f, 13.1f + i * .6f, TerrainTealTile);
         }
         column(-2, 37.8f, .18f, 6, 7.25f, TerrainTimberTile);
-        add({-4.4f, 8, -8}, {4.4f, 9, -6}, TerrainTimberTile);
-        for (float x : {-3.f, 0.f, 3.f}) {
-            column(x, -7, .1f, 7.3f, 8, TerrainMetalTile);
-            column(x, -7, .36f, 6.65f, 7.3f, TerrainLampTile);
-            column(x, -7, .42f, 6.5f, 6.65f, TerrainCopperTile);
+        stationHall(add);
+        crate(add, 14, -19);
+        canalBridge(add, 0, 4);
+        fountain(add, -34, 22);
+        for (float x : {-42.f, -26.f}) {
+            for (float z : {19.f, 25.f}) {
+                crate(add, x, z);
+                for (float dx : {-1.5f, 1.5f})
+                    column(x + dx, z, .16f, 1.5f, 4.6f, TerrainTimberTile);
+                for (int i = -2; i <= 2; ++i)
+                    add({x + i - .5f, 4.5f, z - 1.5f}, {x + i + .5f, 4.85f, z + 1.5f},
+                        i % 2 ? TerrainPlasterTile : TerrainClayTile);
+            }
         }
-        for (int i = -4; i <= 4; ++i)
-            column(float(i), -6.2f, .12f, 9, 10, TerrainTimberTile);
-        add({-4.5f, 10, -6.4f}, {4.5f, 10.2f, -6}, TerrainCopperTile);
-        fountain(add, -18, 12);
-        fountain(add, 18, 12);
-        for (float center : {-26.f, 26.f}) {
-            auto box = [&](float x, float y, float z, float right, float top, float front, int tile) {
-                add({center + x, y, z}, {center + right, top, front}, tile);
-            };
-            if (center < 0)
-                lodge(box);
-            else
-                workshop(box);
-            furnishRoom(box, center > 0);
-        }
-        rooftopRun(add);
-        clockTower(add);
-        buildSurroundings(-41, 41, -41, 41);
+        lakeRun(add);
+        buildSurroundings(-57, 57, -57, 57);
         return;
     }
     if (shaft) {

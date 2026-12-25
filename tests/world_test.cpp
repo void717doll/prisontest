@@ -27,10 +27,10 @@ void checkRooftopRun(const Data& data) {
     hub.reset(0, 0, 144);
     finish(hub);
     for (float side : {-1.f, 1.f}) {
-        const auto aisle = hub.movePlayer({26 * side, 1.5f, 6}, {0, 0, -29}).position;
-        check(aisle.z == -23, "both buildings must be accessible on foot");
-        const auto edge = hub.movePlayer({0, 18, 0}, {50 * side, 5, 50 * side}).position;
-        check(std::abs(edge.x) <= 39.5f && std::abs(edge.z) <= 39.5f && edge.y <= 20,
+        const auto aisle = hub.movePlayer({30 * side, 1.5f, 10}, {0, 0, -24}).position;
+        check(aisle.z == -14, "both buildings must be accessible on foot");
+        const auto edge = hub.movePlayer({0, 18, 0}, {70 * side, 5, 70 * side}).position;
+        check(std::abs(edge.x) <= 55.5f && std::abs(edge.z) <= 55.5f && edge.y <= 22,
               "a jump must stay inside the server bounds");
     }
     for (float x : {-5.5f, -2.f, 1.5f})
@@ -51,14 +51,19 @@ void checkRooftopRun(const Data& data) {
                   "hill surface and player collision must agree");
         }
     }
-    Vec3 feet{17, 1.5f, 7};
-    for (auto [x, z] : {std::pair{17, 4}, {19, 2}, {21, 0}, {21, -3}, {19, -5}, {17, -7},
-                        {18, -10}, {21, -10}, {24, -10}, {26, -13}, {26, -16}}) {
-        const float target = feet.y + .625f;
-        const Vec3 step = (Vec3{float(x), feet.y, float(z)} - feet) * (1.f / 37);
+    Vec3 feet{26, 1.5f, 14};
+    int jump = 0;
+    for (auto [x, z] : {std::pair{26, 18}, {29, 20}, {32, 22}, {36, 22}, {40, 22},
+                        {43, 24}, {46, 26}, {46, 30}, {46, 34}, {44, 37},
+                        {41, 39}, {37, 39}, {33, 39}, {29, 39}, {26, 37},
+                        {24, 34}, {24, 30}, {27, 28}, {31, 28}, {34, 30}}) {
+        const float target = feet.y + (++jump % 4 == 0 ? .25f : .625f);
+        const Vec3 goal{float(x), feet.y, float(z)};
+        feet = hub.movePlayer(feet, (goal - feet) * .14f).position;
+        const Vec3 step = (goal - feet) * (1.f / 36);
         float vertical = 6;
-        for (int frame = 0; frame < 40; ++frame) {
-            Vec3 delta = frame < 37 ? step : Vec3{};
+        for (int frame = 0; frame < 44; ++frame) {
+            Vec3 delta = frame < 36 ? step : Vec3{};
             delta.y = vertical / 60;
             feet = hub.movePlayer(feet, delta).position;
             vertical -= 18.f / 60;

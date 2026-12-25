@@ -167,18 +167,20 @@ void UI::Impl::multiplayer() {
 
 void UI::Impl::cosmetics() {
     const bool capes = cosmeticSlot == "cape", tags = cosmeticSlot == "tag";
-    const auto box = panel("Cosmetics", 690, capes ? 526 : 444);
+    const bool grid = capes || cosmeticSlot == "skin" || cosmeticSlot == "wings";
+    const auto box = panel("Cosmetics", 690, grid ? 526 : 444);
     const auto& assets = ctx.assets;
     const auto& owned = ctx.profile["owned"];
     const auto& equipped = ctx.profile["equipped"][cosmeticSlot];
     float left = box.x + 20;
-    for (const std::string slot : {"cape", "effect", "tag"}) {
-        const Rect tab{left, box.y + 52, 150, 32};
-        button(tab, slot == "cape" ? "Capes" : slot == "tag" ? "Chat tags" : "Player effects",
-               [this, slot] { cosmeticSlot = slot; });
+    static constexpr std::pair<const char*, const char*> tabs[] = {
+        {"cape", "Capes"}, {"effect", "Effects"}, {"skin", "Skins"}, {"tag", "Tags"}, {"wings", "Wings"}};
+    for (const auto& [slot, label] : tabs) {
+        const Rect tab{left, box.y + 52, 95, 32};
+        button(tab, label, [this, id = slot] { cosmeticSlot = id; capePage = 0; });
         if (slot == cosmeticSlot)
             chrome::selectedTab(draw, tab, brass);
-        left += 158;
+        left += 102;
     }
     auto unlocked = [&](const std::string& id) {
         return std::find(owned.begin(), owned.end(), Json(id)) != owned.end();
@@ -198,26 +200,31 @@ void UI::Impl::cosmetics() {
     });
     const int count = int(ids.size());
     const int last = std::max(0, count - 1) / 10;
-    if (capes)
+    if (grid)
         capePage = std::min(capePage, last);
-    if (capes && last) {
+    if (grid && last) {
         button({box.x + 538, box.y + 52, 60, 32}, "Prev", [this] { --capePage; }, capePage > 0);
         button({box.x + 608, box.y + 52, 60, 32}, "Next", [this] { ++capePage; }, capePage < last);
     }
-    const int first = capes ? capePage * 10 : 0;
-    for (int i = first; i < (capes ? std::min(first + 10, count) : count); ++i) {
+    const int first = grid ? capePage * 10 : 0;
+    for (int i = first; i < (grid ? std::min(first + 10, count) : count); ++i) {
         const auto& id = ids[i];
         const auto& item = assets[id];
         const bool have = unlocked(id), active = equipped == id;
         const auto name = item["label"].asString();
         Rect area;
-        if (capes) {
+        if (grid) {
             const float x = box.x + 20 + (i % 5) * 131;
             const float y = box.y + 92 + ((i - first) / 5) * 211;
             PlayerRenderState preview;
-            preview.cape = &item;
+            if (capes)
+                preview.cape = &item;
+            else if (cosmeticSlot == "wings")
+                preview.wings = &item;
+            else
+                preview.skin = &item;
             preview.lockedCapePreview = !have;
-            draw.previewPlayer({x, y, 124, 142}, preview, x + 62, y + 21, true);
+            draw.previewPlayer({x, y, 124, 142}, preview, x + 62, y + 21, cosmeticSlot != "skin");
             draw.text(x + (124 - draw.textWidth(name, 15)) / 2, y + 143, name, active ? brass : foreground, 15);
             area = {x, y + 166, 124, 32};
         } else if (tags) {
@@ -225,7 +232,7 @@ void UI::Impl::cosmetics() {
             loreLine(x, y + 11, chatTag(item), 16);
             area = {x + 142, y, 160, 38};
         } else {
-            const float x = box.x + 22, y = box.y + 103 + i * 55;
+            const float x = box.x + 22, y = box.y + 103 + i * 46;
             draw.text(x, y, name, active ? brass : foreground, 16);
             label(x, y + 21, item["description"].asString(), 13);
             area = {box.x + box.w - 184, y, 160, 38};
@@ -2299,7 +2306,7 @@ void UI::Impl::help() {
             add("/spawn", info["spawn"].asString());
             add("/mine", info["mine_visits"].asString());
             add("/leaderboard, /lb", info["leaderboard"].asString());
-            add("/cosmetics", "Equip or remove cosmetics.");
+            add("/cosmetics", info["cosmetics"].asString());
             add("/seen <player>", "Show when a player was last online.");
             add("Connecting", info["connect"].asString());
             add("Block tags", info["block_tags"].asString());

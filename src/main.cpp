@@ -1119,7 +1119,7 @@ int run(const Options& options) {
                 renderer.mineHologram(mine, camera.eye, camera.yaw, camera.pitch, ctx.settings.get("fov", 72).asFloat(),
                                   game.state["rank_index"].asInt(), game.state["shaft"]);
             if (!camera.body || ui.menu() == "itemviewer")
-                renderer.held(shownItem, shownTier, ctx.settings, swing, lower, actor.stride);
+                renderer.held(shownItem, shownTier, ctx.settings, swing, lower, actor.stride, actor.skin);
         } else {
             view = ViewMode::First;
             shownSlot = -1;

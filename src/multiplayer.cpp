@@ -1,5 +1,6 @@
 #include "mine_session.hpp"
 #include "prison/multiplayer.hpp"
+#include <atomic>
 #include <cctype>
 #include <curl/curl.h>
 #include <sstream>
@@ -26,6 +27,10 @@ Json fetch(const std::string& server, const std::string& path, const Json& body,
     auto* headers = curl_slist_append(nullptr, "Content-Type: application/json");
     if (!token.empty())
         headers = curl_slist_append(headers, ("Authorization: Bearer " + token).c_str());
+    if (!token.empty() && !body.isNull()) {
+        static std::atomic<std::uint64_t> sequence{0};
+        headers = curl_slist_append(headers, ("X-Prison-Sequence: " + std::to_string(++sequence)).c_str());
+    }
     curl_easy_setopt(handle, CURLOPT_HTTPHEADER, headers);
     ::Json::StreamWriterBuilder writer;
     writer["indentation"] = "";
@@ -66,6 +71,29 @@ void validate(const Json& assets) {
         if (item["slot"] == "tag" && (!item["colors"].isArray() || !item["colors"][0].isString() ||
                                       (item["colors"].size() > 1 && !item["colors"][1].isString())))
             throw std::runtime_error("invalid tag");
+        auto parts = [&](const Json& boxes) {
+            if (!boxes.isArray() || boxes.empty() || boxes.size() > 96)
+                throw std::runtime_error("invalid model");
+            for (const auto& box : boxes) {
+                if (!box.isArray() || box.size() != 7 || !box[6].isString() || box[6].asString().size() != 7)
+                    throw std::runtime_error("invalid model box");
+                for (int i = 0; i < 6; ++i)
+                    if (!box[i].isNumeric() || std::abs(box[i].asDouble()) > (i < 3 ? 32 : 16) ||
+                        (i >= 3 && box[i].asDouble() <= 0))
+                        throw std::runtime_error("invalid model dimensions");
+            }
+        };
+        if (item["slot"] == "skin") {
+            if (!item["jacket"].isString() || item["jacket"].asString().size() != 7)
+                throw std::runtime_error("invalid jacket");
+            parts(item["head"]);
+            parts(item["body"]);
+        }
+        if (item["slot"] == "wings")
+            parts(item["wing"]);
+        if (item["slot"] == "effect" && (!item["animation"].isString() ||
+            (item.isMember("color") && !item["color"].isString())))
+            throw std::runtime_error("invalid effect");
         if (item["slot"] != "cape")
             continue;
         if (!item["palette"].isArray() || item["palette"].size() != 5 ||
@@ -81,9 +109,16 @@ void validate(const Json& assets) {
 }
 
 void dress(const Json& assets, const Json& equipment, PlayerRenderState& player) {
-    const auto& cape = assets[equipment["cape"].asString()];
-    player.cape = cape["slot"] == "cape" ? &cape : nullptr;
-    player.effect = assets[equipment["effect"].asString()]["animation"].asString();
+    auto model = [&](const char* slot) -> const Json* {
+        const auto& item = assets[equipment[slot].asString()];
+        return item["slot"] == slot ? &item : nullptr;
+    };
+    player.skin = model("skin");
+    player.wings = model("wings");
+    player.cape = model("cape");
+    const auto* effect = model("effect");
+    player.effect = effect ? (*effect)["animation"].asString() : "";
+    player.effectColor = effect ? (*effect)["color"].asString() : "";
 }
 
 Json visibleItem(const Json& item) {
@@ -142,12 +177,7 @@ Json chatItem(const Game& game, const Json& item, bool tiers) {
 }
 
 Json chatShare(const Game& game, std::string text, bool tiers) {
-    Json share;
-    auto& stats = share["stats"];
-    for (const auto key : {"money", "tokens", "rubies", "sapphires"})
-        stats[key] = game.state.get(key, 0);
-    stats["blocks"] = game.state.get("blocks_mined", 0);
-    stats["playtime"] = game.state.get("playtime_seconds", 0);
+    Json share(::Json::objectValue);
     for (auto& c : text)
         c = char(std::tolower(static_cast<unsigned char>(c)));
     const auto& slots = game.state["inventory_slots"];
@@ -174,7 +204,7 @@ void Multiplayer::login(UiContext& ctx, const UiAction& action) {
     Json preferences;
     preferences["showBlockTags"] = ctx.settings.get("show_block_tags", true);
     request = std::async(std::launch::async, [action, server = serverUrl, preferences] {
-        if (fetch(server, "hello", {}, {})["protocol"] != 1)
+        if (fetch(server, "hello", {}, {})["protocol"] != 2)
             throw std::runtime_error("incompatible server");
         Json credentials;
         credentials["name"] = action.value;
@@ -501,11 +531,11 @@ struct Station {
 };
 
 constexpr Station stations[] = {
-    {{-12, 3.6f, 10}, "pickaxe", "Your mine", "Mine stone for money and ores for tokens.", "Punch to enter", "/mine"},
-    {{-7, 3.6f, 3}, "crystal", "How to play", "Rank up from A to Z, then prestige.", "Punch for help", "help"},
-    {{0, 3.6f, 0}, "multiplier", "Leaderboard", "", "Punch to switch · /lb for all", ""},
-    {{7, 3.6f, 3}, "enchant_book", "Enchants", "Spend tokens on your pickaxe.", "Punch for upgrades", "enchants"},
-    {{12, 3.6f, 10}, "rename_token", "Credits", "Pramsing · void717doll · themightyglider", "Punch for credits", "credits"},
+    {{-11, 3.6f, 14}, "pickaxe", "Your mine", "Mine stone for money and ores for tokens.", "Punch to enter", "/mine"},
+    {{-19, 3.6f, -5}, "crystal", "How to play", "Rank up from A to Z, then prestige.", "Punch for help", "help"},
+    {{0, 3.6f, -8}, "multiplier", "Leaderboard", "", "Punch to switch · /lb for all", ""},
+    {{19, 3.6f, -5}, "enchant_book", "Enchants", "Spend tokens on your pickaxe.", "Punch for upgrades", "enchants"},
+    {{11, 3.6f, 14}, "rename_token", "Credits", "Pramsing · void717doll · themightyglider", "Punch for credits", "credits"},
 };
 
 bool clearSight(const Mine& mine, Vec3 eye, Vec3 delta, float distance) {
@@ -538,7 +568,7 @@ void Multiplayer::drawHub(Renderer& renderer, const Mine& mine, const PlayerCame
         const auto delta = station.center - camera.eye;
         const float distance = std::hypot(delta.x, delta.y, delta.z);
         float x, y;
-        if (distance > 26 || !renderer.project(station.center, camera.eye, camera.yaw, camera.pitch, fov, x, y) ||
+        if (distance > 30 || !renderer.project(station.center, camera.eye, camera.yaw, camera.pitch, fov, x, y) ||
             !clearSight(mine, camera.eye, delta, distance))
             continue;
         const bool nearby = distance < 10;
@@ -590,7 +620,7 @@ void Multiplayer::draw(const UiContext& ctx, Renderer& renderer, PlayerRenderSta
         renderer.playerName(ctx.profile["name"].asString(), actor.feet, yaw, pitch, 0,
                             actor.crouch > .5f, ctx.profile["role"].asString(), blockTag(ctx.profile));
     }
-    renderer.playerEffect(body ? actor.effect : "", actor.feet, yaw, pitch, dt);
+    renderer.playerEffect(body ? actor.effect : "", actor.feet, yaw, pitch, dt, "", actor.effectColor);
     for (const auto& other : ctx.profile["players"]) {
         PlayerRenderState peer;
         dress(ctx.assets, other["equipped"], peer);
@@ -625,7 +655,7 @@ void Multiplayer::draw(const UiContext& ctx, Renderer& renderer, PlayerRenderSta
         renderer.playerName(other["name"].asString(), peer.feet, yaw, pitch,
                             std::hypot(delta.x, delta.y, delta.z), peer.crouch > .5f,
                             other["role"].asString(), blockTag(other));
-        renderer.playerEffect(peer.effect, peer.feet, yaw, pitch, dt, other["uuid"].asString());
+        renderer.playerEffect(peer.effect, peer.feet, yaw, pitch, dt, other["uuid"].asString(), peer.effectColor);
     }
 }
 }

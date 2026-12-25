@@ -39,6 +39,10 @@ constexpr int TerrainTealTile = 79;
 constexpr int TerrainPlasterTile = 80;
 constexpr int TerrainSandstoneTile = 81;
 constexpr int TerrainCopperTile = 82;
+constexpr int TerrainBrickTile = 83;
+constexpr int TerrainSlateTile = 84;
+constexpr int TerrainAmberTile = 85;
+constexpr int TerrainBoardTile = 86;
 struct Vertex {
     float x, y, z, u, v, r, g, b;
 };

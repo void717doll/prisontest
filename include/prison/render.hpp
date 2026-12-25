@@ -28,9 +28,11 @@ enum class ViewMode { First, Rear, Front };
 struct PlayerRenderState {
     Vec3 feet;
     float yaw = 0, pitch = 0, headTurn = 0, stride = 0, swing = 0, idle = 0;
+    const Json* skin = nullptr;
+    const Json* wings = nullptr;
     const Json* cape = nullptr;
     bool lockedCapePreview = false;
-    std::string effect;
+    std::string effect, effectColor;
     float capeLift = 0, capeSway = 0;
     float crouch = 0;
     float eyeHeight() const { return 1.62f - .1f * crouch; }
@@ -72,7 +74,7 @@ class Renderer {
     void playerName(const std::string& name, Vec3 feet, float yaw, float pitch, float distance,
                     bool sneaking, const std::string& role, const std::string& blocks);
     void playerEffect(const std::string& id, Vec3 feet, float yaw, float pitch, float dt,
-                      const std::string& uuid = "");
+                      const std::string& uuid = "", const std::string& tint = "");
     void selection(Cell cell, float progress, bool golden = false);
     void boss(const Json& state, Vec3 origin);
     void companion(const PetCompanion& companion, const Json& pet, float yaw, float pitch);
@@ -83,7 +85,7 @@ class Renderer {
     void player(const PlayerRenderState& state);
     void previewPlayer(Rect box, PlayerRenderState state, float mouseX, float mouseY, bool rear = false);
     void held(const Json& item, int partsPrestige, const Json& settings, float swing,
-              float lower = 0, float bob = 0);
+              float lower = 0, float bob = 0, const Json* skin = nullptr);
     void screenshot(const std::filesystem::path& path);
     const RenderStats& stats() const;
 

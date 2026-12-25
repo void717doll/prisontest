@@ -665,6 +665,47 @@ struct Renderer::Impl {
         recolor(TerrainRockTile, TerrainPlasterTile, hexColor("#ffedbc"));
         recolor(TerrainPavingTile, TerrainSandstoneTile, hexColor("#efbf86"));
         recolor(TerrainMetalTile, TerrainCopperTile, hexColor("#ff994b"));
+        // stagger the joints so the shingles and brickwork line up across block edges.
+        auto surface = [&](int tile, auto pixel) {
+            Image image{32, 32, {}};
+            for (int y = 0; y < 32; ++y) {
+                for (int x = 0; x < 32; ++x) {
+                    const int rgb = pixel(x, y);
+                    for (int shift : {16, 8, 0})
+                        image.pixels.push_back((rgb >> shift) & 255);
+                    image.pixels.push_back(255);
+                }
+            }
+            putTile(tile, image);
+        };
+        surface(TerrainBrickTile, [](int x, int y) {
+            const int u = (x + 8 * (y / 8)) % 16;
+            if (u == 0 || y % 8 == 0)
+                return 0x573736;
+            if (y % 8 == 1)
+                return 0xd58b68;
+            return (x / 8 + y / 4) % 5 ? 0xa85440 : 0x984536;
+        });
+        surface(TerrainSlateTile, [](int x, int y) {
+            const int u = (x + 4 * (y / 8)) % 8;
+            if (!u || y % 8 == 7)
+                return 0x1a2335;
+            if (y % 8 == 6)
+                return 0x586a89;
+            return ((x + 4 * (y / 8)) / 8 + y / 8) % 3 ? 0x354561 : 0x404f6e;
+        });
+        surface(TerrainAmberTile, [](int x, int y) {
+            if (x % 16 < 2 || y % 16 < 2)
+                return 0x482e26;
+            return x % 16 + y % 16 < 13 ? 0xffedab : 0xffbc55;
+        });
+        surface(TerrainBoardTile, [](int x, int y) {
+            if (y % 8 == 0 || (x + 16 * (y / 8)) % 32 == 0)
+                return 0x633c26;
+            if (y % 8 == 1)
+                return 0xce945d;
+            return (x / 5 + y * 3) % 7 < 2 ? 0x955932 : 0xad7043;
+        });
         Image water{16, 16, {}};
         for (int y = 0; y < 16; ++y)
             for (int x = 0; x < 16; ++x) {
@@ -1145,31 +1186,34 @@ void Renderer::playerName(const std::string& name, Vec3 feet, float yaw, float p
         glDisable(GL_DEPTH_TEST);
     auto line = roleBadge(role);
     line.push_back({line.empty() ? name : " " + name, {1, 1, 1, 1}});
-    const auto row = [&](const LoreLine& spans, float y, int size) {
-        float width = 0;
-        for (const auto& span : spans)
-            width += textWidth(span.text, size);
-        auto drawLine = [&](float alpha) {
-            float x = -width / 2;
-            for (const auto& span : spans) {
-                auto ink = span.color;
-                ink.a = alpha;
-                text(x, y, span.text, ink, size);
-                x += textWidth(span.text, size);
-            }
-            p->flushUi();
-        };
-        rect({-width / 2 - 3, y - 1, width + 6, float(size + 5)}, {0, 0, 0, .25f});
-        drawLine(sneaking ? .55f : .13f);
-        if (!sneaking) {
-            glEnable(GL_DEPTH_TEST);
-            drawLine(1);
-            glDisable(GL_DEPTH_TEST);
+    float nameWidth = 0;
+    for (const auto& span : line)
+        nameWidth += textWidth(span.text, 16);
+    const float countWidth = blocks.empty() ? 0 : textWidth(blocks, 13);
+    const float statWidth = blocks.empty() ? 0 : countWidth + textWidth(" blocks mined", 13);
+    const float width = nameWidth + 8;
+    const float top = blocks.empty() ? 0 : -21;
+    rect({-width / 2, top - 2, width, 22}, {0, 0, 0, .62f});
+    const auto drawTag = [&](float alpha) {
+        float x = -nameWidth / 2;
+        for (const auto& span : line) {
+            auto ink = span.color;
+            ink.a = alpha;
+            text(x, top, span.text, ink, 16);
+            x += textWidth(span.text, 16);
         }
+        if (!blocks.empty()) {
+            text(1 - statWidth / 2, 1, blocks + " blocks mined", {0, 0, 0, alpha}, 13);
+            text(-statWidth / 2, 0, blocks, {1, .68f, .14f, alpha}, 13);
+            text(-statWidth / 2 + countWidth, 0, " blocks mined", {1, .87f, .53f, alpha}, 13);
+        }
+        p->flushUi();
     };
-    row(line, blocks.empty() ? 0 : -21, 16);
-    if (!blocks.empty())
-        row({{blocks, hexColor("#ffae24")}, {" blocks mined", hexColor("#ffdf86")}}, 0, 13);
+    drawTag(sneaking ? .55f : .13f);
+    if (!sneaking) {
+        glEnable(GL_DEPTH_TEST);
+        drawTag(1);
+    }
     glPopMatrix();
     glPopAttrib();
 }
@@ -1185,7 +1229,7 @@ void Renderer::boss(const Json& state, Vec3 origin) {
 }
 
 void Renderer::playerEffect(const std::string& id, Vec3 feet, float yaw, float pitch, float dt,
-                            const std::string& uuid) {
+                            const std::string& uuid, const std::string& tint) {
     if (id.empty()) {
         p->effects.erase(uuid);
         return;
@@ -1265,7 +1309,9 @@ void Renderer::playerEffect(const std::string& id, Vec3 feet, float yaw, float p
                 spark(pos, .105f - t * .08f, {1, .19f + .7f * t, .05f, 1 - t * t});
             } else if (id == "snow") {
                 pos.y += 2.2f - 2 * t;
-                spark(pos, .026f, {.64f,.89f,1,.86f}, i % 4 == 0);
+                if (!tint.empty())
+                    pos.x += .18f * std::sin(8 * t + i);
+                spark(pos, .026f, hexColor(tint, {.64f,.89f,1,.86f}), i % 4 == 0);
             } else if (id == "void") {
                 const float phase = time * 2 + (i / 2) * .39f + (i % 2) * 3.14159f;
                 spark(feet + Vec3{.56f * std::cos(phase), .17f + (i / 2) * .14f, .56f * std::sin(phase)},
@@ -1391,6 +1437,12 @@ void minerArm(Color jacket) {
 } // namespace
 
 void Renderer::player(const PlayerRenderState& a) {
+    const auto jacket = a.skin ? hexColor((*a.skin)["jacket"].asString(), a.jacket) : a.jacket;
+    auto parts = [](const Json& boxes) {
+        for (const auto& b : boxes)
+            minerBox(b[0].asFloat(), b[1].asFloat(), b[2].asFloat(), b[3].asFloat(),
+                     b[4].asFloat(), b[5].asFloat(), hexColor(b[6].asString()));
+    };
     p->flushUi();
     glPushMatrix();
     glDisable(GL_CULL_FACE);
@@ -1410,7 +1462,7 @@ void Renderer::player(const PlayerRenderState& a) {
         glRotatef(14 * a.crouch + side * 36 * stride, 1, 0, 0);
         minerBox(0, -5, 0, 3.96f, 10, 4, glove);
         minerBox(0, -10.5f, -.3f, 4, 3, 4.6f, coal);
-        minerBox(0, -8, 0, 4, 1, 4.4f, a.jacket);
+        minerBox(0, -8, 0, 4, 1, 4.4f, jacket);
         minerBox(0, -6, -2, 3, 3, .3f, coal);
         minerBox(0, -5.5f, -2.2f, 2, 1, .2f, slate);
         minerBox(side * .5f, -4, 2, 2, 1, .2f, slate);
@@ -1422,6 +1474,15 @@ void Renderer::player(const PlayerRenderState& a) {
     glRotatef(-lean, 1, 0, 0);
     glTranslatef(0, -12, 0);
     glRotatef(6 * stride, 0, 1, 0);
+    if (a.wings) {
+        for (int side : {-1, 1}) {
+            glPushMatrix();
+            glScalef(side, 1, 1);
+            glRotatef(-9 - 6 * breath - 12 * std::abs(stride), 0, 1, 0);
+            parts((*a.wings)["wing"]);
+            glPopMatrix();
+        }
+    }
     if (a.cape) {
         const auto& cape = *a.cape;
         glPushMatrix();
@@ -1453,52 +1514,60 @@ void Renderer::player(const PlayerRenderState& a) {
         glEnd();
         glPopMatrix();
     }
-    minerBox(0, 18, 0, 8, 12, 4, a.jacket);
-    minerBox(0, 23.2f, 0, 4.5f, 2.4f, 4.6f, coal);
-    minerBox(0, 18, -2, .65f, 8, .2f, glove);
-    minerBox(0, 21.5f, -2.15f, .75f, 1, .2f, steel);
-    minerBox(0, 18, 2.1f, 3, 3, .2f, glove);
-    minerBox(0, 18, 2.25f, 1, 2, .2f, trim);
-    minerBox(0, 18.5f, 2.27f, 2, 1, .2f, trim);
-    minerBox(0, 13, 0, 8.2f, 2, 4.2f, coal);
-    minerBox(0, 13, -2.2f, 2, 1.5f, .4f, steel);
-    for (int side : {-1, 1}) {
-        minerBox(side * 2, 19, 0, 1, 2, 4.4f, trim);
-        minerBox(side * 2, 22.6f, 0, 1, 3.2f, 4.4f, trim);
-        minerBox(side * 2, 17, -2.2f, 2, 2, .4f, glove);
-        minerBox(side * 2, 17.5f, -2.45f, 2, 1, .2f, slate);
-        minerBox(side * 2, 20.5f, 0, 1, 1, 4.4f, ivory);
-        minerBox(side * 2.8f, 13, 0, 1.8f, 2.4f, 4.4f, glove);
-        minerBox(side * 2.8f, 13.5f, -2.25f, 1.8f, .7f, .2f, brass);
+    minerBox(0, 18, 0, 8, 12, 4, jacket);
+    if (a.skin) {
+        parts((*a.skin)["body"]);
+    } else {
+        minerBox(0, 23.2f, 0, 4.5f, 2.4f, 4.6f, coal);
+        minerBox(0, 18, -2, .65f, 8, .2f, glove);
+        minerBox(0, 21.5f, -2.15f, .75f, 1, .2f, steel);
+        minerBox(0, 18, 2.1f, 3, 3, .2f, glove);
+        minerBox(0, 18, 2.25f, 1, 2, .2f, trim);
+        minerBox(0, 18.5f, 2.27f, 2, 1, .2f, trim);
+        minerBox(0, 13, 0, 8.2f, 2, 4.2f, coal);
+        minerBox(0, 13, -2.2f, 2, 1.5f, .4f, steel);
+        for (int side : {-1, 1}) {
+            minerBox(side * 2, 19, 0, 1, 2, 4.4f, trim);
+            minerBox(side * 2, 22.6f, 0, 1, 3.2f, 4.4f, trim);
+            minerBox(side * 2, 17, -2.2f, 2, 2, .4f, glove);
+            minerBox(side * 2, 17.5f, -2.45f, 2, 1, .2f, slate);
+            minerBox(side * 2, 20.5f, 0, 1, 1, 4.4f, ivory);
+            minerBox(side * 2.8f, 13, 0, 1.8f, 2.4f, 4.4f, glove);
+            minerBox(side * 2.8f, 13.5f, -2.25f, 1.8f, .7f, .2f, brass);
+        }
     }
     glPushMatrix();
     glTranslatef(0, 24, 0);
     glRotatef(lean, 1, 0, 0);
     glRotatef(a.headTurn * 57.29578f - 6 * stride, 0, 1, 0);
     glRotatef(a.pitch * 57.29578f, 1, 0, 0);
-    minerBox(0, 4, 0, 8, 8, 8, {.8f, .52f, .35f, 1});
-    minerBox(0, 4, 2.15f, 8.2f, 7, 4.3f, coal);
-    minerBox(0, 1, -4, 4, 2, .3f, {.34f, .19f, .13f, 1});
-    minerBox(0, 1.25f, -4.2f, 2, .65f, .2f, {.61f, .34f, .22f, 1});
-    for (int side : {-1, 1}) {
-        minerBox(side * 2, 3.6f, -4, 2, 1, .25f, {1, 1, 1, 1});
-        minerBox(side * 1.55f, 3.6f, -4.2f, 1, 1, .25f, coal);
-        minerBox(side * 2, 4.8f, -4, 2, .55f, .35f, coal);
-        minerBox(side * 3.5f, 4, -4, 1, 3, .15f, {.37f, .22f, .14f, 1});
-        minerBox(side * 2.5f, 2.5f, -4, 1, .65f, .2f, {.68f, .39f, .25f, 1});
+    if (a.skin) {
+        parts((*a.skin)["head"]);
+    } else {
+        minerBox(0, 4, 0, 8, 8, 8, {.8f, .52f, .35f, 1});
+        minerBox(0, 4, 2.15f, 8.2f, 7, 4.3f, coal);
+        minerBox(0, 1, -4, 4, 2, .3f, {.34f, .19f, .13f, 1});
+        minerBox(0, 1.25f, -4.2f, 2, .65f, .2f, {.61f, .34f, .22f, 1});
+        for (int side : {-1, 1}) {
+            minerBox(side * 2, 3.6f, -4, 2, 1, .25f, {1, 1, 1, 1});
+            minerBox(side * 1.55f, 3.6f, -4.2f, 1, 1, .25f, coal);
+            minerBox(side * 2, 4.8f, -4, 2, .55f, .35f, coal);
+            minerBox(side * 3.5f, 4, -4, 1, 3, .15f, {.37f, .22f, .14f, 1});
+            minerBox(side * 2.5f, 2.5f, -4, 1, .65f, .2f, {.68f, .39f, .25f, 1});
+        }
+        minerBox(0, 7, 0, 8.6f, 3, 8.6f, trim);
+        minerBox(0, 7, 0, 8.8f, 1, 8.8f, glove);
+        minerBox(0, 8.5f, 0, 2, .8f, 8.7f, ivory);
+        for (int side : {-1, 1}) {
+            minerBox(side * 4.2f, 5, 0, 1, 3, 3, glove);
+            minerBox(side * 4.7f, 5, 0, .4f, 2, 2, brass);
+            minerBox(side * 3, 7, 0, 1, 1.1f, 8.9f, steel);
+        }
+        minerBox(0, 6, -.6f, 9, 1, 10, {.95f, .52f, .08f, 1});
+        minerBox(0, 7, -4.6f, 3, 3, 1.5f, glove);
+        minerBox(0, 7, -5.35f, 2.5f, 2.5f, .3f, brass);
+        minerBox(0, 7, -5.5f, 2, 2, .5f, {1, 1, .78f, 1});
     }
-    minerBox(0, 7, 0, 8.6f, 3, 8.6f, trim);
-    minerBox(0, 7, 0, 8.8f, 1, 8.8f, glove);
-    minerBox(0, 8.5f, 0, 2, .8f, 8.7f, ivory);
-    for (int side : {-1, 1}) {
-        minerBox(side * 4.2f, 5, 0, 1, 3, 3, glove);
-        minerBox(side * 4.7f, 5, 0, .4f, 2, 2, brass);
-        minerBox(side * 3, 7, 0, 1, 1.1f, 8.9f, steel);
-    }
-    minerBox(0, 6, -.6f, 9, 1, 10, {.95f, .52f, .08f, 1});
-    minerBox(0, 7, -4.6f, 3, 3, 1.5f, glove);
-    minerBox(0, 7, -5.35f, 2.5f, 2.5f, .3f, brass);
-    minerBox(0, 7, -5.5f, 2, 2, .5f, {1, 1, .78f, 1});
     glPopMatrix();
     for (int side : {-1, 1}) {
         const bool holding = (side < 0) == a.left;
@@ -1511,7 +1580,7 @@ void Renderer::player(const PlayerRenderState& a) {
         if (carrying)
             arm = arm * .5f + 18;
         glRotatef(arm + 5 * a.crouch + (holding ? strike * 82 : 0), 1, 0, 0);
-        minerArm(a.jacket);
+        minerArm(jacket);
         if (carrying) {
             glPushMatrix();
             if (pickaxe)
@@ -1563,11 +1632,11 @@ void Renderer::previewPlayer(Rect box, PlayerRenderState actor, float mx, float 
     actor.pitch = std::clamp((box.y + 21 - my) / 300, -.45f, .45f);
     actor.stride = actor.swing = 0;
     player(actor);
-    playerEffect(actor.effect, {}, 0, 0, 1.f / 60, "preview");
+    playerEffect(actor.effect, {}, 0, 0, 1.f / 60, "preview", actor.effectColor);
     beginUI();
 }
 
-void Renderer::held(const Json& value, int prestige, const Json& settings, float swing, float lower, float bob) {
+void Renderer::held(const Json& value, int prestige, const Json& settings, float swing, float lower, float bob, const Json* skin) {
     p->flushUi();
     glEnable(GL_BLEND);
     glClear(GL_DEPTH_BUFFER_BIT);
@@ -1592,7 +1661,7 @@ void Renderer::held(const Json& value, int prestige, const Json& settings, float
         glRotatef(142, 1, 0, 0);
         glRotatef(-20, 0, 0, 1);
         glScalef(.14f, .14f, .14f);
-        minerArm(workwear);
+        minerArm(skin ? hexColor((*skin)["jacket"].asString(), workwear) : workwear);
         return;
     }
     Color glint = hexColor(settings.get("glint", "#b56cff").asString());

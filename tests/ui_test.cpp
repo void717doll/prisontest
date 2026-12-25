@@ -2050,7 +2050,7 @@ void multiplayerChecks(Fixture& f) {
     if (!f.screenshots.empty())
         f.renderer.screenshot(f.screenshots / "hub.png");
     auto boardView = [&] {
-        const PlayerCamera camera{{0,3.2f,5}, 0, 0, false};
+        const PlayerCamera camera{{0,3.2f,-3}, 0, 0, false};
         f.renderer.begin(1, mine.skyColor());
         f.renderer.world(mine, camera.eye, 0, 0, 72);
         f.renderer.beginUI();
@@ -2060,9 +2060,9 @@ void multiplayerChecks(Fixture& f) {
         return f.readPixels();
     };
     const auto original = boardView();
-    network.punchHub(f.ui, mine, {0,3.2f,5}, 0, 0);
+    network.punchHub(f.ui, mine, {0,3.2f,-3}, 0, 0);
     check(boardView() != original, "punching the spawn board changes category");
-    network.punchHub(f.ui, mine, {-7,3.2f,7}, 0, 0);
+    network.punchHub(f.ui, mine, {-19,3.2f,-1}, 0, 0);
     check(f.ui.menu() == "help", "punch the guide station for help");
     f.paint("spawn-help");
     f.text("crystals");
@@ -2071,17 +2071,21 @@ void multiplayerChecks(Fixture& f) {
     f.key(ctx.settings["inventory_key"].asInt());
     check(f.ui.menu() == "inventory", "spawn uses the regular inventory");
     f.open("");
-    network.punchHub(f.ui, mine, {7, 3.2f, 7}, 0, 0);
+    network.punchHub(f.ui, mine, {19, 3.2f, -1}, 0, 0);
     check(f.ui.menu() == "enchants" && !network.changingMine(), "spawn enchants open in place");
     f.paint("spawn-enchants");
     f.open("cosmetics");
     f.paint("account-cosmetics");
+    f.click({560, 204});
+    f.paint("account-skins");
+    f.click({750, 204});
+    f.paint("account-wings");
     f.click({700, 204});
     f.paint("account-tags");
     f.click({510, 298});
     check(f.action("equip", "tag") && ctx.actions.back().newName.empty(), "remove the starter tag");
     ctx.actions.clear();
-    f.click({550, 245});
+    f.click({475, 245});
     f.paint("account-effects");
     f.open("");
     network.queue({"say", "look [item] [inv] here"});

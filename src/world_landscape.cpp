@@ -34,12 +34,13 @@ struct Hills {
         auto clearing = [](float dx, float dz) {
             return std::hypot(std::max(dx, 0.f), std::max(dz, 0.f));
         };
-        const float gap = std::min({std::hypot(x, z - 6) - 11, clearing(a - 9, std::abs(z + 7) - 3),
-                                    clearing(a - 22, std::abs(z - 12) - 4),
-                                    clearing(std::abs(a - 26) - 8, std::abs(z + 21) - 6),
-                                    clearing(std::abs(x - 20) - 8, std::abs(z + 5) - 10),
-                                    clearing(std::abs(a - 26) - 2, std::abs(z + 5) - 11),
-                                    clearing(a - 5, std::abs(z + 13) - 27)});
+        const float gap = std::min({clearing(a - 10, std::abs(z + 8) - 18),
+                                    clearing(a - 40, std::abs(z - 5) - 6),
+                                    clearing(a - 33, std::abs(z - 14) - 3),
+                                    clearing(a - 32, std::abs(z + 4) - 4),
+                                    clearing(std::abs(a - 30) - 9, std::abs(z + 11) - 8),
+                                    clearing(std::abs(x - 35) - 16, std::abs(z - 31) - 15),
+                                    clearing(std::abs(x + 34) - 10, std::abs(z - 22) - 9)});
         const float distance = std::max(0.f, gap);
         const float ridge = .36f + .09f * std::sin(.23f * x + .15f * z) + .08f * std::cos(.27f * z - .1f * x);
         const float natural = 1.5f + std::min(distance, 20.f) * ridge +
@@ -82,26 +83,32 @@ struct Hills {
     }
 };
 
-constexpr Hills SpawnHills{-41, 41, -41, 41, -36, true};
+constexpr Hills SpawnHills{-57, 57, -57, 57, -52, true};
 
 int gardenTile(float x, float z) {
     const float a = std::abs(x);
-    const float radius = std::hypot(x, z - 6);
-    if (std::abs(a - 26) < 7 && z < -16 && z > -26)
-        return TerrainTimberTile;
-    if (radius < 5)
-        return radius < 3 ? TerrainPavingTile : radius < 4 ? TerrainCopperTile : TerrainTrimTile;
+    if (std::abs(a - 30) < 8 && z >= -18 && z < -5)
+        return TerrainBoardTile;
     if (z >= 32 && z < 38 && x >= -6 && x < 2)
         return TerrainTimberTile;
-    if (z >= 32 || z < -33)
+    if (z >= 32 || z < -34)
         return TerrainGrassTile;
-    const float cross = std::abs(z - 6 - std::sin(x * .28f) * 1.6f);
-    const float lane = std::abs(a - 26);
-    const float trail = std::abs(x - trailCenter(z));
-    if (radius < 10)
-        return radius > 9 ? TerrainTrimTile : TerrainSandstoneTile;
-    if ((lane < 1.6f && z > -16 && z < 7) || (cross < 1.8f && a < 28) || trail < 2)
+    // three timber bridges connect the paths on both sides of the canal.
+    if (z >= 1 && z < 10 && (a < 4 || std::abs(a - 30) < 2))
+        return TerrainBoardTile;
+    const float circle = std::hypot(x, z + 8);
+    if (circle < 7)
+        return circle > 6 ? TerrainSlateTile : circle > 5 ? TerrainCopperTile : TerrainPavingTile;
+    const float approach = std::hypot(x, z - 16);
+    if (approach < 6)
+        return approach > 5 ? TerrainBrickTile : TerrainSandstoneTile;
+    const float north = std::abs(z + 4 + 2 * std::cos(.16f * x));
+    const float south = std::abs(z - 14 - std::sin(.23f * x));
+    if ((a < 32 && (north < 2 || south < 2)) || (z >= -5 && z < 15 && std::abs(a - 30) < 2) ||
+        std::abs(x - trailCenter(z)) < (z > 17 ? 2.f : 3.f))
         return TerrainSandstoneTile;
+    if (x < -28 && z > 13 && std::hypot(x + 34, z - 22) < 9)
+        return TerrainPavingTile;
     return TerrainGrassTile;
 }
 
@@ -254,33 +261,46 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
     }
 
     if (hub) {
-        // a shallow pool follows the trestle. use the same bank for the reeds and boulders.
-        for (int i = 0; i < 16; ++i) {
-            const float z = -13.f + i;
-            const float center = 18.5f + .6f * std::sin(z * .72f);
-            const float span = 5.1f * std::sqrt(1 - std::pow((i - 7.5f) / 8, 2.f));
-            shell_.push_back({{center - span, 1.5f, z}, {center + span, 1.76f, z + 1}, TerrainWaterTile});
+        for (int x = -40; x < 40; ++x) {
+            const float a = std::abs(x + .5f);
+            if (a < 4 || std::abs(a - 30) < 2)
+                continue;
+            const float mid = 5.5f + .65f * std::sin(x * .38f);
+            const float span = std::min(2.9f, (40 - a) * .42f);
+            shell_.push_back({{float(x), 1.5f, mid - span}, {x + 1.f, 1.68f, mid + span}, TerrainWaterTile});
             for (float side : {-1.f, 1.f}) {
-                const auto p = hills.ground(center + side * (span + .16f), z + .5f);
-                if (i % 3 == 0)
-                    cluster(mesh, p + Vec3{0, .14f, 0}, .56f, {}, 50 + i, TerrainRockTile);
+                const auto p = hills.ground(x + .5f, mid + side * (span + .25f));
+                if (x % 4 == 0)
+                    cluster(mesh, p + Vec3{0, .12f, 0}, .55f, {}, x + 42, TerrainRockTile);
                 else
-                    plants_.push_back({p, .8f + .3f * random(i), TerrainTallGrassTile + i % TerrainTallGrassVariants});
+                    plants_.push_back({p, .7f + .4f * random(81 + x), TerrainTallGrassTile});
+            }
+        }
+        for (int z = 18; z < 46; ++z) {
+            const float t = (z - 31.5f) / 14;
+            const float span = 15 * std::sqrt(1 - t * t);
+            shell_.push_back({{35 - span, 1.5f, float(z)}, {35 + span, 1.7f, z + 1.f}, TerrainWaterTile});
+            for (float side : {-1.f, 1.f}) {
+                auto p = hills.ground(35 + side * span, z + .5f);
+                if (z % 4 == 0)
+                    cluster(mesh, p, .76f, {}, z, TerrainRockTile);
+                else
+                    plants_.push_back({p, 1, TerrainTallGrassTile});
             }
         }
         for (float side : {-1.f, 1.f}) {
             for (int i = 0; i < 80; ++i) {
-                const float x = side * (5 + 17 * random(i + 900));
-                const float z = 15.5f + 2.8f * random(i + 600) + std::sin(x * .64f);
-                const auto p = hills.ground(x, z);
-                if (gardenTile(x, z) == TerrainGrassTile && z > 15)
-                    plants_.push_back({p, .7f + random(500 + i) * .55f, TerrainFlowerTile + i % TerrainFlowerVariants});
+                const float x = side * (8 + 17 * random(i + 900));
+                const float z = -9 - 3 * random(i + 600) + std::sin(x * .64f);
+                if (gardenTile(x, z) == TerrainGrassTile)
+                    plants_.push_back({hills.ground(x, z), .7f + random(i) * .55f,
+                                       TerrainFlowerTile + i % TerrainFlowerVariants});
             }
         }
         // leave breaks in the canopy around the paths and the skyline of each roof.
-        for (int i = 0; i < 220; ++i) {
+        for (int i = 0; i < 430; ++i) {
             const int key = 137 + 13 * i;
-            const float x = 78 * random(key) - 39, z = 78 * random(key + 1) - 39;
+            const float x = 108 * random(key) - 54, z = 108 * random(key + 1) - 54;
             const auto foot = hills.ground(x, z);
             if (foot.y < 2.35f || gardenTile(x, z) != TerrainGrassTile ||
                 (z > 28 && z < 41 && std::abs(x + 2) < 7) ||
