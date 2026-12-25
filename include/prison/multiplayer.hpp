@@ -7,7 +7,7 @@
 namespace prison {
 class Multiplayer {
     std::future<Json> request;
-    std::string token;
+    std::string token, serverUrl;
     std::future<Json> upload;
     Json mined;
     std::string epoch;

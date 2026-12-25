@@ -1984,6 +1984,24 @@ void multiplayerChecks(Fixture& f) {
     check(f.ui.menu() == "multiplayer", "multiplayer opens account screen");
     f.paint("login");
     ctx.actions.clear();
+    f.click({800, 298});
+    f.key(SDLK_a, KMOD_CTRL);
+    f.text("65536");
+    f.click({510, 455});
+    check(ctx.actions.empty() && !ctx.connecting && ctx.worldError.find("65535") != std::string::npos,
+          "out of range port prevents login");
+    f.click({800, 298});
+    f.key(SDLK_a, KMOD_CTRL);
+    f.text("18787");
+    f.click({500, 298});
+    f.key(SDLK_a, KMOD_CTRL);
+    f.text("https://example.org");
+    f.click({510, 455});
+    check(ctx.actions.empty() && !ctx.connecting && ctx.worldError.find("hostname") != std::string::npos,
+          "address field rejects URLs");
+    f.click({500, 298});
+    f.key(SDLK_a, KMOD_CTRL);
+    f.text("localhost");
     f.click({500, 348});
     f.text("TestMiner");
     f.click({500, 400});
@@ -2000,6 +2018,7 @@ void multiplayerChecks(Fixture& f) {
     check(ctx.actions.size() == 1 && f.action("register", "TestMiner") &&
               ctx.actions.back().newName == "temporary-test-only",
           "matching passwords submit one registration");
+    check(ctx.serverUrl == "http://127.0.0.1:18787", "registration keeps the chosen address and port");
     if (!std::getenv("PRISON_LOCAL_TEST") || std::getenv("PRISON_OFFICIAL"))
         return;
     Multiplayer network;

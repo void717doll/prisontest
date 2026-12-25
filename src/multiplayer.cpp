@@ -14,22 +14,15 @@ size_t receive(char* bytes, size_t size, size_t count, void* ptr) {
     return size * count;
 }
 
-Json fetch(const std::string& path, const Json& body, const std::string& token) {
+Json fetch(const std::string& server, const std::string& path, const Json& body, const std::string& token) {
     std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> curl(curl_easy_init(), curl_easy_cleanup);
     if (!curl)
         throw std::runtime_error("network unavailable");
     auto* handle = curl.get();
-    const bool local = !std::getenv("PRISON_OFFICIAL");
-    const std::string host = std::getenv("PRISON_LOCAL_TEST") ? "api.prisontest.localhost:18787" :
-                                                           "api.prisontest.localhost:8787";
-    const std::string url = (local ? "http://" + host + "/v1/" :
-                                      "https://api.prisontest.com/v1/") + path;
+    const std::string url = server + "/v1/" + path;
     curl_easy_setopt(handle, CURLOPT_URL, url.c_str());
-    auto* hosts = curl_slist_append(nullptr, (host + ":127.0.0.1").c_str());
-    if (local) {
-        curl_easy_setopt(handle, CURLOPT_RESOLVE, hosts);
+    if (server.rfind("http://", 0) == 0)
         curl_easy_setopt(handle, CURLOPT_NOPROXY, "*");
-    }
     auto* headers = curl_slist_append(nullptr, "Content-Type: application/json");
     if (!token.empty())
         headers = curl_slist_append(headers, ("Authorization: Bearer " + token).c_str());
@@ -48,7 +41,6 @@ Json fetch(const std::string& path, const Json& body, const std::string& token) 
     curl_easy_setopt(handle, CURLOPT_WRITEDATA, &text);
     auto transfer = curl_easy_perform(handle);
     curl_slist_free_all(headers);
-    curl_slist_free_all(hosts);
     if (transfer != CURLE_OK)
         throw std::runtime_error("server unavailable");
     std::istringstream stream(text);
@@ -178,19 +170,20 @@ void Multiplayer::login(UiContext& ctx, const UiAction& action) {
     ctx.connecting = true;
     ctx.worldError.clear();
     leaving = false;
-    request = std::async(std::launch::async, [action] {
-        if (fetch("hello", {}, {})["protocol"] != 1)
+    serverUrl = ctx.serverUrl;
+    request = std::async(std::launch::async, [action, server = serverUrl] {
+        if (fetch(server, "hello", {}, {})["protocol"] != 1)
             throw std::runtime_error("incompatible server");
         Json credentials;
         credentials["name"] = action.value;
         credentials["password"] = action.newName;
-        auto session = fetch(action.kind, credentials, {})["token"].asString();
+        auto session = fetch(server, action.kind, credentials, {})["token"].asString();
         if (session.size() != 64 || session.find_first_not_of("abcdef0123456789") != std::string::npos)
             throw std::runtime_error("invalid session");
-        auto assets = fetch("assets", {}, session);
+        auto assets = fetch(server, "assets", {}, session);
         validate(assets);
-        auto state = fetch("ready", Json(::Json::objectValue), session);
-        state["world"] = fetch("world", {}, session);
+        auto state = fetch(server, "ready", Json(::Json::objectValue), session);
+        state["world"] = fetch(server, "world", {}, session);
         state["assets"] = std::move(assets);
         state["token"] = session;
         return state;
@@ -198,7 +191,7 @@ void Multiplayer::login(UiContext& ctx, const UiAction& action) {
 }
 
 void Multiplayer::send(std::string path, Json body) {
-    request = std::async(std::launch::async, fetch, path, body, token);
+    request = std::async(std::launch::async, fetch, serverUrl, path, body, token);
 }
 
 void Multiplayer::save(Json snapshot, bool async) {
@@ -213,9 +206,9 @@ void Multiplayer::save(Json snapshot, bool async) {
         upload = {};
     }
     if (async)
-        upload = std::async(std::launch::async, fetch, "world", std::move(snapshot), token);
+        upload = std::async(std::launch::async, fetch, serverUrl, "world", std::move(snapshot), token);
     else
-        fetch("world", snapshot, token);
+        fetch(serverUrl, "world", snapshot, token);
 }
 
 void Multiplayer::reportDig(Cell cell) {
@@ -267,15 +260,15 @@ void Multiplayer::leave(UiContext& ctx, Mine* mine) {
     if (!token.empty()) {
         if (request.valid())
             request.wait();
-        request = std::async(std::launch::async, [batches = std::move(batches), session = token] {
+        request = std::async(std::launch::async, [batches = std::move(batches), session = token, server = serverUrl] {
             for (const auto& batch : batches) {
                 try {
-                    fetch("play", batch, session);
+                    fetch(server, "play", batch, session);
                 } catch (const std::exception&) {
                     break;
                 }
             }
-            return fetch("logout", Json(::Json::objectValue), session);
+            return fetch(server, "logout", Json(::Json::objectValue), session);
         });
         token.clear();
     }

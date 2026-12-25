@@ -54,6 +54,7 @@ struct UiContext {
     std::string worldId;
     std::string worldName = "Your Mine";
     std::string worldError;
+    std::string serverUrl;
     std::string buildHash;
     std::deque<ChatLine> messages;
     std::vector<UiAction> actions;

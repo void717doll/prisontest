@@ -90,15 +90,46 @@ void UI::Impl::title() {
 }
 
 void UI::Impl::multiplayer() {
-    const auto box = panel(registering ? "Register" : "Multiplayer", 520, registering ? 380 : 330);
+    const bool official = std::getenv("PRISON_OFFICIAL");
+    inputs.try_emplace("server_ip", official ? "api.prisontest.com" : "127.0.0.1");
+    inputs.try_emplace("server_port", official ? "443" : std::getenv("PRISON_LOCAL_TEST") ? "18787" : "8787");
+    const auto box = panel(registering ? "Register" : "Multiplayer", 520, registering ? 460 : 410);
     const float x = box.x + 24, y = box.y + 60;
-    label(x, y, std::getenv("PRISON_OFFICIAL") ? "api.prisontest.com" : "api.prisontest.localhost:8787");
-    input({x, y + 34, 472, 38}, "account", "Username (3-16 letters, numbers or _)");
-    input({x, y + 84, 472, 38}, "password", "Password (12-128 characters)");
+    label(x, y, "IP or hostname", 15);
+    label(x + 354, y, "Port", 15);
+    input({x, y + 24, 342, 38}, "server_ip", "Server address");
+    input({x + 354, y + 24, 118, 38}, "server_port", "Port");
+    input({x, y + 74, 472, 38}, "account", "Username (3-16 letters, numbers or _)");
+    input({x, y + 124, 472, 38}, "password", "Password (12-128 characters)");
     if (registering)
-        input({x, y + 134, 472, 38}, "confirm_password", "Re-enter password");
-    const float buttonsY = y + (registering ? 196 : 146);
+        input({x, y + 174, 472, 38}, "confirm_password", "Re-enter password");
+    const float buttonsY = y + (registering ? 236 : 186);
     const auto submit = [this] {
+        auto host = inputs["server_ip"];
+        const auto& port = inputs["server_port"];
+        unsigned number = 0;
+        const auto end = port.data() + port.size();
+        const auto parsed = std::from_chars(port.data(), end, number);
+        if (parsed.ec != std::errc() || parsed.ptr != end || !number || number > 65535) {
+            ctx.worldError = "Enter a port from 1 to 65535.";
+            return;
+        }
+        std::transform(host.begin(), host.end(), host.begin(), [](unsigned char c) { return std::tolower(c); });
+        if (host.size() > 2 && host.front() == '[' && host.back() == ']')
+            host = host.substr(1, host.size() - 2);
+        const bool ipv6 = host.find(':') != std::string::npos;
+        const char* valid = ipv6 ? "0123456789abcdef:." : "abcdefghijklmnopqrstuvwxyz0123456789-.";
+        if (host.empty() || host.size() > 253 || host.find_first_not_of(valid) != std::string::npos ||
+            (ipv6 && std::count(host.begin(), host.end(), ':') < 2)) {
+            ctx.worldError = "Enter an IP or hostname without a port or URL.";
+            return;
+        }
+        if (host == "localhost" || host == "api.prisontest.localhost")
+            host = "127.0.0.1";
+        const bool local = host == "127.0.0.1" || host == "::1";
+        if (ipv6)
+            host = "[" + host + "]";
+        ctx.serverUrl = (local ? "http://" : "https://") + host + ":" + std::to_string(number);
         if (registering && inputs["password"] != inputs["confirm_password"]) {
             ctx.worldError = "Passwords do not match.";
             inputs.erase("confirm_password");
@@ -2266,6 +2297,7 @@ void UI::Impl::help() {
             add("/leaderboard, /lb", info["leaderboard"].asString());
             add("/cosmetics", "Equip or remove cosmetics.");
             add("/seen <player>", "Show when a player was last online.");
+            add("Connecting", info["connect"].asString());
             add("Chat", info["sharing"].asString());
             if (staff) {
                 add("/mute, /ban, /banip <player> [time] [reason]", "Use 3m or 3 minutes. Omit time for permanent.");
