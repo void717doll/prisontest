@@ -1172,16 +1172,43 @@ void Renderer::player(const PlayerRenderState& a) {
     glScalef(.055f, .055f, .055f);
     const float breath = std::sin(a.idle * 2.2f);
     const float strike = std::sin(a.swing * 3.14159265f);
+    const float stride = a.airborne ? 0.f : a.stride;
+    glTranslatef(0, -.95f * stride * stride, 0);
     for (int side : {-1, 1}) {
         glPushMatrix();
         glTranslatef(side * 2, 12, 0);
-        glRotatef(side * (a.airborne ? 23 : 36 * a.stride), 1, 0, 0);
+        glRotatef(side * (a.airborne ? 23 : 36 * stride), 1, 0, 0);
         minerBox(0, -5, 0, 3.96f, 10, 4, glove);
         minerBox(0, -10.5f, -.3f, 4, 3, 4.6f, coal);
         minerBox(0, -8, 0, 4, 1, 4.1f, a.jacket);
         glPopMatrix();
     }
     glTranslatef(0, .13f * breath, 0);
+    glRotatef(6 * stride, 0, 1, 0);
+    if (a.cape >= 0 && a.cape < int(std::size(capes))) {
+        const Cape& cape = capes[a.cape];
+        glPushMatrix();
+        glTranslatef(0, 23.8f, 2.7f);
+        glRotatef(-a.capeSway, 0, 0, 1);
+        glRotatef(-9 - a.capeLift - 7 * std::abs(stride) - 2 * breath, 1, 0, 0);
+        minerBox(0, -8, 0, 10, 16, 1, cape.fabric);
+        minerBox(0, -14.5f, .54f, 10, 1, .12f, cape.thread);
+        color(cape.thread);
+        glBegin(GL_QUADS);
+        for (int row = 0; row < 8; ++row) {
+            for (int col = 0; col < 8; ++col) {
+                if (!(cape.emblem[row] & (128 >> col)))
+                    continue;
+                const float x = col - 4, y = -3 - row;
+                glVertex3f(x, y, .54f);
+                glVertex3f(x, y - 1, .54f);
+                glVertex3f(x + 1, y - 1, .54f);
+                glVertex3f(x + 1, y, .54f);
+            }
+        }
+        glEnd();
+        glPopMatrix();
+    }
     minerBox(0, 18, 0, 8, 12, 4, a.jacket);
     minerBox(0, 13, 0, 8.2f, 2, 4.2f, coal);
     minerBox(0, 13, -2.2f, 2, 1.5f, .4f, steel);
@@ -1191,7 +1218,7 @@ void Renderer::player(const PlayerRenderState& a) {
     }
     glPushMatrix();
     glTranslatef(0, 24, 0);
-    glRotatef(a.headTurn * 57.29578f, 0, 1, 0);
+    glRotatef(a.headTurn * 57.29578f - 6 * stride, 0, 1, 0);
     glRotatef(a.pitch * 57.29578f, 1, 0, 0);
     minerBox(0, 4, 0, 8, 8, 8, {.8f, .52f, .35f, 1});
     minerBox(0, 4, 2, 8.1f, 7, 4.1f, coal);
@@ -1214,7 +1241,7 @@ void Renderer::player(const PlayerRenderState& a) {
         if (pickaxe)
             glRotatef(-side * strike * 28, 0, 1, 0);
         glRotatef(side * (a.airborne ? 24 : 4 + breath * 2), 0, 0, 1);
-        glRotatef(-side * a.stride * 32 + (holding ? strike * 82 + (a.item.isObject() ? 24 : 0) : 0), 1, 0, 0);
+        glRotatef(-side * stride * 27 + (holding ? strike * 82 + (a.item.isObject() ? 24 : 0) : 0), 1, 0, 0);
         minerArm(a.jacket);
         if (holding && a.item.isObject()) {
             glPushMatrix();
@@ -1246,7 +1273,7 @@ void Renderer::player(const PlayerRenderState& a) {
     glColor3f(1, 1, 1);
 }
 
-void Renderer::previewPlayer(Rect box, PlayerRenderState actor, float mx, float my) {
+void Renderer::previewPlayer(Rect box, PlayerRenderState actor, float mx, float my, bool rear) {
     p->flushUi();
     glClear(GL_DEPTH_BUFFER_BIT);
     glMatrixMode(GL_PROJECTION);
@@ -1260,7 +1287,7 @@ void Renderer::previewPlayer(Rect box, PlayerRenderState actor, float mx, float 
     glScalef(scale, -scale, scale);
     actor.feet = {};
     actor.headTurn = std::clamp((mx - x) / 330, -.7f, .7f);
-    actor.yaw = 3.14159265f + actor.headTurn * .4f;
+    actor.yaw = rear ? 0.f : 3.14159265f + actor.headTurn * .4f;
     actor.pitch = std::clamp((box.y + 21 - my) / 300, -.45f, .45f);
     actor.airborne = false;
     actor.stride = actor.swing = 0;

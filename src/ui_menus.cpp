@@ -873,6 +873,27 @@ void UI::Impl::pets() {
     inventory(box);
 }
 
+void UI::Impl::capeMenu() {
+    Rect box = panel("Capes", 690, 520);
+    const double blocks = game.state.get("blocks_mined", 0).asDouble();
+    const int current = equippedCape(game.state);
+    label(box.x + 21, box.y + 58, "Blocks mined: " + blockCount(blocks));
+    PlayerRenderState preview;
+    for (int i = 0; i < int(std::size(capes)); ++i) {
+        const float x = box.x + 20 + (i % 5) * 131, y = box.y + 83 + (i / 5) * 211;
+        const auto& cape = capes[i];
+        preview.cape = i;
+        draw.previewPlayer({x, y, 124, 142}, preview, x + 62, y + 21, true);
+        label(x + (124 - draw.textWidth(cape.name, 15)) / 2, y + 143, cape.name, 15);
+        const bool unlocked = blocks >= cape.blocks;
+        const std::string title = unlocked ? (current == i ? "Remove" : "Equip") : compact(cape.blocks) + " blocks";
+        button({x, y + 166, 124, 32}, title, [this, i] {
+            game.state["cape"] = equippedCape(game.state) == i ? -1 : i;
+            action("save");
+        }, unlocked);
+    }
+}
+
 void UI::Impl::storage() {
     std::string container = page;
     Json rows;
@@ -941,7 +962,8 @@ void UI::Impl::storage() {
                  rows[i]);
         endScroll(top.y - scroll + storageHeight);
     } else {
-        draw.previewPlayer({box.x + 18, box.y + 58, 112, 126}, ctx.player, mouseX, mouseY);
+        draw.previewPlayer({box.x + 18, box.y + 58, 112, 102}, ctx.player, mouseX, mouseY);
+        pageButton({box.x + 18, box.y + 162, 112, 28}, "Capes", "capes");
         pageButton({box.x + 150, box.y + 67, 220, 38}, "Pickaxe", "pick");
         pageButton({box.x + 382, box.y + 67, 220, 38}, "Pets", "pets");
         pageButton({box.x + 150, box.y + 118, 220, 38}, "Vault", "vault");

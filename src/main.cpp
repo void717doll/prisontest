@@ -956,6 +956,11 @@ int run(const Options& options) {
             actor.yaw = yaw - actor.headTurn;
             actor.pitch = pitch;
             actor.stride = walking * std::sin(gait);
+            actor.cape = equippedCape(game.state);
+            const float forwardSpeed = -velocity.x * std::sin(yaw) - velocity.z * std::cos(yaw);
+            const float lift = std::clamp(forwardSpeed * 6 - velocity.y * 2, 0.f, 65.f);
+            actor.capeLift += (lift - actor.capeLift) * step * 7;
+            actor.capeSway += (std::clamp(sideways * 3, -24.f, 24.f) - actor.capeSway) * step * 7;
             actor.swing = swing;
             actor.airborne = !grounded && input;
             actor.idle = std::fmod(actor.idle + step, 100.f);

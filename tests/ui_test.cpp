@@ -1783,6 +1783,24 @@ void playerViews(Fixture& f) {
     f.context.player.item = item("pickaxe");
     f.motion({640, 280});
     f.paint("miner-inventory");
+    f.click({369, 376});
+    check(f.ui.menu() == "capes", "inventory opens capes");
+    f.click({377, 405});
+    check(equippedCape(f.game.state) == -1, "locked cape cannot be worn");
+    for (int i = 0; i < int(std::size(capes)); ++i) {
+        f.game.state["cape"] = i;
+        f.game.state["blocks_mined"] = capes[i].blocks - 1;
+        check(equippedCape(f.game.state) == -1, "cape locked before milestone");
+        f.game.state["blocks_mined"] = capes[i].blocks;
+        check(equippedCape(f.game.state) == i, "cape unlocked at milestone");
+    }
+    f.game.state["blocks_mined"] = 1000;
+    f.paint();
+    f.click({377, 405});
+    check(equippedCape(f.game.state) == 0, "equip first cape");
+    f.paint("cape-picker");
+    f.click({377, 405});
+    check(equippedCape(f.game.state) == -1, "remove cape");
     f.context.player = {};
     f.renderer.begin(1);
     f.renderer.held(item("crystal"), 0, defaultSettings(), 0);

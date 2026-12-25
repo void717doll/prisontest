@@ -137,6 +137,7 @@ struct UI::Impl {
     void robots();
     void pets();
     void storage();
+    void capeMenu();
     void more();
     void mines();
     void quarry();

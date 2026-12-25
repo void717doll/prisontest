@@ -54,7 +54,7 @@
           "body": [
             "use WASD to move, Space to jump and the mouse to look around. hold left-click with your pickaxe to mine; right-click to use a held item. select a hotbar slot with 1-9 or the mouse wheel.",
             "E opens inventory and M opens your pickaxe. choose More from either menu for mines, contracts, rewards, pets and storage. T opens chat; / starts a command. Esc goes back or pauses the game.",
-            "Settings → Controls changes mouse sensitivity and the inventory and pickaxe keys. Right Shift or F8 opens the HUD editor. F5 cycles first person, rear view and front view. open your inventory to preview your miner."
+            "Settings → Controls changes mouse sensitivity and the inventory and pickaxe keys. Right Shift or F8 opens the HUD editor. F5 cycles first person, rear view and front view. open your inventory to preview your miner. choose Capes to preview ten cosmetic capes, equip one or remove it. mine 1,000 to 100,000,000 blocks to unlock them."
           ],
           "keywords": ["controls", "keys", "mouse", "hotbar", "inventory", "menus", "sensitivity", "hud"]
         },
