@@ -507,7 +507,7 @@ int run(const Options& options) {
                 bool bombClick = event.button.button == SDL_BUTTON_LEFT &&
                                  game.state["inventory_slots"][selected].get("id", "") == "minebomb";
                 if (event.button.button == SDL_BUTTON_RIGHT || bombClick) {
-                    const Vec3 eye = position + Vec3{0, 1.62f, 0},
+                    const Vec3 eye = position + Vec3{0, ctx.player.eyeHeight(), 0},
                                dir{-std::sin(yaw) * std::cos(pitch), std::sin(pitch),
                                    -std::cos(yaw) * std::cos(pitch)};
                     int index = selected;
@@ -676,7 +676,7 @@ int run(const Options& options) {
                     pitch = -.25f;
                     if (action.value == "boss" && game.state["boss"].get("active", false).asBool()) {
                         const Vec3 centre = mine.bossOrigin() + Vec3{0, 1.625f * BossScale, 0};
-                        const Vec3 direction = centre - (position + Vec3{0, 1.62f, 0});
+                        const Vec3 direction = centre - (position + Vec3{0, ctx.player.eyeHeight(), 0});
                         yaw = std::atan2(-direction.x, -direction.z);
                         pitch = std::atan2(direction.y, std::hypot(direction.x, direction.z));
                     }
@@ -803,6 +803,9 @@ int run(const Options& options) {
                 ctx.say("The boss returned to stone.");
             mine.setBoss(game.state["boss"]);
             const Uint8* keys = SDL_GetKeyboardState(nullptr);
+            const float targetCrouch = input && keys[SDL_SCANCODE_LSHIFT] ? 1.f : 0.f;
+            const float crouchStep = float(dt) * 8;
+            ctx.player.crouch += std::clamp(targetCrouch - ctx.player.crouch, -crouchStep, crouchStep);
             if (input) {
                 float forward = (keys[SDL_SCANCODE_W] ? 1.f : 0) - (keys[SDL_SCANCODE_S] ? 1.f : 0),
                       side = (keys[SDL_SCANCODE_D] ? 1.f : 0) - (keys[SDL_SCANCODE_A] ? 1.f : 0);
@@ -863,7 +866,7 @@ int run(const Options& options) {
             if (!mine.resetting()) {
                 bombs.tick(mine, game, dt);
             }
-            Vec3 eye = position + Vec3{0, 1.62f, 0},
+            Vec3 eye = position + Vec3{0, ctx.player.eyeHeight(), 0},
                  dir{-std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch)};
             auto hit = mine.raycast(eye, dir, 8);
             if (!hit.hit || target.x != hit.cell.x || target.y != hit.cell.y || target.z != hit.cell.z) {
@@ -1000,7 +1003,7 @@ int run(const Options& options) {
         } else {
             view = ViewMode::First;
             shownSlot = -1;
-            swing = walking = ctx.player.headTurn = 0;
+            swing = walking = ctx.player.headTurn = ctx.player.crouch = 0;
             renderer.begin(ctx.settings.get("gui_scale", 1).asFloat());
         }
         ctx.fps = dt > 0 ? ctx.fps * .9 + (1 / dt) * .1 : ctx.fps;

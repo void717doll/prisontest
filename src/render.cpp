@@ -1186,12 +1186,13 @@ void Renderer::player(const PlayerRenderState& a) {
     glScalef(.055f, .055f, .055f);
     const float breath = std::sin(a.idle * 2.2f);
     const float strike = std::sin(a.swing * 3.14159265f);
-    const float stride = a.stride;
+    const float stride = a.stride * (1 - .45f * a.crouch);
+    const float lean = 28 * a.crouch;
     glTranslatef(0, -.95f * stride * stride, 0);
     for (int side : {-1, 1}) {
         glPushMatrix();
-        glTranslatef(side * 2, 12, 0);
-        glRotatef(side * 36 * stride, 1, 0, 0);
+        glTranslatef(side * 2, 12 - .4f * a.crouch, 3 * a.crouch);
+        glRotatef(14 * a.crouch + side * 36 * stride, 1, 0, 0);
         minerBox(0, -5, 0, 3.96f, 10, 4, glove);
         minerBox(0, -10.5f, -.3f, 4, 3, 4.6f, coal);
         minerBox(0, -8, 0, 4, 1, 4.4f, a.jacket);
@@ -1202,7 +1203,9 @@ void Renderer::player(const PlayerRenderState& a) {
         minerBox(0, -11.6f, -.3f, 3.85f, .8f, 4.7f, glove);
         glPopMatrix();
     }
-    glTranslatef(0, .13f * breath, 0);
+    glTranslatef(0, 12 - .4f * a.crouch + .13f * breath, 3 * a.crouch);
+    glRotatef(-lean, 1, 0, 0);
+    glTranslatef(0, -12, 0);
     glRotatef(6 * stride, 0, 1, 0);
     if (a.cape >= 0 && a.cape < int(std::size(capes))) {
         const Cape& cape = capes[a.cape];
@@ -1251,6 +1254,7 @@ void Renderer::player(const PlayerRenderState& a) {
     }
     glPushMatrix();
     glTranslatef(0, 24, 0);
+    glRotatef(lean, 1, 0, 0);
     glRotatef(a.headTurn * 57.29578f - 6 * stride, 0, 1, 0);
     glRotatef(a.pitch * 57.29578f, 1, 0, 0);
     minerBox(0, 4, 0, 8, 8, 8, {.8f, .52f, .35f, 1});
@@ -1287,7 +1291,7 @@ void Renderer::player(const PlayerRenderState& a) {
         float arm = -side * stride * 27;
         if (carrying)
             arm = arm * .5f + 18;
-        glRotatef(arm + (holding ? strike * 82 : 0), 1, 0, 0);
+        glRotatef(arm + 5 * a.crouch + (holding ? strike * 82 : 0), 1, 0, 0);
         minerArm(a.jacket);
         if (carrying) {
             glPushMatrix();

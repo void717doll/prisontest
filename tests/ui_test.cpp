@@ -1765,6 +1765,8 @@ void playerViews(Fixture& f) {
     actor.feet.x = -.8f;
     f.renderer.player(actor);
     auto one = f.readPixels();
+    actor.crouch = 1;
+    check(actor.eyeHeight() < eye.y, "crouch lowers the camera");
     actor.feet.x = .8f;
     actor.left = true;
     actor.stride = .65f;
