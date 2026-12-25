@@ -553,7 +553,46 @@ void UI::Impl::tool() {
 }
 
 void UI::Impl::prestigeShop() {
+    const auto choose = [&](Rect rect, const std::string& kind, const std::string& name) {
+        button(rect, pendingPerk == kind ? "Confirm " + name : "Choose " + name,
+               [this, kind] {
+                   if (pendingPerk != kind) {
+                       pendingPerk = kind;
+                       return;
+                   }
+                   apply(game.buyPermanent(kind, true));
+                   pendingPerk.clear();
+                   action("save");
+               }, game.permanentBalance(true) > 0);
+    };
+    if (page == "skill_tree") {
+        const Rect box = panel("Rebirth skill tree", 670, 422);
+        label(box.x + 22, box.y + 62, "Each choice adds 25% and unlocks the next skill in its branch.", 14);
+        const char* tracks[] = {"money", "token", "xp"};
+        const char* names[] = {"Money", "Tokens", "XP"};
+        const char* skills[][3] = {{"60s money rush", "4 guaranteed hits", "5 guaranteed hits"},
+                                   {"60s token rush", "25s double ore", "30s double ore"},
+                                   {"60s XP rush", "16s to find gold", "20s to find gold"}};
+        for (int i = 0; i < 3; ++i) {
+            const float x = box.x + 24 + i * 210;
+            choose({x, box.y + 254, 188, 35}, tracks[i], names[i]);
+            const auto level = progressCount(game.state["rebirth_perks"][tracks[i]]);
+            draw.text(x, box.y + 100, names[i], brass, 16);
+            for (int j = 0; j < 3; ++j) {
+                const float y = box.y + 133 + 45 * j;
+                if (j)
+                    draw.rect({x + 5, y - 29, 2, 32}, j <= level ? brass : outline);
+                draw.rect({x, y, 12, 12}, j < level ? brass : outline);
+                label(x + 20, y - 1, skills[i][j], 14);
+            }
+        }
+        label(box.x + 22, box.y + 304, "Choices left: " + compact(game.permanentBalance(true)) + " · Confirm to spend permanently.", 14);
+        label(box.x + 22, box.y + 347, "Synergies: Jackhammer also triggers Explosive when both are on.", 14);
+        label(box.x + 22, box.y + 373, "Token Greed + Experienced counts direct ore twice toward Rush.", 14);
+        return;
+    }
     const Rect box = panel("Prestige Shop", 640, 414);
+    pageButton({box.x + 442, box.y + 344, 172, 32}, "Skill tree", "skill_tree");
     const float x = box.x + 22;
     const auto points = game.permanentBalance(false);
     const auto perks = game.permanentBalance(true);
@@ -579,22 +618,13 @@ void UI::Impl::prestigeShop() {
                    apply(game.buyPermanent(kind, false));
                    action("save");
                }, !maxed && points > level);
-        button({x + 410, y, 184, 40}, pendingPerk == kind ? "Confirm " + name : "Choose " + name,
-               [this, kind] {
-                   if (pendingPerk != kind) {
-                       pendingPerk = kind;
-                       return;
-                   }
-                   apply(game.buyPermanent(kind, true));
-                   pendingPerk.clear();
-                   action("save");
-               }, perks > 0);
+        choose({x + 410, y, 184, 40}, kind, name);
         y += 65;
     }
     draw.rect({x, box.y + 336, box.w - 44, 1}, outline);
-    label(x, box.y + 352, "Earn 1 PP per prestige and 1 permanent choice per rebirth.", 14);
+    label(x, box.y + 352, "1 PP per prestige · 1 choice per rebirth", 14);
     draw.text(x, box.y + 378, pendingPerk.empty() ? "Shop levels give +5% each through 25, then taper."
-                                                 : "First perk extends its Rush by 15s. Confirm is permanent.",
+                                                 : "Confirm permanently advances this branch.",
               pendingPerk.empty() ? foreground : brass, 14);
 }
 
@@ -978,19 +1008,35 @@ void UI::Impl::pets() {
 }
 
 void UI::Impl::capeMenu() {
-    Rect box = panel("Capes", 690, 520);
+    const bool secrets = page == "secret_capes";
+    Rect box = panel(secrets ? "Secret achievements" : "Capes", 690, secrets ? 332 : 520);
+    if (!secrets)
+        pageButton({box.x + 470, box.y + 50, 196, 30}, "Secret achievements", "secret_capes");
     const double blocks = game.state.get("blocks_mined", 0).asDouble();
     const int current = equippedCape(game.state);
-    label(box.x + 21, box.y + 58, "Blocks mined: " + blockCount(blocks));
+    label(box.x + 21, box.y + 58, secrets ? "Discover hidden capes and titles while mining." :
+          "Blocks mined: " + blockCount(blocks));
     PlayerRenderState preview;
+    int slot = 0;
     for (int i = 0; i < int(std::size(capes)); ++i) {
-        const float x = box.x + 20 + (i % 5) * 131, y = box.y + 83 + (i / 5) * 211;
         const auto& cape = capes[i];
+        if (secrets != (cape.secret != nullptr))
+            continue;
+        const float x = box.x + 20 + (slot % 5) * 131 + (secrets ? 131 : 0);
+        const float y = box.y + 83 + (slot / 5) * 211;
+        ++slot;
+        const bool unlocked = capeUnlocked(game.state, cape);
         preview.cape = i;
-        draw.previewPlayer({x, y, 124, 142}, preview, x + 62, y + 21, true);
-        label(x + (124 - draw.textWidth(cape.name, 15)) / 2, y + 143, cape.name, 15);
-        const bool unlocked = blocks >= cape.blocks;
-        const std::string title = unlocked ? (current == i ? "Remove" : "Equip") : compact(cape.blocks) + " blocks";
+        if (!secrets || unlocked)
+            draw.previewPlayer({x, y, 124, 142}, preview, x + 62, y + 21, true);
+        else
+            draw.text(x + 54, y + 61, "?", brass, 25);
+        const std::string name = secrets && !unlocked ? "Hidden" : cape.name;
+        label(x + (124 - draw.textWidth(name, 15)) / 2, y + 143, name, 15);
+        if (secrets && unlocked)
+            draw.text(x + (124 - draw.textWidth(cape.title, 13)) / 2, y + 207, cape.title, brass, 13);
+        const std::string title = unlocked ? (current == i ? "Remove" : "Equip") :
+                                  secrets ? "Locked" : compact(cape.blocks) + " blocks";
         button({x, y + 166, 124, 32}, title, [this, i] {
             game.state["cape"] = equippedCape(game.state) == i ? -1 : i;
             action("save");
@@ -1002,6 +1048,9 @@ void UI::Impl::storage() {
     std::string container = page;
     Json rows;
     std::string title = "Inventory";
+    const int cape = equippedCape(game.state);
+    if (cape >= 0 && capes[cape].title)
+        title += std::string(" · ") + capes[cape].title;
     int count = 0;
     if (page == "vault") {
         title = "Player Vault";

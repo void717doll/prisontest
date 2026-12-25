@@ -33,6 +33,17 @@ Rect UI::Impl::bossBars() {
     std::vector<Bar> bars;
     const auto& boss = game.state["boss"];
     const bool fighting = boss.get("active", false).asBool();
+    const double golden = game.state.get("_golden_time", 0).asDouble();
+    const double frenzy = game.state.get("_frenzy_time", 0).asDouble();
+    if (golden > 0)
+        bars.push_back({"Golden block · " + clockText(std::ceil(golden)),
+                        golden / game.state["_golden_duration"].asDouble(), brass});
+    if (frenzy > 0) {
+        const int hits = game.state["_frenzy_hits"].asInt();
+        const auto effect = hits ? "Guaranteed enchants · " + std::to_string(hits) + " left" : "Double ore tokens";
+        bars.push_back({effect + " · " + clockText(std::ceil(frenzy)),
+                        frenzy / game.state["_frenzy_duration"].asDouble(), brass});
+    }
     const double rushTime = game.state.get("_rush_remaining", 0).asDouble();
     if (rushTime > 0)
         bars.push_back({std::string(RushLabels[game.state["_rush_kind"].asInt()]) + " · " +

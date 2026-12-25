@@ -438,6 +438,55 @@ void nativeContent(prison::Data data) {
     check(game.command("/contracts").ok, "contracts remain available");
 }
 
+void goldenBlocks(const prison::Data& data) {
+    prison::Game game(data);
+    game.state["_golden_time"] = 12;
+    game.state["_rush_remaining"] = 10;
+    game.tick(12, true);
+    check(!game.collectGoldenBlock().empty() && game.collectGoldenBlock().empty(), "collect once after pause");
+    check(game.state["secret_eclipse"] == true && game.state["_double_ore"] == true,
+          "rush discovery and fallback without area enchants");
+    auto boosted = game.captureRewardContext();
+    auto plain = boosted;
+    plain.removeMember("double_ore");
+    game.random.seed(42);
+    const auto ore = game.mineBlock("tier_a_ore", false, false, "explosive", plain);
+    game.random.seed(42);
+    near(game.mineBlock("tier_a_ore", false, false, "explosive", boosted).tokens,
+         2 * ore.tokens, "double ore applies to captured enchant drops");
+    game.tick(21);
+    check(!game.captureRewardContext().isMember("double_ore"), "frenzy expires");
+    game.state["enchants"]["token_greed"] = 1;
+    game.state["enchants"]["experienced"] = 1;
+    game.mineBlock("tier_a_ore", false);
+    check(game.state["_rush_blocks"] == 2, "ore pair charges twice");
+    game.state["enchants"]["jackhammer"] = 1;
+    game.state["enchants"]["explosive"] = 1;
+    game.state["rebirth_perks"]["money"] = 3;
+    game.random.seed(11);
+    for (int i = 0; i < 50; ++i) {
+        game.state["_golden_time"] = 12;
+        game.collectGoldenBlock();
+        if (i >= 8 && game.state["_frenzy_hits"] == 5)
+            break;
+        game.tick(31);
+    }
+    check(game.state["_frenzy_hits"] == 5, "money branch adds two charges");
+    game.mineBlock("tier_a_smooth", false);
+    check(game.state["_frenzy_hits"] == 5, "blocked queue preserves charges");
+    for (int i = 0; i < 5; ++i) {
+        auto strike = game.mineBlock("tier_a_smooth");
+        check(strike.procs.size() == 2 && strike.procs[0].id == "jackhammer" &&
+              strike.procs[1].id == "explosive", "hammer chains explosive once");
+    }
+    check(game.state["_frenzy_time"] == 0, "last charge ends frenzy");
+    game.loadSnapshot(game.snapshot());
+    check(game.state["secret_prism"] == true && game.state["secret_aurum"] == true &&
+          game.state["secret_eclipse"] == true, "all secret achievements persist");
+    game.newWorld();
+    check(!game.state.isMember("secret_aurum"), "secrets belong to the world");
+}
+
 void permanentUpgrades(const prison::Data& data) {
     prison::Game game(data);
     check(game.command("/perks").menu == "prestige_shop" && !game.buyPermanent("token", false).ok &&
@@ -1048,6 +1097,7 @@ int main(int argc, char** argv) {
         prison::Data data;
         data.load(argc > 1 ? argv[1] : "..");
         nativeContent(data);
+        goldenBlocks(data);
         permanentUpgrades(data);
         rankRewards(data);
         autoProgression(data);

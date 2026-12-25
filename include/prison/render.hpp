@@ -30,6 +30,8 @@ struct Cape {
     int blocks;
     unsigned int palette[5];
     char pixels[16][11];
+    const char* secret = nullptr;
+    const char* title = nullptr;
 };
 inline constexpr Cape capes[] = {
     {"Shaft", 1000, {0x172130, 0x364457, 0x835332, 0xe5a33c, 0xffe49b},
@@ -82,12 +84,30 @@ inline constexpr Cape capes[] = {
       "0400330040", "0303443030", "0434333430", "0343223430",
       "0333223330", "0044444400", "0032332300", "1103333011",
       "3210000123", "4321111234", "3433223343", "1134444311"}},
+    {"Eclipse", 0, {0x100f24, 0x393261, 0xaa548a, 0xff8b46, 0xffecaf},
+     {"2100000012", "1210000121", "0110000110", "0000330000",
+      "0034444300", "0341001430", "0410000140", "3400000043",
+      "0310000130", "0032112300", "0002332000", "0100110010",
+      "0010000100", "1001221001", "2100330012", "3211441123"}, "secret_eclipse", "Sun Chaser"},
+    {"Prism", 0, {0x101429, 0x264d70, 0x26caba, 0xaf76fc, 0xe8ffff},
+     {"2200110033", "0120000310", "0012003100", "0001441000",
+      "0014224100", "0142113410", "1421001341", "4210000134",
+      "1341001241", "0134112400", "0013442100", "0001441000",
+      "0002113000", "0020110300", "0201441030", "2012332103"}, "secret_prism", "Twin Spark"},
+    {"Aurum", 0, {0x241416, 0x633122, 0xb5661d, 0xf2b231, 0xfff4ac},
+     {"3321111233", "2140000412", "1200330021", "0103443010",
+      "0034334300", "0343113430", "2431001342", "0343113430",
+      "0034334300", "0103443010", "1200330021", "2100110012",
+      "3301221033", "0342332430", "1233443321", "2112332112"}, "secret_aurum", "Gold Seeker"},
 };
+inline bool capeUnlocked(const Json& state, const Cape& cape) {
+    return cape.secret ? state[cape.secret] == true : state.get("blocks_mined", 0).asDouble() >= cape.blocks;
+}
 inline int equippedCape(const Json& state) {
     const auto& id = state["cape"];
     if (!id.isInt() || id.asInt() < 0 || id.asInt() >= int(std::size(capes)))
         return -1;
-    return state.get("blocks_mined", 0).asDouble() >= capes[id.asInt()].blocks ? id.asInt() : -1;
+    return capeUnlocked(state, capes[id.asInt()]) ? id.asInt() : -1;
 }
 struct PlayerRenderState {
     Vec3 feet;
@@ -131,7 +151,7 @@ class Renderer {
     void clip(Rect box);
     void unclip();
     void world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov);
-    void selection(Cell cell, float progress);
+    void selection(Cell cell, float progress, bool golden = false);
     void boss(const Json& state, Vec3 origin);
     void companion(const PetCompanion& companion, const Json& pet, float yaw, float pitch);
     void billboard(Vec3 position, float size, const std::string& path, float yaw, float pitch);

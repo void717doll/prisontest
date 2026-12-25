@@ -227,6 +227,9 @@ void rankRewards(Fixture& f) {
     f.paint("permanent-upgrades");
     f.click({820, 348});
     check(f.game.permanentBalance(true) == 0, "confirm spends one perk");
+    f.click({840, 553});
+    check(f.ui.menu() == "skill_tree", "shop opens skill tree");
+    f.paint("skill-tree");
     f.game.state["devmode"] = false;
     f.game.recordMiningIncome(3500, 400, 18);
     f.game.recordEnchantPayout("greed", "money", 750);
@@ -1834,6 +1837,12 @@ void playerViews(Fixture& f) {
             check(std::strspn(row, "01234") == 10, "cape palette indices");
         }
         f.game.state["cape"] = i;
+        if (capes[i].secret) {
+            check(equippedCape(f.game.state) == -1, "block counts cannot unlock secret capes");
+            f.game.state[capes[i].secret] = true;
+            check(equippedCape(f.game.state) == i, "earned secret cape equips");
+            continue;
+        }
         f.game.state["blocks_mined"] = capes[i].blocks - 1;
         check(equippedCape(f.game.state) == -1, "cape locked before milestone");
         f.game.state["blocks_mined"] = capes[i].blocks;
@@ -1844,6 +1853,10 @@ void playerViews(Fixture& f) {
     f.click({377, 405});
     check(equippedCape(f.game.state) == 0, "equip first cape");
     f.paint("cape-picker");
+    f.click({850, 205});
+    check(f.ui.menu() == "secret_capes", "open secret achievements");
+    f.paint("secret-capes");
+    f.open("capes");
     f.click({377, 405});
     check(equippedCape(f.game.state) == -1, "remove cape");
     f.context.player = {};

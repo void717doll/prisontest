@@ -603,6 +603,8 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
                                   field(context, "surge_mult", 1, 1.5) * rampage * (rush == 1 ? 2 : 1));
     };
     const auto finalTokens = [&](double tokens) {
+        if (ore && source != "autominer" && boolean(context, "double_ore"))
+            tokens *= 2;
         return applyTokenBoosts(game, tokens, context, rampage, rush);
     };
     reward.money = finalMoney(rawMoney, rawTokens);
@@ -1659,6 +1661,43 @@ Result Game::prestigeParts() {
     return {true, "Parts prestiged. Equipped parts consumed."};
 }
 
+bool Game::skill(const char* track, int tier) const {
+    return progressCount(state["rebirth_perks"][track]) >= tier;
+}
+
+std::string Game::collectGoldenBlock() {
+    if (field(state, "_golden_time") <= 0)
+        return {};
+    state["_golden_time"] = 0;
+    const auto count = std::min(MaxProgress, progressCount(state["golden_blocks"]) + 1);
+    state["golden_blocks"] = count;
+    const bool area = activeEnchantLevel("jackhammer") || activeEnchantLevel("explosive") ||
+                      activeEnchantLevel("veinminer") || activeEnchantLevel("drill");
+    const bool strikes = area && unit(*this) < .5;
+    const int charges = 3 + skill("money", 2) + skill("money", 3);
+    const int duration = strikes ? 15 : 20 + 5 * skill("token", 2) + 5 * skill("token", 3);
+    state["_frenzy_time"] = duration;
+    state["_frenzy_duration"] = duration;
+    state["_frenzy_hits"] = strikes ? charges : 0;
+    state["_double_ore"] = !strikes;
+    std::string message = strikes ? std::to_string(charges) + " guaranteed area enchants" : "Double ore tokens";
+    message += " for " + std::to_string(duration) + "s.";
+    const auto unlock = [&](const char* key, const char* title) {
+        if (!boolean(state, key)) {
+            state[key] = true;
+            message += std::string(" Secret cape unlocked: ") + title + ".";
+        }
+    };
+    if (field(state, "_rush_remaining") > 0)
+        unlock("secret_eclipse", "Eclipse");
+    state[strikes ? "found_strikes" : "found_ore"] = true;
+    if (boolean(state, "found_strikes") && boolean(state, "found_ore"))
+        unlock("secret_prism", "Prism");
+    if (count >= 10)
+        unlock("secret_aurum", "Aurum");
+    return message;
+}
+
 int Game::rushDuration(int kind) const {
     const char* track = kind == 1 ? "money" : kind == 2 ? "token" : "xp";
     return RushSeconds + (progressCount(state["rebirth_perks"][track]) ? 15 : 0);
@@ -1701,6 +1740,8 @@ Json Game::captureRewardContext() const {
     context["surge_mult"] = endgameMultiplier("hyper_surge");
     context["overdrive_mult"] = endgameMultiplier("overdrive");
     context["rampage_mult"] = 1 + rampageBonus();
+    if (field(state, "_frenzy_time") > 0 && boolean(state, "_double_ore"))
+        context["double_ore"] = true;
     if (field(state, "_rush_remaining") > 0)
         context["mining_rush"] = state["_rush_kind"];
     return context;
@@ -1768,7 +1809,9 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
             reward.bossMessage = mineBossBlock();
         advanceRampage();
         if (field(state, "_rush_remaining") == 0) {
-            const int mined = integer(state, "_rush_blocks") + 1;
+            const bool orePair = reward.tokens > 0 && activeEnchantLevel("token_greed") &&
+                                 activeEnchantLevel("experienced");
+            const int mined = std::min(RushBlocks, integer(state, "_rush_blocks") + (orePair ? 2 : 1));
             state["_rush_blocks"] = mined % RushBlocks;
             if (mined == RushBlocks) {
                 state["_rush_kind"] = integer(state, "_rush_kind") % 3 + 1;
@@ -1778,15 +1821,30 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
         tutorialEvent("mined");
         premiumDrops(captured);
     }
-    if (canProc)
-        for (const char* id : {"explosive", "jackhammer", "veinminer", "drill"}) {
+    if (canProc) {
+        const bool guaranteed = manual && source == "manual" && field(state, "_frenzy_time") > 0 &&
+                                integer(state, "_frenzy_hits") > 0;
+        bool hammer = false;
+        for (const std::string id : {"jackhammer", "explosive", "veinminer", "drill"}) {
             const int level = activeEnchantLevel(id);
-            if (level > 0 &&
-                unit(*this) < std::min(1.0, procChance(id) * endgameMultiplier("rage"))) {
-                recordEnchantProc(id);
-                reward.procs.push_back({id, level});
-            }
+            if (!level)
+                continue;
+            const bool chain = hammer && id == "explosive";
+            if (!chain && !(guaranteed && reward.procs.empty()) &&
+                unit(*this) >= procChance(id) * endgameMultiplier("rage"))
+                continue;
+            if (id == "jackhammer")
+                hammer = true;
+            recordEnchantProc(id);
+            reward.procs.push_back({id, level});
         }
+        if (guaranteed && !reward.procs.empty()) {
+            const int left = integer(state, "_frenzy_hits") - 1;
+            state["_frenzy_hits"] = left;
+            if (!left)
+                state["_frenzy_time"] = 0;
+        }
+    }
     if (manual && source == "manual" && allowProcs)
         rollEndgame(reward.procs);
     return reward;
@@ -1895,6 +1953,10 @@ int Game::tickAutominer(double seconds, const Json& sample) {
 void Game::tick(double seconds, bool pauseRampage) {
     if (!std::isfinite(seconds) || seconds <= 0)
         return;
+    if (!pauseRampage)
+        for (const char* key : {"_golden_time", "_frenzy_time"})
+            if (field(state, key) > 0)
+                state[key] = std::max(0., field(state, key) - seconds);
     if (!pauseRampage && field(state, "_rush_remaining") > 0)
         state["_rush_remaining"] = std::max(0., field(state, "_rush_remaining") - seconds);
     if (!pauseRampage && field(state, "_rampage_remaining") > 0) {

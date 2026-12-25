@@ -51,6 +51,8 @@ class Game {
     void recordEnchantPayout(const std::string& id, const std::string& wallet, double amount);
     Json captureRewardContext() const;
     double procChance(const std::string& id) const;
+    bool skill(const char* track, int tier) const;
+    std::string collectGoldenBlock();
     int rushDuration(int kind) const;
     double rampageBonus() const;
     void loadBoss();

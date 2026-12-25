@@ -975,11 +975,11 @@ void Renderer::world(const Mine& mine, Vec3 eye, float yaw, float pitch, float f
     glDisableClientState(GL_COLOR_ARRAY);
     glDisable(GL_ALPHA_TEST);
 }
-void Renderer::selection(Cell c, float progress) {
+void Renderer::selection(Cell c, float progress, bool golden) {
     glEnable(GL_BLEND);
     glDisable(GL_TEXTURE_2D);
     glDisable(GL_CULL_FACE);
-    color({0, 0, 0, .65f});
+    color(golden ? Color{1, .94f, .4f, 1} : Color{0, 0, 0, .65f});
     glLineWidth(1);
     float x = c.x - .5f, y = c.y - .5f, z = c.z - .5f;
     glDepthFunc(GL_LEQUAL);
@@ -996,12 +996,16 @@ void Renderer::selection(Cell c, float progress) {
             }
     glEnd();
     glDepthFunc(GL_LESS);
-    if (progress <= 0)
-        return;
-    glEnable(GL_TEXTURE_2D);
-    auto& crack = p->texture("textures/mining_crack.png");
-    glBindTexture(GL_TEXTURE_2D, crack.id);
-    color({1, 1, 1, std::clamp(progress, 0.f, 1.f)});
+    if (golden)
+        color({1, .68f, .04f, .73f});
+    else {
+        if (progress <= 0)
+            return;
+        glEnable(GL_TEXTURE_2D);
+        auto& crack = p->texture("textures/mining_crack.png");
+        glBindTexture(GL_TEXTURE_2D, crack.id);
+        color({1, 1, 1, std::clamp(progress, 0.f, 1.f)});
+    }
     glEnable(GL_POLYGON_OFFSET_FILL);
     glPolygonOffset(0, -1);
     glBegin(GL_QUADS);

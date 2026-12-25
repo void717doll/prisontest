@@ -536,7 +536,7 @@ void UI::Impl::paint() {
         tutorial();
     else if (page == "settings" || page == "itemviewer" || page == "theme")
         settings();
-    else if (page == "prestige_shop")
+    else if (page == "prestige_shop" || page == "skill_tree")
         prestigeShop();
     else if (page == "rank_rewards")
         rankRewards();
@@ -554,7 +554,7 @@ void UI::Impl::paint() {
         robots();
     else if (page == "inventory" || page == "vault" || page.rfind("pouch:", 0) == 0)
         storage();
-    else if (page == "capes")
+    else if (page == "capes" || page == "secret_capes")
         capeMenu();
     else if (page == "milestones")
         milestones();

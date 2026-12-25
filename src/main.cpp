@@ -332,7 +332,8 @@ int run(const Options& options) {
     float yaw = 0, pitch = -.25f, vertical = 0;
     bool grounded = false, focused = true, running = true;
     float damage = 0, swing = 0, digSoundDelay = 0;
-    Cell target{};
+    Cell target{}, golden{};
+    std::uint64_t goldenGeneration = 0;
     bool held = false;
     double saveTime = 0, autoProgressDelay = 0;
     std::uint64_t generation = mine.generation();
@@ -848,6 +849,9 @@ int run(const Options& options) {
             }
             const double played = game.statistic("playtime_seconds");
             game.tick(elapsed, ui.paused());
+            if (game.state.get("_golden_time", 0).asDouble() > 0 &&
+                (goldenGeneration != mine.generation() || mine.resetting() || mine.blockId(golden).empty()))
+                game.state["_golden_time"] = 0;
             if (std::floor(played) != std::floor(game.statistic("playtime_seconds"))) {
                 if (!ui.capturesInput())
                     game.autoCombine();
@@ -898,7 +902,28 @@ int run(const Options& options) {
                 if (damage >= 1) {
                     auto block = mine.dig(hit.cell);
                     if (!block.empty()) {
+                        const bool found = game.state.get("_golden_time", 0).asDouble() > 0 &&
+                            golden.x == hit.cell.x && golden.y == hit.cell.y && golden.z == hit.cell.z;
                         reward(block, hit.cell, true);
+                        if (found)
+                            ctx.say(game.collectGoldenBlock());
+                        else if (!game.inShaft() && game.state.get("_frenzy_time", 0).asDouble() <= 0 &&
+                                 game.state.get("_golden_time", 0).asDouble() <= 0 &&
+                                 std::uniform_int_distribution<int>(1, 500)(game.random) == 1) {
+                            // a neighbour always has a face exposed by the direct hit.
+                            for (Cell offset : {Cell{0,-1,0}, {1,0,0}, {-1,0,0}, {0,0,1}, {0,0,-1}, {0,1,0}}) {
+                                Cell cell{hit.cell.x + offset.x, hit.cell.y + offset.y, hit.cell.z + offset.z};
+                                if (mine.blockId(cell).empty())
+                                    continue;
+                                golden = cell;
+                                goldenGeneration = mine.generation();
+                                const int seconds = 12 + 4 * game.skill("xp", 2) + 4 * game.skill("xp", 3);
+                                game.state["_golden_time"] = seconds;
+                                game.state["_golden_duration"] = seconds;
+                                ctx.say("Golden block nearby! Break it with your pickaxe.");
+                                break;
+                            }
+                        }
                         audio.play(MiningSound::Break, ctx.settings.get("master_volume", 1).asFloat());
                     }
                     damage = 0;
@@ -992,6 +1017,8 @@ int run(const Options& options) {
                     yardTime += dt;
                 drawYardLife(mine, camera.eye, yardTime);
             }
+            if (game.state.get("_golden_time", 0).asDouble() > 0 && goldenGeneration == mine.generation())
+                renderer.selection(golden, 0, true);
             if (input && hit.mineable && mine.solid(hit.cell))
                 renderer.selection(hit.cell, damage);
             renderer.boss(game.state["boss"], mine.bossOrigin());
