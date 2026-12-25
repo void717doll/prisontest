@@ -1123,7 +1123,7 @@ void Renderer::companion(const PetCompanion& companion, const Json& pet, float y
 }
 
 void Renderer::playerName(const std::string& name, Vec3 feet, float yaw, float pitch, float distance,
-                          bool sneaking, const std::string& role) {
+                          bool sneaking, const std::string& role, const std::string& blocks) {
     if (name.empty() || distance >= (sneaking ? 32.f : 64.f))
         return;
     p->flushUi();
@@ -1145,25 +1145,31 @@ void Renderer::playerName(const std::string& name, Vec3 feet, float yaw, float p
         glDisable(GL_DEPTH_TEST);
     auto line = roleBadge(role);
     line.push_back({line.empty() ? name : " " + name, {1, 1, 1, 1}});
-    float width = 0;
-    for (const auto& span : line)
-        width += textWidth(span.text, 16);
-    const auto drawLine = [&](float alpha) {
-        float x = -width / 2;
-        for (const auto& span : line) {
-            auto ink = span.color;
-            ink.a = alpha;
-            text(x, 0, span.text, ink, 16);
-            x += textWidth(span.text, 16);
+    const auto row = [&](const LoreLine& spans, float y, int size) {
+        float width = 0;
+        for (const auto& span : spans)
+            width += textWidth(span.text, size);
+        auto drawLine = [&](float alpha) {
+            float x = -width / 2;
+            for (const auto& span : spans) {
+                auto ink = span.color;
+                ink.a = alpha;
+                text(x, y, span.text, ink, size);
+                x += textWidth(span.text, size);
+            }
+            p->flushUi();
+        };
+        rect({-width / 2 - 3, y - 1, width + 6, float(size + 5)}, {0, 0, 0, .25f});
+        drawLine(sneaking ? .55f : .13f);
+        if (!sneaking) {
+            glEnable(GL_DEPTH_TEST);
+            drawLine(1);
+            glDisable(GL_DEPTH_TEST);
         }
-        p->flushUi();
     };
-    rect({-width / 2 - 3, -1, width + 6, 21}, {0, 0, 0, .25f});
-    drawLine(sneaking ? .55f : .13f);
-    if (!sneaking) {
-        glEnable(GL_DEPTH_TEST);
-        drawLine(1);
-    }
+    row(line, blocks.empty() ? 0 : -21, 16);
+    if (!blocks.empty())
+        row({{blocks, hexColor("#ffae24")}, {" blocks mined", hexColor("#ffdf86")}}, 0, 13);
     glPopMatrix();
     glPopAttrib();
 }

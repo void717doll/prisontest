@@ -20,6 +20,7 @@ Json defaultSettings() {
     settings["tool_angle"] = 90.0;
     settings["scoreboard_opacity"] = 0.75;
     settings["chat_opacity"] = 0.45;
+    settings["show_block_tags"] = true;
     settings["show_fps"] = false;
     settings["vsync"] = true;
     settings["fullscreen"] = false;

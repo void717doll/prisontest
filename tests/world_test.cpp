@@ -33,6 +33,9 @@ void checkRooftopRun(const Data& data) {
         check(std::abs(edge.x) <= 39.5f && std::abs(edge.z) <= 39.5f && edge.y <= 20,
               "a jump must stay inside the server bounds");
     }
+    for (float x : {-5.5f, -2.f, 1.5f})
+        for (float z : {32.f, 34.f, 37.f})
+            check(std::abs(hub.confinePlayer({x, 1.5f, z}).y - 6) < .001f, "lookout deck must be level");
     Vec3 walker{0, 1.5f, 16};
     for (int step = 0; step < 400; ++step) {
         const float z = step < 200 ? 16 + (step + 1) * .1f : 16 + (399 - step) * .1f;

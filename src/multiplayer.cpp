@@ -171,7 +171,9 @@ void Multiplayer::login(UiContext& ctx, const UiAction& action) {
     ctx.worldError.clear();
     leaving = false;
     serverUrl = ctx.serverUrl;
-    request = std::async(std::launch::async, [action, server = serverUrl] {
+    Json preferences;
+    preferences["showBlockTags"] = ctx.settings.get("show_block_tags", true);
+    request = std::async(std::launch::async, [action, server = serverUrl, preferences] {
         if (fetch(server, "hello", {}, {})["protocol"] != 1)
             throw std::runtime_error("incompatible server");
         Json credentials;
@@ -182,7 +184,7 @@ void Multiplayer::login(UiContext& ctx, const UiAction& action) {
             throw std::runtime_error("invalid session");
         auto assets = fetch(server, "assets", {}, session);
         validate(assets);
-        auto state = fetch(server, "ready", Json(::Json::objectValue), session);
+        auto state = fetch(server, "ready", preferences, session);
         state["world"] = fetch(server, "world", {}, session);
         state["assets"] = std::move(assets);
         state["token"] = session;
@@ -482,6 +484,7 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
         } else if (mine.pendingRemovals())
             body["removed"] = mine.takeRemovals();
     }
+    body["showBlockTags"] = ctx.settings.get("show_block_tags", true);
     body["sneaking"] = ctx.player.crouch > .5f;
     send("play", body);
     return moved;
@@ -576,11 +579,16 @@ void Multiplayer::drawHub(Renderer& renderer, const Mine& mine, const PlayerCame
 
 void Multiplayer::draw(const UiContext& ctx, Renderer& renderer, PlayerRenderState& actor,
                        bool body, float yaw, float pitch, float dt) {
+    const auto blockTag = [&](const Json& profile) {
+        if (!ctx.settings.get("show_block_tags", true).asBool() || !profile["tagBlocks"].isNumeric())
+            return std::string{};
+        return groupedCount(profile["tagBlocks"].asDouble());
+    };
     dress(ctx.assets, ctx.profile["equipped"], actor);
     if (body) {
         renderer.player(actor);
         renderer.playerName(ctx.profile["name"].asString(), actor.feet, yaw, pitch, 0,
-                            actor.crouch > .5f, ctx.profile["role"].asString());
+                            actor.crouch > .5f, ctx.profile["role"].asString(), blockTag(ctx.profile));
     }
     renderer.playerEffect(body ? actor.effect : "", actor.feet, yaw, pitch, dt);
     for (const auto& other : ctx.profile["players"]) {
@@ -616,7 +624,7 @@ void Multiplayer::draw(const UiContext& ctx, Renderer& renderer, PlayerRenderSta
         const auto delta = peer.feet - actor.feet;
         renderer.playerName(other["name"].asString(), peer.feet, yaw, pitch,
                             std::hypot(delta.x, delta.y, delta.z), peer.crouch > .5f,
-                            other["role"].asString());
+                            other["role"].asString(), blockTag(other));
         renderer.playerEffect(peer.effect, peer.feet, yaw, pitch, dt, other["uuid"].asString());
     }
 }

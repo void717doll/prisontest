@@ -683,8 +683,12 @@ void UI::Impl::settings() {
             if (ctx.playing && game.state["quarry_style"]["season"] == id)
                 chrome::selectedTab(draw, tab, brass);
         }
-        pageButton({x, y + 380, half, 36}, "Item Viewer", "itemviewer");
-        pageButton({right, y + 380, half, 36}, "Theme", "theme");
+        const float third = (width - 16) / 3;
+        pageButton({x, y + 380, third, 36}, "Item Viewer", "itemviewer");
+        pageButton({x + third + 8, y + 380, third, 36}, "Theme", "theme");
+        Rect tags{x + 2 * third + 16, y + 380, third, 36};
+        toggle(tags, "Block tags", "show_block_tags");
+        hints.push_back({tags, "Show and share blocks mined below multiplayer names."});
     } else if (settingsTab == "Sound") {
         slider({x, y, width, 42}, "Master volume", "master_volume", 0, 1, "%", 100);
         button({x, y + 58, half, 36}, "Mute", [this] {
@@ -2298,6 +2302,7 @@ void UI::Impl::help() {
             add("/cosmetics", "Equip or remove cosmetics.");
             add("/seen <player>", "Show when a player was last online.");
             add("Connecting", info["connect"].asString());
+            add("Block tags", info["block_tags"].asString());
             add("Chat", info["sharing"].asString());
             if (staff) {
                 add("/mute, /ban, /banip <player> [time] [reason]", "Use 3m or 3 minutes. Omit time for permanent.");

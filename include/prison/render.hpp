@@ -70,7 +70,7 @@ class Renderer {
     void unclip();
     void world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov);
     void playerName(const std::string& name, Vec3 feet, float yaw, float pitch, float distance,
-                    bool sneaking, const std::string& role);
+                    bool sneaking, const std::string& role, const std::string& blocks);
     void playerEffect(const std::string& id, Vec3 feet, float yaw, float pitch, float dt,
                       const std::string& uuid = "");
     void selection(Cell cell, float progress, bool golden = false);

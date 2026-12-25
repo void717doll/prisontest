@@ -20,7 +20,10 @@ Color leafTint(Vec3 centre) {
     return shades[hash(key) % std::size(shades)];
 }
 
-// The same two triangles supply the visible slope and the roots of each plant.
+float trailCenter(float z) {
+    return 4 * std::sin(std::clamp(z - 17, 0.f, 15.f) * .23f);
+}
+
 struct Hills {
     float left, right, back, front, tower;
     bool plaza = false;
@@ -39,8 +42,17 @@ struct Hills {
                                     clearing(a - 5, std::abs(z + 13) - 27)});
         const float distance = std::max(0.f, gap);
         const float ridge = .36f + .09f * std::sin(.23f * x + .15f * z) + .08f * std::cos(.27f * z - .1f * x);
-        return 1.5f + std::min(distance, 20.f) * ridge +
-               std::min(distance * .3f, 1.f) * .32f * std::sin(.68f * x + .4f * z);
+        const float natural = 1.5f + std::min(distance, 20.f) * ridge +
+                              std::min(distance * .3f, 1.f) * .32f * std::sin(.68f * x + .4f * z);
+        if (z <= 17)
+            return natural;
+        // grade the entire width of the path, then blend its shoulders back into the meadow.
+        const float t = std::clamp((z - 17) / 15, 0.f, 1.f);
+        const float grade = 1.5f + 4.5f * t * t * (3 - 2 * t);
+        const float path = std::abs(x - trailCenter(z)) - 3;
+        const float deck = clearing(std::abs(x + 2) - 4, std::abs(z - 35) - 3);
+        const float shoulder = std::clamp(std::min(std::max(path, z - 32), deck) / 6, 0.f, 1.f);
+        return grade + (natural - grade) * shoulder;
     }
 
     bool foundation(float x, float z) const {
@@ -59,6 +71,7 @@ struct Hills {
         return .5f + distance * ridge + std::min(1.f, distance * .4f) * .3f * std::sin(.68f * x + .4f * z);
     }
 
+    // sample the same two triangles as the visible slope.
     Vec3 ground(float x, float z) const {
         const float x0 = left + std::floor(x - left), z0 = back + std::floor(z - back);
         const float u = x - x0, v = z - z0;
@@ -78,13 +91,13 @@ int gardenTile(float x, float z) {
         return TerrainTimberTile;
     if (radius < 5)
         return radius < 3 ? TerrainPavingTile : radius < 4 ? TerrainCopperTile : TerrainTrimTile;
-    if (z > 37 || z < -33)
-        return TerrainGrassTile;
-    if (z > 31 && std::hypot(x + 2, z - 34) < 3)
+    if (z >= 32 && z < 38 && x >= -6 && x < 2)
         return TerrainTimberTile;
+    if (z >= 32 || z < -33)
+        return TerrainGrassTile;
     const float cross = std::abs(z - 6 - std::sin(x * .28f) * 1.6f);
     const float lane = std::abs(a - 26);
-    const float trail = std::abs(x - (z > 17 ? 4 * std::sin((z - 17) * .23f) : 0.f));
+    const float trail = std::abs(x - trailCenter(z));
     if (radius < 10)
         return radius > 9 ? TerrainTrimTile : TerrainSandstoneTile;
     if ((lane < 1.6f && z > -16 && z < 7) || (cross < 1.8f && a < 28) || trail < 2)
@@ -269,7 +282,9 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
             const int key = 137 + 13 * i;
             const float x = 78 * random(key) - 39, z = 78 * random(key + 1) - 39;
             const auto foot = hills.ground(x, z);
-            if (foot.y < 2.35f || gardenTile(x, z) != TerrainGrassTile)
+            if (foot.y < 2.35f || gardenTile(x, z) != TerrainGrassTile ||
+                (z > 28 && z < 41 && std::abs(x + 2) < 7) ||
+                (z > 17 && std::abs(x - trailCenter(z)) < 3.5f))
                 continue;
             if (i % 3 == 0) {
                 const bool rock = i % 2 == 0;
