@@ -1,11 +1,29 @@
 # prisontest
 
-a singleplayer prison mining game. mine stone for money and ore for tokens.
+**multiplayer in development** · `multiplayer-wip`
+
+mine stone for money and ore for tokens.
 spend tokens on your pickaxe and money on ranks. reach rank Z to prestige
 and start again with your gear.
 
-[download prisontest](https://github.com/void717doll/prisontest/releases)
-for windows, macos or linux. the game runs offline.
+[download a release](https://github.com/void717doll/prisontest/releases)
+for windows, macos or linux, or [build this branch](#build) to test multiplayer.
+
+## multiplayer
+
+1. open **Multiplayer** and enter the server address and port. for a test
+   server running on your computer, use `127.0.0.1` and port `8787`.
+2. register or log in on that server. the client and server must use the
+   same protocol version.
+3. type `/mine` to enter your mine or `/spawn` to return to the hub.
+
+to mine together, invite a friend with `/mine invite <player>`. they can
+join with `/mine go <your name>`. broken blocks and resets are shared.
+each player keeps their own rewards and rank.
+
+use `/mine add <player>` for ongoing access and `/mine kick <player>` to
+revoke it. type `[item]` or `[inv]` in chat to share your held item or
+inventory. open `/cosmetics` to equip skins, wings, capes, effects and tags.
 
 ### additional builds
 
@@ -17,7 +35,7 @@ on bsd, extract the archive and run `./bin/prisontest` from the extracted direct
 
 ## playing
 
-choose **Singleplayer** and create a world. the tutorial walks you through
+for solo play, choose **Singleplayer** and create a world. the tutorial walks you through
 your first pickaxe upgrade and rank.
 
 | control | action |
