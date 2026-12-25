@@ -56,7 +56,7 @@ def check(root):
     costs = [row["cost"] for row in ranks]
     require(all(numeric(cost) for cost in costs) and costs == sorted(costs), "ranks: invalid costs")
     for row in ranks:
-        if row["name"] not in ("F", "M", "S", "Z"):
+        if row["name"] not in ("F", "M", "S", "U", "Z"):
             require("reward" not in row and "reward_label" not in row, "ranks: unexpected reward")
             continue
         require(type(row.get("reward_prestige")) is int and

@@ -117,7 +117,7 @@
       "currency": "sapphires",
       "cost_curve": "linear",
       "base_cost": 1000000,
-      "step": 50000,
+      "step": 500000,
       "late_cost_scaling": {
         "start": 100,
         "multiplier": 1.0,

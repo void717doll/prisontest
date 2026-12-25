@@ -563,7 +563,7 @@ void UI::Impl::prestigeShop() {
     draw.text(x + 451, box.y + 63, compact(perks), brass, 16);
     draw.rect({x, box.y + 97, box.w - 44, 1}, outline);
     draw.text(x, box.y + 111, "Mining bonus", brass, 14);
-    draw.text(x + 208, box.y + 111, "Upgrade · +5%", brass, 14);
+    draw.text(x + 208, box.y + 111, "Upgrade", brass, 14);
     draw.text(x + 416, box.y + 111, "Rebirth · +25%", brass, 14);
     float y = box.y + 144;
     for (const std::string kind : {"money", "token", "xp"}) {
@@ -571,8 +571,8 @@ void UI::Impl::prestigeShop() {
         const int level = game.state["prestige_shop"][kind].asInt();
         const auto choices = progressCount(game.state["rebirth_perks"][kind]);
         const bool maxed = level >= Game::PrestigeShopCap;
-        label(x, y, name + "  +" + compact(level * 5 + choices * 25) + "%");
-        label(x, y + 23, "Lv " + std::to_string(level) + "/" + std::to_string(Game::PrestigeShopCap) +
+        label(x, y, name + "  +" + compact(Game::shopPercent(level) + choices * 25) + "%");
+        label(x, y + 23, "Lv " + std::to_string(level) +
                          " · " + compact(choices) + (choices == 1 ? " perk" : " perks"), 13);
         button({x + 204, y, 180, 40}, maxed ? "Max" : "Buy · " + std::to_string(level + 1) + " PP",
                [this, kind] {
@@ -593,13 +593,13 @@ void UI::Impl::prestigeShop() {
     }
     draw.rect({x, box.y + 336, box.w - 44, 1}, outline);
     label(x, box.y + 352, "Earn 1 PP per prestige and 1 permanent choice per rebirth.", 14);
-    draw.text(x, box.y + 378, pendingPerk.empty() ? "Perks stack. Choose a bonus to review it."
-                                                 : "Click Confirm to spend a choice. This cannot be undone.",
+    draw.text(x, box.y + 378, pendingPerk.empty() ? "Shop levels give +5% each through 25, then taper."
+                                                 : "First perk extends its Rush by 15s. Confirm is permanent.",
               pendingPerk.empty() ? foreground : brass, 14);
 }
 
 void UI::Impl::rankRewards() {
-    const Rect box = panel("Prestige Rewards", 510, 390);
+    const Rect box = panel("Prestige Rewards", 510, 462);
     const float x = box.x + 24;
     const auto total = progressCount(game.state["total_prestige"]);
     draw.text(x, box.y + 59, "Lifetime prestiges: " + blockCount(total), brass, 14);

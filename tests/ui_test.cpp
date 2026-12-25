@@ -206,7 +206,7 @@ void rankRewards(Fixture& f) {
     const auto pick = panel(490, 530);
     f.click({pick.x + 390, pick.y + 265});
     check(f.ui.menu() == "rank_rewards", "pickaxe opens rank rewards");
-    const auto box = panel(510, 390);
+    const auto box = panel(510, 462);
     const Point claim{box.x + box.w - 78, box.y + 120};
     f.click(claim);
     check(!f.game.rankRewardClaimed(5), "prestige rewards start locked");

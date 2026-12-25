@@ -26,6 +26,8 @@ add_library(prison_core
 target_include_directories(prison_core PUBLIC include)
 target_link_libraries(prison_core PUBLIC PkgConfig::JSONCPP Threads::Threads)
 target_compile_options(prison_core PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(economy_sim EXCLUDE_FROM_ALL tools/economy_sim.cpp)
+target_link_libraries(economy_sim PRIVATE prison_core)
 if(PRISON_SANITIZE)
     target_compile_options(prison_core PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
     target_link_options(prison_core PUBLIC -fsanitize=address,undefined)

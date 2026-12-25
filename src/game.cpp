@@ -292,10 +292,14 @@ double scaledCost(const Game& game, double base) {
     const double growth = field(game.data.balance, "prestige_cost_growth_per_level", .1);
     const double power = std::max(1.0, field(game.data.balance, "prestige_cost_growth_power", 7));
     const double total = field(game.state, "total_prestige", progressLimit, progressLimit);
-    const double factor = 1.0 + total * growth;
-    if (!std::isfinite(factor) || power * std::log(factor) >= std::log(cap(game) / base))
+    // keep the curve continuous when the first rebirth ends the opening climb.
+    const double cycle = integer(game.data.balance, "prestiges_per_rebirth", 101);
+    const double opening = 1 + std::min(total, cycle) * growth;
+    const double latePower = field(game.data.balance, "rebirth_cost_growth_power", power);
+    const double factor = std::pow(opening, power) * std::pow((1 + total * growth) / opening, latePower);
+    if (!std::isfinite(factor))
         return cap(game);
-    return std::max(base, std::floor(currency(game, base * std::pow(factor, power))));
+    return std::max(base, std::floor(currency(game, base * factor)));
 }
 double priceScale(const Game& game, int level) {
     const Json& p = game.data.enchants["progression_scaling"];
@@ -673,10 +677,13 @@ void awardBlocks(Game& game, int removed) {
         }
     }
 }
-double procChance(const Game& game, const std::string& id, int level) {
+} // namespace
+
+double Game::procChance(const std::string& id) const {
+    const int level = activeEnchantLevel(id);
     if (level <= 0)
         return 0;
-    const Json& cfg = game.data.enchants["effects"][id];
+    const Json& cfg = data.enchants["effects"][id];
     if (id == "explosive") {
         double chance = .004;
         if (level >= 10)
@@ -695,7 +702,6 @@ double procChance(const Game& game, const std::string& id, int level) {
                           level * field(cfg, (id + "_proc_per_level").c_str()),
                       0.0, std::min(1.0, field(cfg, (id + "_proc_cap").c_str())));
 }
-} // namespace
 
 Game::Game(const Data& source) : data(source) {
     newWorld();
@@ -1138,6 +1144,10 @@ Result Game::buyPermanent(const std::string& kind, bool perk) {
     return {true, "Permanent " + kind + " bonus increased."};
 }
 
+double Game::shopPercent(int level) {
+    return level <= 25 ? 5.0 * level : 125 + 5 * std::sqrt(level - 25);
+}
+
 double Game::boost(const std::string& type) const {
     const std::string kind = rewardKind(type);
     if (kind.empty())
@@ -1180,7 +1190,7 @@ double Game::boost(const std::string& type) const {
     value *= 1 + mutationBonus(kind);
     // A matching crystal raises the ceiling too, so high tiers still stack at late prestiges.
     const double limit = field(data.balance, (kind + "_effective_multiplier_cap").c_str(), 1e20);
-    const double permanent = 1 + .05 * progressCount(state["prestige_shop"][kind]) +
+    const double permanent = 1 + shopPercent(progressCount(state["prestige_shop"][kind], PrestigeShopCap)) / 100 +
                              .25 * progressCount(state["rebirth_perks"][kind]);
     return currency(*this, std::min(value, limit * (1 + crystals)) * permanent);
 }
@@ -1360,10 +1370,13 @@ Result Game::prestige(bool confirmed) {
         return {false, "Prestige limit reached."};
     const int next = nextPrestigeLevel();
     state["money"] = boolean(data.balance, "clear_money_on_prestige", true) ? 0.0 : std::floor(money - cost);
-    const std::string rewardKey = std::to_string(static_cast<::Json::Int64>(total) + 1);
+    const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
+    const int milestone = static_cast<int>(std::fmod(total, cycle)) + 1;
+    const auto rewardKey = std::to_string(milestone);
+    const double rewardScale = 1 + std::floor(std::log2(1 + std::floor(total / cycle)));
     const double tokens = field(state, "tokens");
     state["tokens"] = std::floor(currency(
-        *this, tokens + field(data.balance["prestige_token_rewards"], rewardKey.c_str())));
+        *this, tokens + rewardScale * field(data.balance["prestige_token_rewards"], rewardKey.c_str())));
     addStatistic("tokens_earned", state["tokens"].asDouble() - tokens);
     completePrestigeRecord();
     state["total_prestige"] = total + 1;
@@ -1372,12 +1385,10 @@ Result Game::prestige(bool confirmed) {
     state["rank_index"] = 0;
     updateDerived(*this);
     std::string message = "Prestige P" + std::to_string(next) + ".";
-    const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
     if (next == 0)
         message += " Choose a permanent perk in /perks.";
     else if (total == 0)
         message += " Spend prestige points in /prestigeshop.";
-    const int milestone = static_cast<int>(std::fmod(total, cycle)) + 1;
     for (const auto& rank : data.ranks)
         if (integer(rank, "reward_prestige") == milestone) {
             message += " New reward in /rankrewards.";
@@ -1648,6 +1659,11 @@ Result Game::prestigeParts() {
     return {true, "Parts prestiged. Equipped parts consumed."};
 }
 
+int Game::rushDuration(int kind) const {
+    const char* track = kind == 1 ? "money" : kind == 2 ? "token" : "xp";
+    return RushSeconds + (progressCount(state["rebirth_perks"][track]) ? 15 : 0);
+}
+
 double Game::rampageBonus() const {
     if (field(state, "_rampage_remaining") <= 0)
         return 0;
@@ -1756,7 +1772,7 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
             state["_rush_blocks"] = mined % RushBlocks;
             if (mined == RushBlocks) {
                 state["_rush_kind"] = integer(state, "_rush_kind") % 3 + 1;
-                state["_rush_remaining"] = RushSeconds;
+                state["_rush_remaining"] = rushDuration(integer(state, "_rush_kind"));
             }
         }
         tutorialEvent("mined");
@@ -1766,7 +1782,7 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
         for (const char* id : {"explosive", "jackhammer", "veinminer", "drill"}) {
             const int level = activeEnchantLevel(id);
             if (level > 0 &&
-                unit(*this) < std::min(1.0, procChance(*this, id, level) * endgameMultiplier("rage"))) {
+                unit(*this) < std::min(1.0, procChance(id) * endgameMultiplier("rage"))) {
                 recordEnchantProc(id);
                 reward.procs.push_back({id, level});
             }

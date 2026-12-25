@@ -42,13 +42,16 @@ class Game {
     double statistic(const std::string& id) const;
     void recordEnchantProc(const std::string& id);
     double enchantProcCount(const std::string& id) const;
-    static constexpr int PrestigeShopCap = 25;
+    static constexpr int PrestigeShopCap = 134164078; // largest level payable with MaxProgress points
+    static double shopPercent(int level);
     ::Json::Int64 permanentBalance(bool perk) const;
     Result buyPermanent(const std::string& kind, bool perk);
     double blocksPerMinute() const;
     void recordMiningIncome(double money, double tokens, int blocks = 0);
     void recordEnchantPayout(const std::string& id, const std::string& wallet, double amount);
     Json captureRewardContext() const;
+    double procChance(const std::string& id) const;
+    int rushDuration(int kind) const;
     double rampageBonus() const;
     void loadBoss();
     bool spawnBoss(bool development = false);

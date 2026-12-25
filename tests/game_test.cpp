@@ -457,6 +457,8 @@ void permanentUpgrades(const prison::Data& data) {
     check(game.permanentBalance(true) == 0 && game.permanentBalance(false) == 98 &&
               game.state["points"].asDouble() == 77, "permanent costs persist independently of mining points");
     near(game.boost("xp"), game.boost("money") * 1.25, "perk survives reload");
+    check(game.rushDuration(3) == 60 && game.rushDuration(1) == 45, "only matching rush extends");
+    near(prison::Game::shopPercent(29), 135, "shop tapers after level 25");
     for (int i = 0; i < 16; ++i) {
         game.state["playtime_seconds"] = 60 * i;
         game.recordMiningIncome(10, 20, 3);
@@ -1111,7 +1113,7 @@ int main(int argc, char** argv) {
         check(game.prestige(true).ok, "confirmed prestige");
         near(game.state["money"].asDouble(), 0, "prestige clears money");
         near(game.state["tokens"].asDouble(), 100000000, "first prestige token milestone");
-        near(game.rankCost(1), 2923, "lifetime prestige rank price growth");
+        near(game.rankCost(1), 2154, "lifetime prestige rank price growth");
         game.state["rank_index"] = 25;
         game.state["prestige_level"] = 100;
         game.state["total_prestige"] = 100;
@@ -1119,6 +1121,14 @@ int main(int argc, char** argv) {
         check(game.rebirth(true).ok && game.state["rebirth"].asDouble() == 1 &&
                   game.state["prestige_level"].asInt() == 0,
               "prestige cycle automatically rebirths");
+        const double previousTokens = game.state["tokens"].asDouble();
+        game.state["money"] = 1e30;
+        game.state["rank_index"] = 25;
+        near(game.prestigeCost(), 2 * game.rankCost(25), "stable prestige fee");
+        check(game.prestige(true).ok, "second cycle starts");
+        near(game.state["tokens"].asDouble(), previousTokens + 200000000, "cycle token grant");
+        check(game.rankRewardPending(20) == 1 && game.rankRewardPreview(20)["item"]["tier"] == 10,
+              "p75 crystal carries into next cycle");
         game.state["total_prestige"] = 9e15;
         check(std::isfinite(game.rankCost(25)) && game.rankCost(25) == 9e33,
               "extreme progression cost saturates before pow overflow");

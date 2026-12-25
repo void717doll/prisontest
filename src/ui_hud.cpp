@@ -37,7 +37,7 @@ Rect UI::Impl::bossBars() {
     if (rushTime > 0)
         bars.push_back({std::string(RushLabels[game.state["_rush_kind"].asInt()]) + " · " +
                             std::to_string(int(std::ceil(rushTime))) + "s",
-                        rushTime / RushSeconds, hexColor("#ffcc44")});
+                        rushTime / game.rushDuration(game.state["_rush_kind"].asInt()), hexColor("#ffcc44")});
     const double rampageTime = game.state.get("_rampage_remaining", 0).asDouble();
     if (rampageTime > 0 && game.rampageBonus() > .1) {
         const double duration = game.data.balance["rampage"].get("idle_seconds", 30).asDouble();

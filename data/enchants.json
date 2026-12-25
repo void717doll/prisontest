@@ -188,7 +188,7 @@
         "750": 16.0
       },
       "max": 1000,
-      "required_pickaxe_level": 175
+      "required_pickaxe_level": 75
     },
     "veinminer": {
       "label": "Veinminer",

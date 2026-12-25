@@ -107,13 +107,13 @@
           "title": "Ranks and prestige",
           "body": [
             "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. Rank changes upgrade the remaining blocks in place. At rank Z, open /prestige to review the cost.",
-            "open Prestige shop on the pickaxe or use /prestigeshop or /perks. every prestige earns one prestige point, separate from mining points. upgrade money, tokens or XP by 5% per level. levels cost 1 through 25 points per track.",
-            "each rebirth grants a permanent +25% choice for money, tokens or XP. click twice to confirm. perks stack with shop levels and unused choices carry over. existing worlds receive credit for past progress.",
+            "open Prestige shop on the pickaxe or use /prestigeshop or /perks. every prestige earns one prestige point, separate from mining points. the next level on each track costs its level in points. money, tokens and XP gain 5% per level through 25. later levels add 5% times the square root of levels above 25.",
+            "each rebirth grants a permanent +25% choice for money, tokens or XP. the first choice on each track extends its matching mining Rush from 45 to 60 seconds. click twice to confirm. perks stack with shop levels and unused choices carry over. existing worlds receive credit for past progress.",
             "open Prestige rewards on your pickaxe or use /rankrewards. manual and automatic prestiges count. every rebirth repeats the milestones and unclaimed items carry over.",
-            "P10 gives a rename token and 15 points. P25 gives 6 hours of automine time and 25 points. P50 gives 16 tier 20 mine bombs and 50 points.",
+            "P10 gives a rename token and 15 points. P25 gives 6 hours of automine time and 25 points. P50 gives 16 tier 20 mine bombs and 50 points. P75 gives a tier 10 crystal and 75 points. its tier grows on the same schedule as the rebirth crystal.",
             "rebirth 1 gives an unidentified tier 12 crystal and 125 points. the crystal gains one tier at rebirths 2, 4, 8 and every doubling after that. each new cycle adds 50% of the original points to every milestone, rounded down. stacked rewards pay out oldest first.",
             "In Settings under Gameplay, Auto Rank Up buys every affordable rank while mining rewards are still coming in. Auto Prestige spends your money at rank Z once you can afford the fee and pending enchant and bomb rewards have settled. It clears your cash and includes rebirths. Both switches start off in each world.",
-            "Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
+            "The prestige fee stays at twice the cost of rank Z. After 101 prestiges, you rebirth and price growth slows. Automatic token payouts repeat each cycle at P1, 2, 3, 5, 10, 15, 20, 30, 40, 50, 75 and 100. Payouts rise to 2x in cycle 2, 3x in cycle 4 and gain another step at each doubling. Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
           ],
           "keywords": [
             "rank",
@@ -227,7 +227,7 @@
           "title": "Sapphires and Rubies",
           "body": [
             "At pickaxe level 10, buy SapphireGreed for 25,000 tokens. Its price grows 2.5 times as fast in percentage terms as Token Greed. At level 40, spend 3 million sapphires on RubyGreed.",
-            "Mine directly with your pickaxe to find gems. The base rises from 1 million by another million at prestige 1, 3, 7, 15 and so on. Each extra Greed level adds 2% of the base for that gem. Token boosts apply too. Area enchants, bombs and automining do not roll gems or robot fuel.",
+            "Jackhammer unlocks at pickaxe level 75. The first level costs 1 million sapphires. Each further level adds 500,000 to the base price before late scaling. Mine directly with your pickaxe to find gems. The base rises from 1 million by another million at prestige 1, 3, 7, 15 and so on. Each extra Greed level adds 2% of the base for that gem. Token boosts apply too. Area enchants, bombs and automining do not roll gems or robot fuel.",
             "Drill digs toward the mine floor. FuelFinder supplies robots, and Jackpot can uncover items. Bought upgrades and gem balances survive prestige and rebirth."
           ],
           "keywords": [
