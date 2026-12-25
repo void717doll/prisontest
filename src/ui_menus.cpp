@@ -90,19 +90,48 @@ void UI::Impl::title() {
 }
 
 void UI::Impl::multiplayer() {
-    const auto box = panel("Multiplayer", 520, 330);
+    const auto box = panel(registering ? "Register" : "Multiplayer", 520, registering ? 380 : 330);
     const float x = box.x + 24, y = box.y + 60;
     label(x, y, std::getenv("PRISON_OFFICIAL") ? "api.prisontest.com" : "api.prisontest.localhost:8787");
     input({x, y + 34, 472, 38}, "account", "Username (3-16 letters, numbers or _)");
     input({x, y + 84, 472, 38}, "password", "Password (12-128 characters)");
-    const auto submit = [this](const std::string& kind) {
-        ctx.actions.push_back({kind, inputs["account"], inputs["password"]});
+    if (registering)
+        input({x, y + 134, 472, 38}, "confirm_password", "Re-enter password");
+    const float buttonsY = y + (registering ? 196 : 146);
+    const auto submit = [this] {
+        if (registering && inputs["password"] != inputs["confirm_password"]) {
+            ctx.worldError = "Passwords do not match.";
+            inputs.erase("confirm_password");
+            field = "confirm_password";
+            SDL_StartTextInput();
+            return;
+        }
+        ctx.actions.push_back({registering ? "register" : "login", inputs["account"], inputs["password"]});
         inputs.erase("password");
+        inputs.erase("confirm_password");
+        field.clear();
+        SDL_StopTextInput();
         ctx.connecting = true;
     };
-    button({x, y + 146, 230, 38}, "Login", [submit] { submit("login"); }, !ctx.connecting);
-    button({x + 242, y + 146, 230, 38}, "Register", [submit] { submit("register"); }, !ctx.connecting);
-    paragraph(x, y + 202, 472, ctx.connecting ? "Connecting..." : ctx.worldError, 14);
+    button({x, buttonsY, 230, 38}, registering ? "Back to login" : "Login", [this, submit] {
+        if (!registering)
+            return submit();
+        registering = false;
+        ctx.worldError.clear();
+        inputs.erase("password");
+        inputs.erase("confirm_password");
+        field.clear();
+        SDL_StopTextInput();
+    }, !ctx.connecting);
+    button({x + 242, buttonsY, 230, 38}, registering ? "Create account" : "Register", [this, submit] {
+        if (registering)
+            return submit();
+        registering = true;
+        ctx.worldError.clear();
+        field = inputs["account"].empty() ? "account" : inputs["password"].empty() ? "password" : "confirm_password";
+        SDL_StartTextInput();
+    }, !ctx.connecting);
+    paragraph(x, buttonsY + 56, 472, ctx.connecting ? "Connecting..." : ctx.worldError, 14);
 }
 
 void UI::Impl::cosmetics() {
@@ -133,7 +162,7 @@ void UI::Impl::cosmetics() {
             const auto id = it.name();
             const auto& owned = profile["owned"];
             const bool have = std::find(owned.begin(), owned.end(), Json(id)) != owned.end();
-            if (!have && (item.isMember("secret") || item.isMember("month")))
+            if (!have && (item.isMember("secret") || item.isMember("month") || item.isMember("role")))
                 continue;
             if (item["slot"] == "tag")
                 loreLine(list.x, y + 6, chatTag(item), 15);
@@ -261,13 +290,19 @@ void UI::Impl::importWorld() {
 }
 
 void UI::Impl::pause() {
-    Rect box = panel(ctx.online ? "Multiplayer" : "Game Paused", 370, 400);
+    Rect box = panel(ctx.online ? "Multiplayer" : "Game Paused", 370, ctx.online && !inHub() ? 448 : 400);
     float x = box.x + 28, y = box.y + 67, width = box.w - 56;
     label(x, box.y + 49, fitWorldText(ctx.worldName, width, 14), 14);
     pageButton({x, y, width, 38}, "Back to Game", "");
     pageButton({x, y + 48, width, 38}, "Settings", "settings");
     pageButton({x, y + 96, width, 38}, "Help", "help");
     if (ctx.online) {
+        const float half = (width - 8) / 2;
+        if (!inHub()) {
+            pageButton({x, y + 144, half, 38}, "Tutorial", "tutorial");
+            pageButton({x + half + 8, y + 144, half, 38}, "Statistics", "statistics");
+            y += 48;
+        }
         pageButton({x, y + 144, width, 38}, "Cosmetics", "cosmetics");
         button({x, y + 192, width, 38}, ctx.profile["mine"].asBool() ? "Spawn" : "My mine", [this] {
             action("say", ctx.profile["mine"].asBool() ? "/spawn" : "/mine");
@@ -2103,14 +2138,22 @@ void UI::Impl::searchHelp() {
 }
 
 void UI::Impl::help() {
-    if (ctx.online) {
-        const auto box = panel("Multiplayer help", 560, 318);
+    if (inHub()) {
+        const bool staff = ctx.profile["role"] == "Developer" || ctx.profile["role"] == "Moderator";
+        const auto box = panel("Multiplayer help", 560, staff ? 480 : 360);
         const float x = box.x + 24, y = box.y + 64;
         label(x, y, "T opens chat. Press F5 to change your view.");
         label(x, y + 42, "/spawn   Return to the shared plaza.");
         label(x, y + 84, "/mine   Visit your private mine.");
         label(x, y + 126, "/cosmetics   Equip your server unlocks.");
-        paragraph(x, y + 170, 510, "Hold left-click to mine. Your mine refills after 3,000 blocks. Earn capes by mining.", 15);
+        label(x, y + 168, "/seen <player>   Show when a player was last online.");
+        paragraph(x, y + 212, 510, "Use /mine to play. Press E for inventory, M for your pickaxe or /help for gameplay commands.", 15);
+        if (staff) {
+            draw.text(x, y + 274, "Staff commands", brass, 16);
+            label(x, y + 304, "/mute  /ban  /banip   <player> [time] [reason]", 15);
+            label(x, y + 334, "/unmute  /unban  /unbanip   <player>", 15);
+            label(x, y + 364, "3m or 3 minutes. No time means permanent.", 15);
+        }
         return;
     }
     Rect box = panel("Help", 730, 570);

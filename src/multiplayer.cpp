@@ -1,3 +1,4 @@
+#include "mine_session.hpp"
 #include "prison/multiplayer.hpp"
 #include <curl/curl.h>
 #include <sstream>
@@ -6,7 +7,7 @@ namespace prison {
 namespace {
 size_t receive(char* bytes, size_t size, size_t count, void* ptr) {
     auto& text = *static_cast<std::string*>(ptr);
-    if (size * count > 1024 * 1024 - text.size())
+    if (size * count > 64 * 1024 * 1024 - text.size())
         return 0;
     text.append(bytes, size * count);
     return size * count;
@@ -18,10 +19,12 @@ Json fetch(const std::string& path, const Json& body, const std::string& token) 
         throw std::runtime_error("network unavailable");
     auto* handle = curl.get();
     const bool local = !std::getenv("PRISON_OFFICIAL");
-    const std::string url = (local ? "http://api.prisontest.localhost:8787/v1/" :
+    const std::string host = std::getenv("PRISON_LOCAL_TEST") ? "api.prisontest.localhost:18787" :
+                                                           "api.prisontest.localhost:8787";
+    const std::string url = (local ? "http://" + host + "/v1/" :
                                       "https://api.prisontest.com/v1/") + path;
     curl_easy_setopt(handle, CURLOPT_URL, url.c_str());
-    auto* hosts = curl_slist_append(nullptr, "api.prisontest.localhost:8787:127.0.0.1");
+    auto* hosts = curl_slist_append(nullptr, (host + ":127.0.0.1").c_str());
     if (local) {
         curl_easy_setopt(handle, CURLOPT_RESOLVE, hosts);
         curl_easy_setopt(handle, CURLOPT_NOPROXY, "*");
@@ -30,28 +33,34 @@ Json fetch(const std::string& path, const Json& body, const std::string& token) 
     if (!token.empty())
         headers = curl_slist_append(headers, ("Authorization: Bearer " + token).c_str());
     curl_easy_setopt(handle, CURLOPT_HTTPHEADER, headers);
-    const auto data = ::Json::writeString(::Json::StreamWriterBuilder(), body);
+    ::Json::StreamWriterBuilder writer;
+    writer["indentation"] = "";
+    const auto data = ::Json::writeString(writer, body);
     if (!body.isNull())
         curl_easy_setopt(handle, CURLOPT_POSTFIELDS, data.c_str());
-    if (path == "me/equipped")
+    if (path == "me/equipped" || (path == "world" && !body.isNull()))
         curl_easy_setopt(handle, CURLOPT_CUSTOMREQUEST, "PUT");
     std::string text;
     curl_easy_setopt(handle, CURLOPT_TIMEOUT_MS, 5000L);
     curl_easy_setopt(handle, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(handle, CURLOPT_WRITEFUNCTION, receive);
     curl_easy_setopt(handle, CURLOPT_WRITEDATA, &text);
-    auto status = curl_easy_perform(handle);
+    auto transfer = curl_easy_perform(handle);
     curl_slist_free_all(headers);
     curl_slist_free_all(hosts);
-    if (status != CURLE_OK)
+    if (transfer != CURLE_OK)
         throw std::runtime_error("server unavailable");
     std::istringstream stream(text);
     Json result;
     stream >> result;
     if (!result.isObject())
         throw std::runtime_error("invalid server response");
-    if (result.isMember("error") && result["error"].isString())
+    long status = 0;
+    curl_easy_getinfo(handle, CURLINFO_RESPONSE_CODE, &status);
+    if (status != 200 && result.isMember("error") && result["error"].isString())
         throw std::runtime_error(result["error"].asString());
+    if (status != 200)
+        throw std::runtime_error("server request failed");
     return result;
 }
 
@@ -106,6 +115,7 @@ void Multiplayer::login(UiContext& ctx, const UiAction& action) {
         auto assets = fetch("assets", {}, session);
         validate(assets);
         auto state = fetch("ready", Json(::Json::objectValue), session);
+        state["world"] = fetch("world", {}, session);
         state["assets"] = std::move(assets);
         state["token"] = session;
         return state;
@@ -114,6 +124,29 @@ void Multiplayer::login(UiContext& ctx, const UiAction& action) {
 
 void Multiplayer::send(std::string path, Json body) {
     request = std::async(std::launch::async, fetch, path, body, token);
+}
+
+void Multiplayer::save(Json snapshot, bool async) {
+    if (upload.valid()) {
+        if (async && upload.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+            return;
+        // a final synchronous save supersedes any failed background upload.
+        if (async)
+            upload.get();
+        else
+            upload.wait();
+        upload = {};
+    }
+    if (async)
+        upload = std::async(std::launch::async, fetch, "world", std::move(snapshot), token);
+    else
+        fetch("world", snapshot, token);
+}
+
+void Multiplayer::reportDig(Cell cell) {
+    mined = Json();
+    for (int value : {cell.x, cell.y, cell.z})
+        mined.append(value);
 }
 
 void Multiplayer::queue(const UiAction& action) {
@@ -128,14 +161,16 @@ void Multiplayer::leave(UiContext& ctx) {
     ctx.messages.clear();
     ctx.profile = ctx.assets = Json();
     pending.clear();
-    if (!request.valid() && !token.empty()) {
+    mined = Json();
+    if (!token.empty()) {
+        if (request.valid())
+            request.wait();
         send("logout", Json(::Json::objectValue));
         token.clear();
     }
 }
 
-bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& position, float& yaw,
-                         const Hit& hit, bool mining) {
+bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& position, float& yaw) {
     bool moved = false;
     if (request.valid()) {
         if (request.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
@@ -152,47 +187,63 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
             }
             if (joining) {
                 state.removeMember("assets", &ctx.assets);
-                game.newWorld(false);
-                game.state["tutorial"]["status"] = "skipped";
+                Json world;
+                state.removeMember("world", &world);
+                if (world.empty()) {
+                    game.newWorld(false);
+                    game.state["tutorial"]["status"] = "skipped";
+                } else {
+                    world["devmode"] = false;
+                    game.loadSnapshot(world);
+                }
                 ctx.messages.clear();
                 ctx.online = ctx.playing = true;
                 ctx.connecting = false;
-                ui.open("");
             }
+            if (!joining && state["teleport"].asBool() && ctx.profile["mine"].asBool() && beforeTravel)
+                beforeTravel();
             ctx.profile = std::move(state);
             const auto& profile = ctx.profile;
             if (profile["teleport"].asBool()) {
                 const bool hub = !profile["mine"].asBool();
                 ctx.worldName = hub ? "Spawn" : profile["name"].asString() + "'s mine";
-                Json options;
-                options["hub"] = hub;
-                mine.setQuarryStyle(Json());
-                mine.configure(options);
-                mine.reset(0, 0, hub ? 144 : std::stoul(profile["uuid"].asString().substr(0, 8), nullptr, 16) + 1ULL);
-                while (mine.resetting())
-                    mine.step();
-                for (const auto& cell : profile["cells"])
-                    mine.dig({cell[0].asInt(),cell[1].asInt(),cell[2].asInt()});
+                if (hub) {
+                    Json options;
+                    options["hub"] = true;
+                    mine.setQuarryStyle(Json());
+                    mine.configure(options);
+                    mine.reset(0, 0, 144);
+                } else {
+                    startMine(mine, game, true);
+                    finishReset(mine);
+                    if (game.state["mine_state"].empty()) {
+                        for (const auto& cell : profile["cells"])
+                            mine.dig({cell[0].asInt(), cell[1].asInt(), cell[2].asInt()});
+                    }
+                }
+                finishReset(mine);
+                ui.open("");
                 position = mine.spawn();
                 yaw = 0;
                 moved = true;
                 ctx.say(hub ? "Welcome to spawn! /mine to visit your mine." : "Your mine · /spawn to return.");
-            } else if (profile["dug"].isArray()) {
-                const auto& cell = profile["dug"];
-                mine.dig({cell[0].asInt(),cell[1].asInt(),cell[2].asInt()});
             }
             ctx.say(profile["notice"].asString());
-            for (const auto& message : profile["messages"]) {
-                auto line = chatTag(ctx.assets[message["tag"].asString()]);
-                line.push_back({" " + message["name"].asString() + ": ",hexColor("#b4d9ff")});
-                line.push_back({message["text"].asString(),hexColor("#ffffff")});
-                ctx.say(std::move(line));
-            }
+            for (const auto& message : profile["messages"])
+                ctx.say(multiplayerChat(message, ctx.assets));
         } catch (const std::exception& error) {
             if (!leaving && (ctx.online || ui.menu() == "multiplayer")) {
+                std::string message = error.what();
+                if (ctx.online && ctx.profile["mine"].asBool() && message.rfind("banned: ", 0) == 0 && beforeTravel) {
+                    try {
+                        beforeTravel();
+                    } catch (const std::exception&) {
+                        message += " (save failed)";
+                    }
+                }
                 ctx.playing = false;
                 ui.open("multiplayer");
-                ctx.worldError = error.what();
+                ctx.worldError = message;
             }
             leave(ctx);
             return false;
@@ -215,9 +266,11 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
     }
     for (float v : {position.x,position.y,position.z,yaw})
         body["pose"].append(v);
-    if (mining && !moved && hit.mineable && ctx.profile["mine"].asBool())
-        for (int v : {hit.cell.x,hit.cell.y,hit.cell.z})
-            body["dig"].append(v);
+    if (!moved && !mined.empty() && ctx.profile["mine"].asBool())
+        body["dig"] = std::move(mined);
+    mined = Json();
+    body["native"] = true;
+    body["sneaking"] = ctx.player.crouch > .5f;
     send("play", body);
     return moved;
 }
@@ -225,8 +278,11 @@ bool Multiplayer::update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& p
 void Multiplayer::draw(const UiContext& ctx, Renderer& renderer, PlayerRenderState& actor,
                        bool body, float yaw, float pitch, float dt) {
     dress(ctx.assets, ctx.profile["equipped"], actor);
-    if (body)
+    if (body) {
         renderer.player(actor);
+        renderer.playerName(ctx.profile["name"].asString(), actor.feet, yaw, pitch, 0,
+                            actor.crouch > .5f, ctx.profile["role"].asString());
+    }
     renderer.playerEffect(body ? actor.effect : "", actor.feet, yaw, pitch, dt);
     for (const auto& other : ctx.profile["players"]) {
         PlayerRenderState peer;
@@ -234,7 +290,12 @@ void Multiplayer::draw(const UiContext& ctx, Renderer& renderer, PlayerRenderSta
         const auto& pose = other["pose"];
         peer.feet = {pose[0].asFloat(), pose[1].asFloat(), pose[2].asFloat()};
         peer.yaw = pose[3].asFloat();
+        peer.crouch = other.get("sneaking", false).asBool() ? 1.f : 0.f;
         renderer.player(peer);
+        const auto delta = peer.feet - actor.feet;
+        renderer.playerName(other["name"].asString(), peer.feet, yaw, pitch,
+                            std::hypot(delta.x, delta.y, delta.z), peer.crouch > .5f,
+                            other["role"].asString());
         renderer.playerEffect(peer.effect, peer.feet, yaw, pitch, dt, other["uuid"].asString());
     }
 }

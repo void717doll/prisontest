@@ -88,6 +88,8 @@ struct UI::Impl {
 
     Impl(Game& g, Renderer& r, UiContext& c);
     void action(const std::string& kind, const std::string& value = "");
+    bool registering = false;
+    bool inHub() const { return ctx.online && !ctx.profile["mine"].asBool(); }
     void settingsChanged();
     void setPage(std::string name, bool child = false);
     void back();

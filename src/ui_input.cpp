@@ -253,8 +253,23 @@ void UI::Impl::event(const SDL_Event& event) {
                         setPage("cosmetics");
                         return;
                     }
-                    if (ctx.online)
+                    if (inHub() && text == "/help") {
+                        setPage("help");
+                        return;
+                    }
+                    const auto verb = text.substr(0, text.find(' '));
+                    bool serverCommand = false;
+                    for (const auto name : {"/mine", "/spawn", "/seen", "/mute", "/ban", "/banip",
+                                            "/unmute", "/unban", "/unbanip"}) {
+                        if (SDL_strcasecmp(verb.c_str(), name) == 0) {
+                            serverCommand = true;
+                            break;
+                        }
+                    }
+                    if (ctx.online && (text[0] != '/' || serverCommand))
                         action("say", text.substr(0, 256));
+                    else if (inHub())
+                        ctx.say("Use /mine to access gameplay commands.");
                     else if (text[0] == '/')
                         command(text);
                     else
@@ -265,7 +280,7 @@ void UI::Impl::event(const SDL_Event& event) {
         }
         return;
     }
-    if (ctx.online && key != SDLK_t && key != SDLK_SLASH) {
+    if (inHub() && key != SDLK_t && key != SDLK_SLASH) {
         if (key == ctx.settings["inventory_key"].asInt())
             setPage(page.empty() ? "cosmetics" : "");
         return;

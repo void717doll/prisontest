@@ -68,6 +68,8 @@ class Renderer {
     void clip(Rect box);
     void unclip();
     void world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov);
+    void playerName(const std::string& name, Vec3 feet, float yaw, float pitch, float distance,
+                    bool sneaking, const std::string& role);
     void playerEffect(const std::string& id, Vec3 feet, float yaw, float pitch, float dt,
                       const std::string& uuid = "");
     void selection(Cell cell, float progress, bool golden = false);

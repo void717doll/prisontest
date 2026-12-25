@@ -54,6 +54,8 @@ void UI::Impl::back() {
 
 void UI::Impl::setPage(std::string name, bool child) {
     inputs.erase("password");
+    inputs.erase("confirm_password");
+    registering = false;
     pendingPerk.clear();
     if (name == "milestones" && page != name)
         milestoneTrack = game.data.systems["achievements"][0]["title"].asString();
@@ -78,7 +80,7 @@ void UI::Impl::setPage(std::string name, bool child) {
     page = name;
     if (page == "stats" || page == "records")
         page = "statistics";
-    if (page.empty() && ctx.playing && game.state["tutorial"].get("status", "") == "new")
+    if (page.empty() && ctx.playing && !inHub() && game.state["tutorial"].get("status", "") == "new")
         page = "tutorial";
     if (page == "inventory")
         game.tutorialEvent("inventory");
@@ -163,7 +165,7 @@ void UI::Impl::setPage(std::string name, bool child) {
     }
     if (page == "rename")
         inputs["rename"] = game.state.get("_rename_old", "Prison Tool").asString();
-    if (page == "help" && !ctx.online) {
+    if (page == "help" && !inHub()) {
         inputs["help_search"] = game.state.get("_help_search", "").asString();
         if (!inputs["help_search"].empty() && inputs["help_search"][0] == '/')
             helpTab = "commands";
@@ -177,7 +179,7 @@ void UI::Impl::setPage(std::string name, bool child) {
             inputs[key] = ctx.settings[key].asString();
     if (page == "test" || page == "devtools")
         setupDevFields();
-    if (page == "chat" || (page == "help" && !ctx.online))
+    if (page == "chat" || (page == "help" && !inHub()))
         SDL_StartTextInput();
     else
         SDL_StopTextInput();
@@ -331,8 +333,9 @@ void UI::Impl::input(Rect box, const std::string& key, const std::string& placeh
     chrome::well(draw, box, dim(background, .48f), field == key ? brass : hover ? foreground : outline);
     if (field == key)
         draw.rect({box.x + 3, box.y + 5, 2, box.h - 9}, brass);
+    const bool secret = key == "password" || key == "confirm_password";
     const std::string value = inputs[key].empty() ? placeholder :
-                              key == "password" ? std::string(inputs[key].size(), '*') : inputs[key];
+                              secret ? std::string(inputs[key].size(), '*') : inputs[key];
     const float textWidth = box.w - 20;
     draw.clip({box.x + 10, box.y, textWidth, box.h});
     const float offset = field == key ? std::max(0.f, draw.textWidth(value, 15) + 6 - textWidth) : 0;

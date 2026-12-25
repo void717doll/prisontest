@@ -32,6 +32,33 @@ int main(int argc, char** argv) {
         Game game(data);
         game.newWorld(true);
         const Color white{1, 1, 1, 1};
+        prison::Json assets, message;
+        assets["miner"]["slot"] = "tag";
+        assets["miner"]["label"] = "Miner";
+        assets["miner"]["colors"].append("#9fe1b9");
+        assets["ez"]["slot"] = "tag";
+        assets["ez"]["label"] = "EZ";
+        assets["ez"]["colors"].append("#62f3ff");
+        assets["ez"]["colors"].append("#c383ff");
+        message["role"] = "Developer";
+        message["rank"] = "P1";
+        message["tag"] = "ez";
+        message["name"] = "Alex";
+        message["text"] = "hello";
+        const auto developer = multiplayerChat(message, assets);
+        check(plain(developer) == "[Developer] [P1] [EZ] Alex: hello" &&
+              !same(developer[developer.size() - 5].color, developer[developer.size() - 4].color) &&
+              same(developer[developer.size() - 2].color, white), "developer chat preserves tag gradient");
+        message["role"] = "Moderator";
+        message["rank"] = "R2";
+        message["tag"] = "miner";
+        const auto moderator = multiplayerChat(message, assets);
+        check(plain(moderator) == "[Moderator] [R2] [Miner] Alex: hello" &&
+              !same(developer.front().color, moderator.front().color) &&
+              !same(moderator[1].color, moderator[9].color), "yellow moderator gradient");
+        message["role"] = prison::Json();
+        message["rank"] = "C";
+        check(plain(multiplayerChat(message, assets)) == "[C] [Miner] Alex: hello", "no empty role prefix");
         const auto gradient = namedText("&#005155&lc&#075657&lh&r!", white);
         check(plain(gradient) == "ch!" && gradient.size() == 3 && gradient[0].style.bold &&
                   gradient[1].style.bold && !gradient[2].style.bold &&

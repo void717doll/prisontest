@@ -1,3 +1,4 @@
+#include "prison/lore.hpp"
 #include "prison/render.hpp"
 #include "ui_lettering.hpp"
 #include "prison/bosses.hpp"
@@ -1086,6 +1087,52 @@ void Renderer::companion(const PetCompanion& companion, const Json& pet, float y
     glDepthMask(GL_TRUE);
     glPopMatrix();
     glDisable(GL_ALPHA_TEST);
+}
+
+void Renderer::playerName(const std::string& name, Vec3 feet, float yaw, float pitch, float distance,
+                          bool sneaking, const std::string& role) {
+    if (name.empty() || distance >= (sneaking ? 32.f : 64.f))
+        return;
+    p->flushUi();
+    glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT | GL_TEXTURE_BIT);
+    glPushMatrix();
+    glTranslatef(feet.x, feet.y + (sneaking ? 2.05f : 2.3f), feet.z);
+    glRotatef(yaw * 180 / 3.14159265f, 0, 1, 0);
+    glRotatef(pitch * 180 / 3.14159265f, 1, 0, 0);
+    glScalef(.013f, -.013f, .013f);
+    glDisable(GL_ALPHA_TEST);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    // standing names stay faintly visible through walls. crouching hides them behind cover.
+    if (sneaking)
+        glEnable(GL_DEPTH_TEST);
+    else
+        glDisable(GL_DEPTH_TEST);
+    auto line = roleBadge(role);
+    line.push_back({line.empty() ? name : " " + name, {1, 1, 1, 1}});
+    float width = 0;
+    for (const auto& span : line)
+        width += textWidth(span.text, 16);
+    const auto drawLine = [&](float alpha) {
+        float x = -width / 2;
+        for (const auto& span : line) {
+            auto ink = span.color;
+            ink.a = alpha;
+            text(x, 0, span.text, ink, 16);
+            x += textWidth(span.text, 16);
+        }
+        p->flushUi();
+    };
+    rect({-width / 2 - 3, -1, width + 6, 21}, {0, 0, 0, .25f});
+    drawLine(sneaking ? .55f : .13f);
+    if (!sneaking) {
+        glEnable(GL_DEPTH_TEST);
+        drawLine(1);
+    }
+    glPopMatrix();
+    glPopAttrib();
 }
 
 void Renderer::boss(const Json& state, Vec3 origin) {

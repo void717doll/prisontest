@@ -31,6 +31,28 @@ LoreLine chatTag(const Json& tag) {
     return result;
 }
 
+LoreLine roleBadge(const std::string& role) {
+    if (role != "Developer" && role != "Moderator")
+        return {};
+    Json badge;
+    badge["label"] = role;
+    badge["colors"].append(role == "Developer" ? "#ff3535" : "#ffb900");
+    badge["colors"].append(role == "Developer" ? "#ff9999" : "#fff394");
+    return chatTag(badge);
+}
+
+LoreLine multiplayerChat(const Json& message, const Json& assets) {
+    auto line = roleBadge(message["role"].asString());
+    const std::string prefix = line.empty() ? "[" : " [";
+    line.push_back({prefix + message.get("rank", "A").asString() + "] ", hexColor("#f7c261")});
+    const auto& asset = assets[message["tag"].asString()];
+    const auto tag = chatTag(asset["slot"] == "tag" ? asset : assets["miner"]);
+    line.insert(line.end(), tag.begin(), tag.end());
+    line.push_back({" " + message["name"].asString() + ": ", hexColor("#ffffff")});
+    line.push_back({message["text"].asString(), hexColor("#ffffff")});
+    return line;
+}
+
 std::string enchantLabel(const Game& game, const std::string& id) {
     static constexpr const char* suffix[] = {"", " I", " II", " III", " IV", " V"};
     static_assert(std::size(suffix) == Game::MaxEnchantPrestige + 1);

@@ -1,3 +1,4 @@
+#include "mine_session.hpp"
 #include "prison/multiplayer.hpp"
 #include "prison/bombs.hpp"
 #include "prison/bosses.hpp"
@@ -114,27 +115,6 @@ Options parse(int argc, char** argv) {
     }
     o.saveDir = std::filesystem::absolute(o.saveDir);
     return o;
-}
-void finishReset(Mine& mine) {
-    while (mine.resetting() || mine.pendingChunks())
-        mine.step(2048, 4);
-}
-void configureMine(Mine& mine, Game& game) {
-    game.state["quarry_style"] = sanitizeQuarryStyle(
-        game.state["quarry_style"], game.state["total_prestige"].asInt64(), game.state["rebirth"].asInt64());
-    mine.configure(game.mineOptions());
-    mine.setQuarryStyle(game.state["quarry_style"]);
-}
-void startMine(Mine& mine, Game& game) {
-    mine.takePocketDrops(std::numeric_limits<int>::max());
-    configureMine(mine, game);
-    const int rank = game.state["rank_index"].asInt();
-    const auto prestige = game.state["total_prestige"].asInt64();
-    if (mine.loadSnapshot(game.state["mine_state"], rank, prestige)) {
-        // restore collisions and visible chunks before placing the player in a saved tunnel.
-        finishReset(mine);
-    } else
-        mine.reset(rank, prestige);
 }
 struct SdlLifetime {
     SdlLifetime() {
@@ -328,8 +308,8 @@ int run(const Options& options) {
     ctx.worldId = loadId;
     UI ui(game, renderer, ctx);
     Multiplayer multiplayer;
-    Hit networkHit;
-    if (ctx.playing)
+    auto inHub = [&] { return ctx.online && !ctx.profile["mine"].asBool(); };
+    if (ctx.playing || options.menu == "multiplayer")
         ui.open(options.menu);
     else
         ui.open("title");
@@ -376,7 +356,7 @@ int run(const Options& options) {
     };
     restorePlayer();
     auto save = [&](bool async) {
-        if (!ctx.playing || ctx.online)
+        if (!ctx.playing || inHub())
             return;
         if (saving.valid()) {
             auto saved = saving.get();
@@ -384,6 +364,11 @@ int run(const Options& options) {
         }
         game.state["native_reward_jobs"] = procJobs.snapshot(mine);
         Json snapshot = capture(game, mine, position, yaw, pitch);
+        if (ctx.online) {
+            multiplayer.save(std::move(snapshot), async);
+            saveTime = 0;
+            return;
+        }
         if (ctx.worldId.empty()) {
             const auto stamp = std::chrono::duration_cast<std::chrono::microseconds>(
                                    std::chrono::system_clock::now().time_since_epoch())
@@ -400,6 +385,7 @@ int run(const Options& options) {
             ctx.worldId = saves.save(id, name, snapshot)["slot"]["id"].asString();
         saveTime = 0;
     };
+    multiplayer.beforeTravel = [&] { save(false); };
     auto reset = [&]() {
         companion.clear();
         game.state["boss"]["active"] = false;
@@ -509,7 +495,7 @@ int run(const Options& options) {
             }
             if (event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT)
                 held = false;
-            if (gameInput && ctx.online && event.type == SDL_MOUSEBUTTONDOWN) {
+            if (gameInput && inHub() && event.type == SDL_MOUSEBUTTONDOWN) {
                 held = event.button.button == SDL_BUTTON_LEFT;
                 continue;
             }
@@ -544,11 +530,11 @@ int run(const Options& options) {
                         apply(game.activateHeld(index, false));
                 }
             }
-            if (gameInput && !ctx.online && event.type == SDL_MOUSEWHEEL) {
+            if (gameInput && !inHub() && event.type == SDL_MOUSEWHEEL) {
                 int slot = game.state.get("selected_hotbar_index", 0).asInt();
                 game.state["selected_hotbar_index"] = (slot - event.wheel.y % 9 + 9) % 9;
             }
-            if (gameInput && !ctx.online && event.type == SDL_KEYDOWN && event.key.keysym.sym >= SDLK_1 &&
+            if (gameInput && !inHub() && event.type == SDL_KEYDOWN && event.key.keysym.sym >= SDLK_1 &&
                 event.key.keysym.sym <= SDLK_9)
                 game.state["selected_hotbar_index"] = int(event.key.keysym.sym - SDLK_1);
             ui.event(event);
@@ -764,24 +750,36 @@ int run(const Options& options) {
         }
         if (!running)
             break;
-        if (!options.frames && (SDL_GetWindowFlags(window.get()) & SDL_WINDOW_MINIMIZED)) {
-            SDL_Delay(50);
-            continue;
-        }
-        if (multiplayer.update(ctx, ui, game, mine, position, yaw, networkHit,
-                               held && focused && !ui.capturesInput())) {
+        if (multiplayer.update(ctx, ui, game, mine, position, yaw)) {
             procJobs.clear();
             bombs.clear();
             velocity = {};
             vertical = 0;
-            pitch = ctx.profile["mine"].asBool() ? -.35f : 0;
+            pitch = 0;
+            saveTime = 0;
+            damage = 0;
+            shownSlot = -1;
+            companion.clear();
+            if (!inHub()) {
+                restorePlayer();
+                if (!procJobs.restore(game.state["native_reward_jobs"], mine)) {
+                    multiplayer.leave(ctx);
+                    ctx.playing = false;
+                    ui.open("multiplayer");
+                    ctx.worldError = "Cannot restore pending mining rewards.";
+                }
+            }
             held = false;
             generation = mine.generation();
+        }
+        if (!options.frames && (SDL_GetWindowFlags(window.get()) & SDL_WINDOW_MINIMIZED)) {
+            SDL_Delay(50);
+            continue;
         }
         if (ctx.playing) {
             const bool shaftWasComplete = game.shaftComplete();
             procJobs.step(game, mine);
-            if (!ctx.online)
+            if (!inHub())
                 mine.tick(dt);
             if (generation != mine.generation()) {
                 generation = mine.generation();
@@ -829,7 +827,7 @@ int run(const Options& options) {
                 }
             }
             autoProgressDelay -= elapsed;
-            if (autoProgressDelay <= 0 && !ui.capturesInput() && !mine.resetting() &&
+            if (!inHub() && autoProgressDelay <= 0 && !ui.capturesInput() && !mine.resetting() &&
                 !game.state["_stress"].get("active", false).asBool()) {
                 autoProgressDelay = .5;
                 const auto result = game.autoProgression(!procJobs.empty() || !bombs.empty());
@@ -840,9 +838,10 @@ int run(const Options& options) {
             ctx.resetRemaining = game.inShaft() && mine.minedRatio() < .7 ? -1 : mine.resetRemaining();
             ctx.mineSize = {mine.width(), mine.height(), mine.depth()};
             bool input = !ui.capturesInput() && focused && !mine.resetting();
-            if (game.tickBoss(elapsed))
+            if (!inHub() && game.tickBoss(elapsed))
                 ctx.say("The boss returned to stone.");
-            mine.setBoss(game.state["boss"]);
+            if (!inHub())
+                mine.setBoss(game.state["boss"]);
             const Uint8* keys = SDL_GetKeyboardState(nullptr);
             const bool sneak = input && keys[SDL_SCANCODE_LSHIFT];
             const float targetCrouch = sneak ? 1.f : 0.f;
@@ -863,7 +862,7 @@ int run(const Options& options) {
                         ? std::clamp(game.activeEnchantLevel("jump"), 0, 5)
                         : 0;
                 float speed = 6.f * (1 + .12f * speedLevel);
-                if (game.inShaft())
+                if (!inHub() && game.inShaft())
                     speed *= game.shaftCondition().get("speed_scale", 1).asFloat();
                 if (sneak)
                     speed *= .3f;
@@ -888,7 +887,7 @@ int run(const Options& options) {
                 }
             }
             const double played = game.statistic("playtime_seconds");
-            if (!ctx.online)
+            if (!inHub())
                 game.tick(elapsed, ui.paused());
             if (game.state.get("_golden_time", 0).asDouble() > 0 &&
                 (goldenGeneration != mine.generation() || mine.resetting() || mine.blockId(golden).empty()))
@@ -910,7 +909,8 @@ int run(const Options& options) {
                             " · /milestones claim");
                 game.state["_milestones_announced"] = unlocked;
             }
-            mine.applyVirtualMining(game.tickAutominer(elapsed, mine.rewardSample()), mine.generation());
+            if (!inHub())
+                mine.applyVirtualMining(game.tickAutominer(elapsed, mine.rewardSample()), mine.generation());
             if (!mine.resetting()) {
                 bombs.tick(mine, game, dt);
             }
@@ -923,8 +923,7 @@ int run(const Options& options) {
             }
             int index = game.state.get("selected_hotbar_index", 0).asInt();
             bool pick = game.state["inventory_slots"][index].get("id", "") == "pickaxe";
-            networkHit = hit;
-            if (!ctx.online && held && input && hit.mineable && pick &&
+            if (!inHub() && held && input && hit.mineable && pick &&
                 !game.state["autominer_active"].asBool() && !game.shaftComplete()) {
                 digSoundDelay -= float(dt);
                 if (digSoundDelay <= 0) {
@@ -947,6 +946,8 @@ int run(const Options& options) {
                         const bool found = game.state.get("_golden_time", 0).asDouble() > 0 &&
                             golden.x == hit.cell.x && golden.y == hit.cell.y && golden.z == hit.cell.z;
                         reward(block, hit.cell, true);
+                        if (ctx.online)
+                            multiplayer.reportDig(hit.cell);
                         if (found)
                             ctx.say(game.collectGoldenBlock());
                         else if (!game.inShaft() && game.state.get("_frenzy_time", 0).asDouble() <= 0 &&
@@ -979,8 +980,14 @@ int run(const Options& options) {
             if (!shaftWasComplete && game.shaftComplete())
                 ctx.say("Shaft floor cleared. Rewards received; /shaft to descend or return.");
             saveTime += dt;
-            if (saveTime >= 120 && !saving.valid() && !mine.resetting())
-                save(true);
+            if (!inHub() && saveTime >= (ctx.online ? 15 : 120) && !saving.valid() && !mine.resetting()) {
+                try {
+                    save(true);
+                } catch (const std::exception& e) {
+                    saveTime = 0;
+                    ui.apply({false, std::string("Save failed: ") + e.what()});
+                }
+            }
             if (saving.valid() && saving.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
                 try {
                     ctx.worldId = saving.get()["slot"]["id"].asString();
@@ -1056,21 +1063,22 @@ int run(const Options& options) {
                 multiplayer.draw(ctx, renderer, actor, camera.body, camera.yaw, camera.pitch, step);
             else if (camera.body)
                 renderer.player(actor);
-            if (!game.inShaft()) {
+            if (inHub() || !game.inShaft()) {
                 if (input)
                     yardTime += dt;
                 drawYardLife(mine, camera.eye, yardTime);
             }
             if (game.state.get("_golden_time", 0).asDouble() > 0 && goldenGeneration == mine.generation())
                 renderer.selection(golden, 0, true);
-            if ((!ctx.online || ctx.profile["mine"].asBool()) && input && hit.mineable && mine.solid(hit.cell))
+            if (!inHub() && input && hit.mineable && mine.solid(hit.cell))
                 renderer.selection(hit.cell, damage);
-            renderer.boss(game.state["boss"], mine.bossOrigin());
+            if (!inHub())
+                renderer.boss(game.state["boss"], mine.bossOrigin());
             for (const auto& bomb : bombs.projectiles())
                 renderer.billboard(bomb.position, .45f, "textures/minebomb.png", camera.yaw, camera.pitch);
             renderer.companion(companion, activePet, camera.yaw, camera.pitch);
             renderer.beginUI();
-            if (!ctx.online)
+            if (!inHub())
                 renderer.mineHologram(mine, camera.eye, camera.yaw, camera.pitch, ctx.settings.get("fov", 72).asFloat(),
                                   game.state["rank_index"].asInt(), game.state["shaft"]);
             if (!camera.body || ui.menu() == "itemviewer")

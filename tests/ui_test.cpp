@@ -1917,23 +1917,34 @@ void multiplayerChecks(Fixture& f) {
     f.click({640, 402});
     check(f.ui.menu() == "multiplayer", "multiplayer opens account screen");
     f.paint("login");
+    ctx.actions.clear();
+    f.click({500, 348});
+    f.text("TestMiner");
+    f.click({500, 400});
+    f.text("temporary-test-only");
+    f.click({760, 455});
+    check(ctx.actions.empty() && !ctx.connecting, "registration waits for password confirmation");
+    f.click({500, 423});
+    f.text("different-password");
+    f.click({760, 485});
+    check(ctx.actions.empty() && !ctx.connecting && ctx.worldError == "Passwords do not match.",
+          "mismatched passwords never reach the server");
+    f.text("temporary-test-only");
+    f.click({760, 485});
+    check(ctx.actions.size() == 1 && f.action("register", "TestMiner") &&
+              ctx.actions.back().newName == "temporary-test-only",
+          "matching passwords submit one registration");
     if (!std::getenv("PRISON_LOCAL_TEST") || std::getenv("PRISON_OFFICIAL"))
         return;
     Multiplayer network;
     Mine mine(f.game.data);
     Vec3 position;
     float yaw = 0;
-    f.click({500, 348});
-    f.text("TestMiner");
-    f.click({500, 400});
-    f.text("temporary-test-only");
-    f.click({760, 455});
-    check(!ctx.actions.empty() && ctx.actions.back().kind == "register", "registration button");
     network.login(ctx, ctx.actions.back());
     ctx.actions.clear();
     auto waitForTravel = [&] {
         for (int i = 0; i < 600; ++i) {
-            if (network.update(ctx, f.ui, f.game, mine, position, yaw, {}, false))
+            if (network.update(ctx, f.ui, f.game, mine, position, yaw))
                 return;
             if (!ctx.worldError.empty())
                 throw std::runtime_error(ctx.worldError);
@@ -1958,11 +1969,52 @@ void multiplayerChecks(Fixture& f) {
     network.queue({"say","/mine"});
     waitForTravel();
     check(ctx.profile["mine"].asBool() && !mine.solidAt({0,1,10}), "private mine");
+    f.key(ctx.settings["inventory_key"].asInt());
+    check(f.ui.menu() == "inventory", "private mine opens the regular inventory");
+    f.key(SDLK_ESCAPE);
+    f.key(ctx.settings["pickaxe_key"].asInt());
+    check(f.ui.menu() == "pick", "private mine opens pickaxe upgrades");
+    f.key(SDLK_ESCAPE);
+    f.key(SDLK_SLASH);
+    f.text("pets");
+    f.key(SDLK_RETURN);
+    check(f.action("command", "/pets"), "private mine routes gameplay commands to the game");
+    ctx.actions.clear();
+    const Cell target{0, mine.maximum().y, 0};
+    const auto money = f.game.state["money"].asDouble();
+    const auto tokens = f.game.state["tokens"].asDouble();
+    const auto blocks = f.game.state["blocks_mined"].asDouble();
+    const auto reward = f.game.mineBlock(mine.dig(target));
+    check(reward.ok && f.game.state["blocks_mined"].asDouble() == blocks + 1 &&
+              (f.game.state["money"].asDouble() > money || f.game.state["tokens"].asDouble() > tokens),
+          "private mining awards blocks and currency");
+    network.beforeTravel = [&] {
+        f.game.state["mine_state"] = mine.snapshot();
+        network.save(f.game.snapshot(), false);
+    };
     network.queue({"say","/spawn"});
     waitForTravel();
     check(!ctx.profile["mine"].asBool(), "return to spawn");
+    network.queue({"say", "/mine"});
+    waitForTravel();
+    check(mine.blockId(target).empty() && f.game.state["blocks_mined"].asDouble() == blocks + 1,
+          "mine travel preserves the excavation and rewards");
     network.leave(ctx);
     check(!ctx.online && ctx.assets.isNull(), "clear account assets on disconnect");
+    ctx.playing = false;
+    f.game.newWorld(false);
+    f.open("multiplayer");
+    Multiplayer reconnect;
+    reconnect.login(ctx, {"login", "TestMiner", "temporary-test-only"});
+    for (int i = 0; i < 600 && !ctx.online; ++i) {
+        reconnect.update(ctx, f.ui, f.game, mine, position, yaw);
+        if (!ctx.worldError.empty())
+            throw std::runtime_error(ctx.worldError);
+        SDL_Delay(10);
+    }
+    check(ctx.online && f.game.state["blocks_mined"].asDouble() == blocks + 1,
+          "login restores mining progress from server");
+    reconnect.leave(ctx);
 }
 
 void rendererChecks(Fixture& f) {

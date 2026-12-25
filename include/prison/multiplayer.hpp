@@ -7,16 +7,20 @@ namespace prison {
 class Multiplayer {
     std::future<Json> request;
     std::string token;
+    std::future<Json> upload;
+    Json mined;
     Uint32 next = 0;
     std::deque<UiAction> pending;
     bool leaving = false;
     void send(std::string path, Json body);
   public:
+    std::function<void()> beforeTravel;
+    void save(Json snapshot, bool async);
+    void reportDig(Cell cell);
     void login(UiContext& ctx, const UiAction& action);
     void leave(UiContext& ctx);
     void queue(const UiAction& action);
-    bool update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& position, float& yaw,
-                const Hit& hit, bool mining);
+    bool update(UiContext& ctx, UI& ui, Game& game, Mine& mine, Vec3& position, float& yaw);
     void draw(const UiContext& ctx, Renderer& renderer, PlayerRenderState& actor,
               bool body, float yaw, float pitch, float dt);
 };
