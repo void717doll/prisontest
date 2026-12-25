@@ -4,7 +4,7 @@
   "multiplayer": {
     "connect": "Enter the server IP or hostname and port above your login. Local testing uses 127.0.0.1 port 8787. Remote servers use HTTPS.",
     "sharing": "Type [item] to show your held item or [inv], [inventory] or [brag] to share your inventory. Open chat to hover names and items or click an inventory.",
-    "spawn": "Return to the plaza. Click the crystal for /help or the book for enchants. E opens inventory. Right-click your pickaxe for upgrades. The center board cycles through rankings. Start beside the east fountain and follow the lights up to the workshop roof.",
+    "spawn": "Return to the garden plaza. Follow the paths through the hills to the lodge and workshop. Click the crystal for /help or the book for enchants. E opens inventory. Right-click your pickaxe for upgrades. The center board cycles through rankings. Start beside the east fountain and follow the lights up to the workshop roof.",
     "leaderboard": "View rankings from saved progress.",
     "mine_visits": "Visit your mine. /mine invite <player> for one visit or /mine add <player> for permanent access. /mine go <player> to visit. /mine kick <player> revokes access. Everyone sees the same broken blocks and refills. You keep your own rewards and rank."
   },

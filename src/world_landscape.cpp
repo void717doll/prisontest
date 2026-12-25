@@ -23,14 +23,35 @@ Color leafTint(Vec3 centre) {
 // The same two triangles supply the visible slope and the roots of each plant.
 struct Hills {
     float left, right, back, front, tower;
+    bool plaza = false;
+
+    float meadow(float x, float z) const {
+        // blend the hill field down to the foundations and parkour landings.
+        const float a = std::abs(x);
+        auto clearing = [](float dx, float dz) {
+            return std::hypot(std::max(dx, 0.f), std::max(dz, 0.f));
+        };
+        const float gap = std::min({std::hypot(x, z - 6) - 11, clearing(a - 9, std::abs(z + 7) - 3),
+                                    clearing(a - 22, std::abs(z - 12) - 4),
+                                    clearing(std::abs(a - 26) - 8, std::abs(z + 21) - 6),
+                                    clearing(std::abs(x - 20) - 8, std::abs(z + 5) - 10),
+                                    clearing(std::abs(a - 26) - 2, std::abs(z + 5) - 11),
+                                    clearing(a - 5, std::abs(z + 13) - 27)});
+        const float distance = std::max(0.f, gap);
+        const float ridge = .36f + .09f * std::sin(.23f * x + .15f * z) + .08f * std::cos(.27f * z - .1f * x);
+        return 1.5f + std::min(distance, 20.f) * ridge +
+               std::min(distance * .3f, 1.f) * .32f * std::sin(.68f * x + .4f * z);
+    }
 
     bool foundation(float x, float z) const {
         const bool logs = z > front - 6.5f && z < front - 1 &&
                           (std::abs(x - left + 5) < 3.6f || std::abs(x - right - 5) < 3.6f);
-        return logs || (std::abs(x - tower) < 3.5f && std::abs(z - back + 5) < 3.5f);
+        return !plaza && (logs || (std::abs(x - tower) < 3.5f && std::abs(z - back + 5) < 3.5f));
     }
 
     float height(float x, float z) const {
+        if (plaza)
+            return meadow(x, z);
         if (foundation(x, z))
             return .5f;
         const float distance = std::max({left - x, x - right, back - z, z - front, 0.f});
@@ -48,6 +69,29 @@ struct Hills {
     }
 };
 
+constexpr Hills SpawnHills{-41, 41, -41, 41, -36, true};
+
+int gardenTile(float x, float z) {
+    const float a = std::abs(x);
+    const float radius = std::hypot(x, z - 6);
+    if (std::abs(a - 26) < 7 && z < -16 && z > -26)
+        return TerrainTimberTile;
+    if (radius < 5)
+        return radius < 3 ? TerrainPavingTile : radius < 4 ? TerrainCopperTile : TerrainTrimTile;
+    if (z > 37 || z < -33)
+        return TerrainGrassTile;
+    if (z > 31 && std::hypot(x + 2, z - 34) < 3)
+        return TerrainTimberTile;
+    const float cross = std::abs(z - 6 - std::sin(x * .28f) * 1.6f);
+    const float lane = std::abs(a - 26);
+    const float trail = std::abs(x - (z > 17 ? 4 * std::sin((z - 17) * .23f) : 0.f));
+    if (radius < 10)
+        return radius > 9 ? TerrainTrimTile : TerrainSandstoneTile;
+    if ((lane < 1.6f && z > -16 && z < 7) || (cross < 1.8f && a < 28) || trail < 2)
+        return TerrainSandstoneTile;
+    return TerrainGrassTile;
+}
+
 using Mesh = std::vector<Vertex>;
 Vertex vertex(Vec3 p, int tile, float u, float v, Color tint, float light) {
     constexpr float inset = .5f / TerrainTileSize;
@@ -57,11 +101,12 @@ Vertex vertex(Vec3 p, int tile, float u, float v, Color tint, float light) {
 }
 
 void hillside(Mesh& mesh, const Hills& hills, float x, float z) {
+    const int tile = hills.plaza ? gardenTile(x + .5f, z + .5f) : TerrainGrassTile;
     auto corner = [&](float u, float v) {
         const float y = hills.height(x + u, z + v);
         const float slope = hills.height(x + u - 1, z + v) - hills.height(x + u + 1, z + v);
         const float sun = std::clamp(.89f + .10f * slope + .06f * std::sin((x + u) * .8f + z + v), .62f, 1.f);
-        return vertex({x + u, y, z + v}, TerrainGrassTile, u, v, {}, sun);
+        return vertex({x + u, y, z + v}, tile, u, v, {}, sun);
     };
     const auto a = corner(0, 0), b = corner(0, 1), c = corner(1, 1), d = corner(1, 0);
     mesh.insert(mesh.end(), {a, b, c, a, c, d});
@@ -138,63 +183,15 @@ void tree(Mesh& mesh, Vec3 foot, int seed, Color tint) {
 }
 } // namespace
 
+float Mine::hubGround(float x, float z) const {
+    return SpawnHills.ground(x, z).y;
+}
+
 void Mine::buildSurroundings(float left, float right, float back, float front) {
     using world_detail::random;
-    const Hills hills{left, right, back, front, spawn_.x - 5};
+    const bool hub = options_.get("hub", false).asBool();
+    const Hills hills = hub ? SpawnHills : Hills{left, right, back, front, spawn_.x - 5};
     auto& mesh = shellMesh_.vertices;
-    if (options_.get("hub", false).asBool()) {
-        // build the garden banks in short runs so trees and collision use the same steps.
-        const auto bankStart = shell_.size();
-        for (float side : {-1.f, 1.f}) {
-            for (int row = 0; row < 12; ++row) {
-                const float z = 14 + row * 2;
-                const float edge = 10 + std::abs(6 - row) * 1.8f + std::sin(row * 1.5f + side) * 2;
-                for (int level = 0; level < 5; ++level) {
-                    const float x = edge + level * 3;
-                    if (x >= 38)
-                        break;
-                    const float y = 1.5f + level * .75f;
-                    shell_.push_back({{side < 0 ? -39.f : x, y, z}, {side < 0 ? -x : 39.f, y + .75f, z + 2},
-                                      (row + level) % 7 == 0 ? TerrainRockTile : TerrainGrassTile});
-                }
-            }
-            for (int i = 0; i < 6; ++i) {
-                const float x = 7 + i * 1.2f, y = 1.5f + i * .75f;
-                shell_.push_back({{side < 0 ? -39.f : x, y, -39}, {side < 0 ? -x : 39.f, y + .75f, -28.f - i},
-                                  i == 3 ? TerrainRockTile : TerrainGrassTile});
-            }
-        }
-        const auto bankEnd = shell_.size();
-        constexpr Color colors[] = {{1.f, 1.f, .68f}, {1.8f, .68f, .54f}, {.56f, .93f, 1.5f},
-                                    {1.9f, 1.18f, .45f}, {1.65f, .76f, 1.58f}};
-        for (int i = 0; i < 1200; ++i) {
-            const int key = 137 + i * 7;
-            const float x = 74 * random(key) - 37, z = 74 * random(key + 1) - 37;
-            if (std::abs(x) < 6 || std::abs(z - 6) < 4 ||
-                (std::abs(x) < 18 && z > -11 && z < 23) ||
-                (std::abs(x) > 14 && std::abs(x) < 37 && z > -30 && z < -12) ||
-                (std::abs(x) > 21 && std::abs(x) < 31 && z > -16 && z < 6) ||
-                (x > 12 && x < 30 && z > -16 && z < 6) || (std::abs(x) < 9 && z < -28))
-                continue;
-            if (std::abs(std::abs(x) - 18) < 4 && std::abs(z - 12) < 4)
-                continue;
-            Vec3 foot{x, 1.46f, z};
-            for (auto j = bankStart; j < bankEnd; ++j) {
-                const auto& bank = shell_[j];
-                if (x >= bank.low.x && x < bank.high.x && z >= bank.low.z && z < bank.high.z)
-                    foot.y = bank.high.y - .04f;
-            }
-            if (i < 110) {
-                const int grove = int((x + 40) / 12) + 3 * int((z + 40) / 12);
-                tree(mesh, foot, key, colors[grove % std::size(colors)]);
-                shell_.push_back({foot - Vec3{.24f, 0, .24f}, foot + Vec3{.24f, 3, .24f}, TerrainTreeTile});
-            } else {
-                const int tile = i % 3 ? TerrainTallGrassTile + i % TerrainTallGrassVariants
-                                       : TerrainFlowerTile + key / 3 % TerrainFlowerVariants;
-                plants_.push_back({foot, .45f + random(key + 2) * .65f, tile});
-            }
-        }
-    }
     auto nearPumpkin = [&](Vec3 point, float radius) {
         return std::any_of(pumpkins_.begin(), pumpkins_.end(), [&](Vec3 p) {
             return std::abs(p.x - point.x) < radius && std::abs(p.z - point.z) < radius;
@@ -221,10 +218,14 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
     int seed = 401;
     for (float x = left - Margin; x < right + Margin; ++x) {
         for (float z = back - Margin; z < front + Margin; ++z) {
-            if (x >= left && x < right && z >= back && z < front)
+            const bool interior = x >= left && x < right && z >= back && z < front;
+            if (interior && !hub)
                 continue;
             hillside(mesh, hills, x, z);
             seed += 11;
+            if (interior && (gardenTile(x + .5f, z + .5f) != TerrainGrassTile ||
+                             hills.height(x + .5f, z + .5f) < 1.65f))
+                continue;
             const float patch = std::sin(x * .38f + z * .17f) + std::cos(z * .53f - x * .13f);
             if (hills.foundation(x + .5f, z + .5f) || random(seed) > .44f + .17f * patch)
                 continue;
@@ -239,6 +240,48 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
         }
     }
 
+    if (hub) {
+        // a shallow pool follows the trestle. use the same bank for the reeds and boulders.
+        for (int i = 0; i < 16; ++i) {
+            const float z = -13.f + i;
+            const float center = 18.5f + .6f * std::sin(z * .72f);
+            const float span = 5.1f * std::sqrt(1 - std::pow((i - 7.5f) / 8, 2.f));
+            shell_.push_back({{center - span, 1.5f, z}, {center + span, 1.76f, z + 1}, TerrainWaterTile});
+            for (float side : {-1.f, 1.f}) {
+                const auto p = hills.ground(center + side * (span + .16f), z + .5f);
+                if (i % 3 == 0)
+                    cluster(mesh, p + Vec3{0, .14f, 0}, .56f, {}, 50 + i, TerrainRockTile);
+                else
+                    plants_.push_back({p, .8f + .3f * random(i), TerrainTallGrassTile + i % TerrainTallGrassVariants});
+            }
+        }
+        for (float side : {-1.f, 1.f}) {
+            for (int i = 0; i < 80; ++i) {
+                const float x = side * (5 + 17 * random(i + 900));
+                const float z = 15.5f + 2.8f * random(i + 600) + std::sin(x * .64f);
+                const auto p = hills.ground(x, z);
+                if (gardenTile(x, z) == TerrainGrassTile && z > 15)
+                    plants_.push_back({p, .7f + random(500 + i) * .55f, TerrainFlowerTile + i % TerrainFlowerVariants});
+            }
+        }
+        // leave breaks in the canopy around the paths and the skyline of each roof.
+        for (int i = 0; i < 220; ++i) {
+            const int key = 137 + 13 * i;
+            const float x = 78 * random(key) - 39, z = 78 * random(key + 1) - 39;
+            const auto foot = hills.ground(x, z);
+            if (foot.y < 2.35f || gardenTile(x, z) != TerrainGrassTile)
+                continue;
+            if (i % 3 == 0) {
+                const bool rock = i % 2 == 0;
+                cluster(mesh, foot + Vec3{0, .35f, 0}, .65f + random(key + 2), rock ? Color{} : leafTint(foot),
+                        key, rock ? TerrainRockTile : TerrainLeavesTile);
+                continue;
+            }
+            const Color autumn[] = {{1.7f, .85f, .46f}, {1.55f, .58f, .65f}, {1.6f, 1.2f, .5f}};
+            tree(mesh, foot, key, i % 5 < 2 ? autumn[key % 3] : leafTint(foot));
+            shell_.push_back({foot - Vec3{.22f, .35f, .22f}, foot + Vec3{.22f, 3, .22f}, TerrainTreeTile});
+        }
+    }
     auto grove = [&](Vec3 origin, Vec3 along, Vec3 outward, float length) {
         for (float d = 2; d < length; d += 5.5f) {
             seed += 101;

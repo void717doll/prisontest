@@ -22,6 +22,8 @@ void Mine::setBoss(const Json& boss) {
 bool Mine::solidAt(Vec3 p) const {
     if (!validPosition(p))
         return false;
+    if (options_.get("hub", false).asBool() && p.y < hubGround(p.x, p.z))
+        return true;
     const auto cell = rounded(p);
     if (code(cell))
         return true;
@@ -87,6 +89,35 @@ Hit Mine::raycast(Vec3 origin, Vec3 direction, float reach) const {
         intersect(box);
     for (const auto& box : bossBoxes_)
         intersect(box);
+    if (options_.get("hub", false).asBool()) {
+        // refine the first crossing for the third-person camera and station sight lines.
+        float start = 0;
+        while (true) {
+            const float end = std::min(start + .25f, reach);
+            const auto point = origin + direction * end;
+            if (point.y <= hubGround(point.x, point.z)) {
+                float high = end;
+                for (int i = 0; i < 10; ++i) {
+                    const float mid = (start + high) * .5f;
+                    const auto p = origin + direction * mid;
+                    if (p.y > hubGround(p.x, p.z))
+                        start = mid;
+                    else
+                        high = mid;
+                }
+                reach = high;
+                scenery.hit = true;
+                scenery.distance = reach;
+                scenery.point = origin + direction * reach;
+                scenery.cell = rounded(scenery.point);
+                scenery.normal = {0, 1, 0};
+                break;
+            }
+            if (end >= reach)
+                break;
+            start = end;
+        }
+    }
     Cell cell = rounded(origin);
     float travelled = 0;
     Vec3 normal{};
@@ -126,6 +157,11 @@ Hit Mine::raycast(Vec3 origin, Vec3 direction, float reach) const {
     return scenery;
 }
 bool Mine::collisionBox(const Box& b) const {
+    if (options_.get("hub", false).asBool()) {
+        const auto center = (b.low + b.high) * .5f;
+        if (b.low.y + .0001f < hubGround(center.x, center.z))
+            return true;
+    }
     auto overlaps = [&](const Box& o) {
         return b.low.x < o.high.x && b.high.x > o.low.x && b.low.y < o.high.y && b.high.y > o.low.y &&
                b.low.z < o.high.z && b.high.z > o.low.z;
@@ -156,7 +192,8 @@ Vec3 Mine::confinePlayer(Vec3 feet, float radius) const {
     radius = std::clamp(radius, .1f, 1.0f);
     feet.x = std::clamp(feet.x, walkMinimum_.x + radius, walkMaximum_.x - radius);
     feet.z = std::clamp(feet.z, walkMinimum_.z + radius, walkMaximum_.z - radius);
-    feet.y = std::clamp(feet.y, walkMinimum_.y, walkMaximum_.y);
+    const float floor = options_.get("hub", false).asBool() ? hubGround(feet.x, feet.z) : walkMinimum_.y;
+    feet.y = std::clamp(feet.y, floor, walkMaximum_.y);
     return feet;
 }
 MoveResult Mine::movePlayer(Vec3 feet, Vec3 delta, float radius, float height, bool sneak) const {
@@ -223,7 +260,14 @@ MoveResult Mine::movePlayer(Vec3 feet, Vec3 delta, float radius, float height, b
             result.grounded = true;
     }
     // keep jumps from clearing the platform railing.
-    const Vec3 confined = confinePlayer(result.position, radius);
+    Vec3 confined = confinePlayer(result.position, radius);
+    if (options_.get("hub", false).asBool() && delta.y <= 0 &&
+        feet.y <= hubGround(feet.x, feet.z) + epsilon) {
+        // stay planted on descents without snapping jumps or rooftop drops to the ground.
+        const float floor = hubGround(confined.x, confined.z);
+        if (floor < confined.y && spaceFree({confined.x, floor, confined.z}, radius, height))
+            confined.y = floor;
+    }
     if (confined.y > result.position.y)
         result.grounded = true;
     result.position = confined;

@@ -118,12 +118,6 @@ void prisonWing(const Add& add, float center, float roof) {
 template <class Add>
 void rooftopRun(const Add& add) {
     // broken trestle across the millpond, then a turn onto the workshop scaffolding.
-    add({14, 1.5f, -9}, {23.5f, 1.73f, 2}, TerrainWaterTile);
-    add({16, 1.5f, -11.5f}, {22, 1.73f, -9}, TerrainWaterTile);
-    for (float z : {-8.f, -5.f, -2.f, 1.f}) {
-        add({13, 1.5f, z - 1}, {14, 2.1f, z + 1}, TerrainRockTile);
-        add({23.5f, 1.5f, z - 1}, {24.5f, 2.2f, z + 1}, TerrainGrassTile);
-    }
     float top = 1.5f;
     int index = 0;
     for (auto [x, z] : {std::pair{17, 4}, {19, 2}, {21, 0}, {21, -3}, {19, -5},
@@ -393,33 +387,6 @@ void Mine::buildScenery() {
         walkMinimum_ = {-39.5f, 1.5f, -39.5f};
         walkMaximum_ = {39.5f, 20, 39.5f};
         shell_.clear();
-        // stepped corners join the central court to four garden paths.
-        for (int z = -40; z < 40; ++z) {
-            const int distance = std::abs(z - 6);
-            const float width = distance < 3 ? 40 : distance < 15 ? std::min(16, 24 - distance) : 3;
-            const float row = float(z);
-            for (float side : {-1.f, 1.f}) {
-                auto strip = [&](float start, float end, int tile) {
-                    add({side < 0 ? -end : start, .5f, row}, {side < 0 ? -start : end, 1.5f, row + 1}, tile);
-                };
-                if (z >= -26 && z < 3) {
-                    const float half = z < -16 ? 7 : 1.75f;
-                    strip(width, 26 - half, TerrainGrassTile);
-                    strip(26 - half, 26 + half, z < -16 ? TerrainPavingTile : TerrainTimberTile);
-                    strip(26 + half, 41, TerrainGrassTile);
-                } else if (width < 40)
-                    strip(width, 41, TerrainGrassTile);
-                const int paving = z % 6 ? TerrainSandstoneTile : TerrainTimberTile;
-                if (z >= 2 && z < 20) {
-                    strip(0, 2.55f, paving);
-                    strip(2.55f, 2.95f, z % 4 == 0 ? TerrainLampTile : TerrainTrimTile);
-                    strip(2.95f, width - .5f, paving);
-                } else
-                    strip(0, width - .5f, paving);
-            }
-            for (float x : {-width, width - .5f})
-                add({x, .5f, row}, {x + .5f, 1.5f, row + 1}, z % 6 ? TerrainTrimTile : TerrainLampTile);
-        }
         auto column = [&](float x, float z, float radius, float y, float topY, int tile) {
             add({x - radius, y, z - radius}, {x + radius, topY, z + radius}, tile);
         };
@@ -430,34 +397,26 @@ void Mine::buildScenery() {
             column(p.x, p.z, 1.1f, 1.95f, 2, TerrainTrimTile);
         }
         for (float side : {-1.f, 1.f}) {
-            for (int i = 0; i < 7; ++i) {
-                const float x = side * (17 + i * .95f);
-                const float z = 15 + .45f * (i % 3);
-                add({x - .47f, 1.5f, z - .5f}, {x + .47f, 2.05f + .22f * (i % 3), z + .5f}, TerrainLeavesTile);
-            }
+            // lanterns and benches face the central mosaic.
             for (float z : {8.f, 14.f}) {
-                const float x = side * 6;
-                add({x - 1.6f, 1.5f, z - 1.4f}, {x + 1.6f, 2.05f, z + 1.4f}, TerrainMasonryTile);
-                add({x - 1.5f, 2.05f, z - 1.3f}, {x + 1.5f, 2.22f, z + 1.3f}, TerrainTimberTile);
-                add({x - 1.3f, 2.22f, z - 1.1f}, {x + 1.3f, 2.3f, z + 1.1f}, TerrainGrassTile);
-                for (int i = 0; i < 12; ++i) {
-                    const float dx = (i % 4 - 1.5f) * .61f, dz = (i / 4 - 1) * .72f;
-                    plants_.push_back({{x + dx, 2.3f, z + dz}, .6f + (i % 3) * .12f,
-                                       TerrainFlowerTile + i % TerrainFlowerVariants});
-                }
-                column(x, z, .19f, 2.3f, 3.65f, TerrainMetalTile);
-                column(x, z, .38f, 3.65f, 4.4f, TerrainLampTile);
-                column(x, z, .48f, 4.4f, 4.56f, TerrainTrimTile);
+                const float x = side * (z == 8 ? 7 : 5);
+                column(x, z, .38f, 1.5f, 2.1f, TerrainTrimTile);
+                column(x, z, .15f, 2.1f, 3.7f, TerrainTimberTile);
+                column(x, z, .34f, 3.7f, 4.38f, TerrainLampTile);
+                column(x, z, .46f, 4.38f, 4.54f, TerrainTealTile);
             }
-            const float edge = side * 40;
-            add({-41, 1.46f, edge - .5f}, {41, 2.5f, edge + .5f}, TerrainMasonryTile);
-            add({edge - .5f, 1.46f, -39.5f}, {edge + .5f, 2.5f, 39.5f}, TerrainMasonryTile);
+            const float bench = side * 7.5f;
+            for (float dx : {-1.f, 1.f})
+                column(bench + dx, 14, .21f, 1.5f, 2, TerrainMetalTile);
+            add({bench - 1.5f, 2, 13.6f}, {bench + 1.5f, 2.18f, 14.4f}, TerrainTimberTile);
+            add({bench - 1.5f, 2.18f, 14.3f}, {bench + 1.5f, 2.8f, 14.5f}, TerrainTimberTile);
             for (float z : {-34.f, -24.f, -14.f, 23.f, 33.f}) {
-                const float x = side * 4;
-                column(x, z, .62f, 1.46f, 2.3f, TerrainMasonryTile);
-                column(x, z, .23f, 2.3f, 4.1f, TerrainMetalTile);
-                column(x, z, .46f, 4.1f, 5, TerrainLampTile);
-                column(x, z, .55f, 5, 5.2f, TerrainTrimTile);
+                const float x = side * 4 + (z > 17 ? 4 * std::sin((z - 17) * .23f) : 0.f);
+                const float base = hubGround(x, z) - 1.5f;
+                column(x, z, .62f, base + 1, base + 2.3f, TerrainMasonryTile);
+                column(x, z, .23f, base + 2.3f, base + 4.1f, TerrainMetalTile);
+                column(x, z, .46f, base + 4.1f, base + 5, TerrainLampTile);
+                column(x, z, .55f, base + 5, base + 5.2f, TerrainTrimTile);
             }
             // twin watchtowers frame the entrance to the north garden.
             const float x = side * 6;
@@ -473,7 +432,14 @@ void Mine::buildScenery() {
                 column(x, -7, 2.4f - i * .6f, 12.5f + i * .6f, 13.1f + i * .6f, TerrainTealTile);
         }
         add({-4.4f, 8, -8}, {4.4f, 9, -6}, TerrainTimberTile);
-        add({-3, 7.6f, -7.5f}, {3, 8, -6.5f}, TerrainLampTile);
+        for (float x : {-3.f, 0.f, 3.f}) {
+            column(x, -7, .1f, 7.3f, 8, TerrainMetalTile);
+            column(x, -7, .36f, 6.65f, 7.3f, TerrainLampTile);
+            column(x, -7, .42f, 6.5f, 6.65f, TerrainCopperTile);
+        }
+        for (int i = -4; i <= 4; ++i)
+            column(float(i), -6.2f, .12f, 9, 10, TerrainTimberTile);
+        add({-4.5f, 10, -6.4f}, {4.5f, 10.2f, -6}, TerrainCopperTile);
         fountain(add, -18, 12);
         fountain(add, 18, 12);
         prisonWing(add, -26, 11);

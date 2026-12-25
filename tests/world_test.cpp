@@ -33,6 +33,21 @@ void checkRooftopRun(const Data& data) {
         check(std::abs(edge.x) <= 39.5f && std::abs(edge.z) <= 39.5f && edge.y <= 20,
               "a jump must stay inside the server bounds");
     }
+    Vec3 walker{0, 1.5f, 16};
+    for (int step = 0; step < 400; ++step) {
+        const float z = step < 200 ? 16 + (step + 1) * .1f : 16 + (399 - step) * .1f;
+        const float x = z > 17 ? 4 * std::sin((z - 17) * .23f) : 0.f;
+        const auto motion = hub.movePlayer(walker, {x - walker.x, -.005f, z - walker.z});
+        check(motion.grounded && std::abs(motion.position.z - z) < .001f &&
+              std::abs(motion.position.x - x) < .001f, "garden path must be walkable both ways");
+        walker = motion.position;
+        if (step == 199) {
+            const auto hit = hub.raycast(walker + Vec3{0, 3, 0}, {0, -1, 0}, 4);
+            check(walker.y > 4 && hit.hit && std::abs(hit.point.y - walker.y) < .001f &&
+                  hub.solidAt(walker - Vec3{0, .01f, 0}) && hub.spaceFree(walker, .3f, 1.8f),
+                  "hill surface and player collision must agree");
+        }
+    }
     Vec3 feet{17, 1.5f, 7};
     for (auto [x, z] : {std::pair{17, 4}, {19, 2}, {21, 0}, {21, -3}, {19, -5}, {17, -7},
                         {18, -10}, {21, -10}, {24, -10}, {26, -13}, {26, -16}}) {
