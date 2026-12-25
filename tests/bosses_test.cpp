@@ -83,7 +83,7 @@ int main(int argc, char** argv) {
         game.state["total_prestige"] = 25;
         check(game.command("/test boss").menu == "boss_spawn" && game.spawnBoss(true),
               "devmode exposes a controlled spawn action");
-        check(game.state["boss"]["id"] == "crystal" && game.state["boss"]["health"] == 180,
+        check(game.state["boss"]["id"] == "crystal" && game.state["boss"]["health"] == 185,
               "midgame bosses scale with total prestige");
         for (int slot = 1; slot < 36; ++slot) {
             prison::Json pet;
@@ -106,7 +106,7 @@ int main(int argc, char** argv) {
 
         game.newWorld(true);
         game.state["total_prestige"] = 100;
-        check(game.spawnBoss(true) && game.state["boss"]["health"] == 240 &&
+        check(game.spawnBoss(true) && game.state["boss"]["health"] == 260 &&
                   game.state["boss"]["id"] == "ember", "late boss difficulty has a bounded tier");
         game.state["points"] = 9e15 - 1;
         defeat(game);
@@ -117,8 +117,26 @@ int main(int argc, char** argv) {
         game.state["total_prestige"] = 4500;
         check(game.spawnBoss(true) && game.state["boss"]["id"] == "eclipse", "late boss unlock");
         defeat(game);
-        check(game.state["points"] == 60.0 && crystals(game) == 1, "late boss payout");
+        check(game.state["points"] == 77.0 && crystals(game) == 1, "late boss payout");
 
+        game.newWorld(true);
+        game.state["total_prestige"] = 5000;
+        game.state["rebirth"] = 2;
+        for (int i = 0; i < 240; ++i)
+            game.mineBlock("tier_a_smooth", false);
+        check(game.spawnBoss(true) && game.state["boss"]["maximum"] == 909 &&
+                  game.state["boss"]["crystal_tier"] == 11, "prestige, rebirth and direct pace stack");
+        game.state["total_prestige"] = 6000;
+        game.tickBoss(.25);
+        game.mineBlock("tier_a_smooth", false);
+        loaded.loadSnapshot(game.snapshot());
+        check(loaded.state["boss"] == game.state["boss"], "scaled fight stays fixed across progression and reload");
+        check(game.tickBoss(180), "scaled fight expires");
+        game.state["playtime_seconds"] = 31;
+        for (int i = 0; i < 240; ++i)
+            game.mineBlock("tier_a_smooth", false, false, "explosive");
+        check(game.spawnBoss(true) && game.state["boss"]["maximum"] == 732,
+              "expired hits and explosive clears cannot inflate speed");
         game.newWorld(true);
         check(game.spawnBoss(true), "timeout fixture spawns");
         const auto before = game.state["boss"];

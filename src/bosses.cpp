@@ -16,6 +16,22 @@ const Json& bossDefinition(const Game& game, const std::string& id) {
     static const Json empty;
     return empty;
 }
+int extraHealth(const Json& state, double speed) {
+    const double prestige = state["total_prestige"].asDouble();
+    const double rebirth = state["rebirth"].asDouble();
+    // keep progression within the three-minute fight and count only part of a fast miner's pace.
+    const double progression = 180 * prestige / (prestige + 800) + 100 * rebirth / (rebirth + 4);
+    return int(std::round(progression + 45 * std::max(0., speed - 4)));
+}
+
+void setEncounter(Json& boss, const Json& definition, int extra) {
+    for (const char* key : {"id", "label", "color"})
+        boss[key] = definition[key];
+    const int base = definition["health"].asInt();
+    boss["maximum"] = base + extra;
+    boss["points"] = int(std::round(definition["points"].asDouble() * (base + extra) / base));
+    boss["crystal_tier"] = definition["crystal_tier"].asInt() + extra / 120;
+}
 } // namespace
 
 const std::array<BossPart, 7>& bossParts() {
@@ -30,6 +46,7 @@ const std::array<BossPart, 7>& bossParts() {
 }
 
 void Game::loadBoss() {
+    directHits_.clear();
     const auto& cfg = data.balance["bosses"];
     const Json old = state["boss"].isObject() ? state["boss"] : Json(::Json::objectValue);
     const auto& definition = bossDefinition(*this, old["id"].isString() ? old["id"].asString() : "");
@@ -39,19 +56,21 @@ void Game::loadBoss() {
     boss["defeated"] = int(savedNumber(old, "defeated", 1000000000));
     boss["crystal_reward"] = 0;
     if (definition.isObject()) {
-        for (const char* key : {"id", "label", "color", "points", "crystal_tier"})
-            boss[key] = definition[key];
-        boss["maximum"] = definition["health"];
-        boss["health"] = int(savedNumber(old, "health", definition["health"].asInt()));
+        // restore the original difficulty and recalculate loot instead of trusting saved payouts.
+        const int base = definition["health"].asInt();
+        const int maximum = old["maximum"].isInt() ? old["maximum"].asInt() : base;
+        const int extra = maximum >= base && maximum <= base + extraHealth(state, 30) ? maximum - base : 0;
+        setEncounter(boss, definition, extra);
+        boss["health"] = int(savedNumber(old, "health", base + extra));
         boss["remaining"] = savedNumber(old, "remaining", cfg["duration"].asDouble());
-        const bool valid = old["health"].isInt() && old["health"].asInt() <= definition["health"].asInt();
+        const bool valid = old["health"].isInt() && old["health"].asInt() <= base + extra;
         boss["region"] = old["region"].isString() ? old["region"] : Json("");
         boss["active"] = valid && old["active"].isBool() && old["active"].asBool() &&
                           boss["health"].asInt() > 0 && boss["remaining"].asDouble() > 0 && !inShaft() &&
                           boss["region"] == state["progression"]["mine"];
         if (!boss["active"].asBool() && boss["health"].asInt() == 0 &&
-            old["crystal_reward"] == definition["crystal_tier"])
-            boss["crystal_reward"] = definition["crystal_tier"];
+            old["crystal_reward"] == boss["crystal_tier"])
+            boss["crystal_reward"] = boss["crystal_tier"];
     }
     state["boss"] = std::move(boss);
 }
@@ -75,11 +94,12 @@ bool Game::spawnBoss(bool development) {
             definition = &row;
     if (!definition)
         return false;
-    for (const char* key : {"id", "label", "color", "points", "crystal_tier"})
-        boss[key] = (*definition)[key];
+    const double now = state["playtime_seconds"].asDouble();
+    while (!directHits_.empty() && directHits_.front() <= now - 30)
+        directHits_.pop_front();
+    setEncounter(boss, *definition, extraHealth(state, directHits_.size() / 30.));
     boss["region"] = state["progression"]["mine"];
-    boss["maximum"] = (*definition)["health"];
-    boss["health"] = (*definition)["health"];
+    boss["health"] = boss["maximum"];
     boss["remaining"] = cfg["duration"];
     boss["cooldown"] = cfg["cooldown"];
     boss["active"] = true;
@@ -128,12 +148,11 @@ std::string Game::mineBossBlock() {
     boss["remaining"] = 0;
     boss["defeated"] = std::min(1000000000, boss["defeated"].asInt() + 1);
     addStatistic("bosses_defeated");
-    const auto& definition = bossDefinition(*this, boss["id"].asString());
     const double before = state["points"].asDouble();
-    state["points"] = std::min(9e15, before + definition["points"].asDouble());
+    state["points"] = std::min(9e15, before + boss["points"].asDouble());
     const double points = state["points"].asDouble() - before;
     addStatistic("points_earned", points);
-    boss["crystal_reward"] = definition["crystal_tier"];
+    boss["crystal_reward"] = boss["crystal_tier"];
     const bool delivered = claimBossReward().ok;
     return boss["label"].asString() + " defeated. +" + compact(points) +
                       " points. " + (delivered ? "Crystal added to your inventory."

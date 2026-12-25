@@ -36,7 +36,7 @@
           "title": "mining and currencies",
           "body": [
             "mine stone for money and ore for tokens. upgrade your pickaxe, reach rank Z and prestige with your gear intact.",
-            "mining also earns pickaxe EXP. hold your pickaxe to see its level and EXP bar below the tool name. higher levels open more enchants and crystal slots. sapphires and rubies pay for gem enchants and robot upgrades; points buy items in /pointshop and permanent mine upgrades.",
+            "mining also earns pickaxe EXP. hold your pickaxe to see its level and gold EXP bar below the tool name. higher levels open more enchants and crystal slots. sapphires and rubies pay for gem enchants and robot upgrades; points buy items in /pointshop and permanent mine upgrades.",
             "open /pickaxe for your tool, /inventory for items, and /settings for display and gameplay options."
           ],
           "keywords": [
@@ -173,6 +173,7 @@
           "body": [
             "with a level 1000+ pickaxe, mining can awaken a boss on the platform above the middle of the mine. use /boss to view it.",
             "you have three minutes. each block you break directly with your pickaxe anywhere in the mine deals 1 damage. enchant clears and mine bombs do not count.",
+            "boss health grows with lifetime prestige, rebirths and your direct mining speed over the last 30 seconds. speeds above four blocks per second add 45 health per extra block per second, up to 30 blocks per second. points scale with health and every 120 extra health adds one crystal tier. health and rewards lock when the fight starts.",
             "Stone Titan is available first, Crystal Colossus at 25 total prestige and Ember Titan at 100. Frost, Obsidian, Solar, Void and Eclipse Titans unlock at 250, 500, 1000, 2500 and 4500 total prestige. each victory awards points and one crystal; /boss shows their rewards. if inventory is full, free a slot and choose Collect Crystal or use /boss claim.",
             "encounters have a 30-minute cooldown. the fight and its timers save with the world. entering a challenge shaft, changing mine regions or starting the autominer ends an active encounter."
           ],

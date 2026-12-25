@@ -206,6 +206,7 @@ class Game {
     struct Income {
         double second = 0, money = 0, tokens = 0, blocks = 0;
     };
+    std::deque<double> directHits_;
     std::deque<Income> recentIncome_;
     std::deque<Income> miningIncome_;
     void resetRecords();

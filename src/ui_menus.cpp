@@ -1464,7 +1464,7 @@ void UI::Impl::bosses() {
     for (const auto& variant : cfg["variants"]) {
         label(x, y, variant["label"].asString(), 16);
         label(x, y + 25,
-              "P" + variant["prestige"].asString() + "+ · " + variant["points"].asString() +
+              "P" + variant["prestige"].asString() + "+ · Base: " + variant["points"].asString() +
                   " points · T" + variant["crystal_tier"].asString() + " crystal",
               13);
         y += 58;

@@ -1892,8 +1892,13 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
         finderDrops(*this, false, 1, captured);
     }
     if (manual && source == "manual") {
-        if (state["boss"]["active"].asBool() && !blockId.empty())
-            reward.bossMessage = mineBossBlock();
+        if (!blockId.empty() && !inShaft()) {
+            if (directHits_.size() >= 900)
+                directHits_.pop_front();
+            directHits_.push_back(state["playtime_seconds"].asDouble());
+            if (state["boss"]["active"].asBool())
+                reward.bossMessage = mineBossBlock();
+        }
         advanceRampage();
         state["_recent_pick_hit"] = 3;
         if (field(state, "_rush_remaining") == 0) {
