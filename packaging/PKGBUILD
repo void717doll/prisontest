@@ -1,0 +1,21 @@
+pkgname=prisontest
+pkgver=$(cat "$startdir/../VERSION")
+pkgrel=1
+pkgdesc='prison mining game'
+arch=('x86_64')
+url='https://prisontest.com'
+license=('GPL-3.0-only')
+depends=('curl' 'freetype2' 'gcc-libs' 'glibc' 'libglvnd' 'libpng' 'sdl2-compat')
+makedepends=('cmake' 'jsoncpp' 'ninja')
+options=('!debug')
+
+build() {
+    cmake -S "$startdir/.." -B "$srcdir/build" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+        -DBUILD_TESTING=OFF -DPRISON_VERSION="$pkgver"
+    cmake --build "$srcdir/build" --parallel 2
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}

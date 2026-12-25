@@ -28,6 +28,7 @@ inventory. open `/cosmetics` to equip skins, wings, capes, effects and tags.
 ### additional builds
 
 - linux x64 — choose the deb for ubuntu 22.04, 24.04 or 26.04 lts or debian 12 or 13. for fedora 44 or 45, choose the matching rpm.
+- arch linux x64 — install the downloaded `.pkg.tar.zst` with `sudo pacman -U` or run `cd packaging && makepkg -si` from the checkout.
 - chromeos — enable the linux development environment and install the matching debian package. use x64 for intel or amd and arm64 for arm chromebooks.
 - freebsd 15.2 amd64 — install `sdl2 libglvnd freetype2 png jsoncpp curl` with `pkg install`.
 - openbsd 8.0 amd64 — install `sdl2 png jsoncpp curl` with `pkg_add`.

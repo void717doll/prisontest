@@ -21,6 +21,7 @@ PACKAGES = (
     ("debian-13-x64", "deb"),
     ("fedora-44-x64", "rpm"),
     ("fedora-45-x64", "rpm"),
+    ("arch-x64", "pkg.tar.zst"),
     ("linux-x64", "AppImage"),
     ("windows-x64", "zip"),
     ("windows-x64", "exe"),
@@ -58,6 +59,7 @@ def prepare(tag, artifacts, output):
 
 - windows: choose x64 or x86 (win32) and run the .exe installer. for a portable copy, extract the zip and run `prisontest.cmd`.
 - linux: run the AppImage, choose the package matching your distribution and version, or extract the tar.gz and run `usr/bin/prisontest`.
+- arch linux x64: install with `sudo pacman -U ./prisontest-{tag}-arch-x64.pkg.tar.zst`.
 - chromeos: enable the linux development environment, then install the x64 or arm64 .deb for your device.
 - freebsd 15.2 amd64: install dependencies with `sudo pkg install sdl2 libglvnd freetype2 png jsoncpp curl`, extract the archive and run `./bin/prisontest`.
 - openbsd 8.0 amd64: install dependencies with `doas pkg_add sdl2 png jsoncpp curl`, extract the archive and run `./bin/prisontest`.

@@ -1,7 +1,7 @@
 # desktop builds
 
 `.github/workflows/prisoncpp.yml` builds this native source on branch pushes,
-pull requests, `v*` tags and manual runs. every successful run uploads all 19
+pull requests, `v*` tags and manual runs. every successful run uploads all 20
 packages, checksums and release notes as the `prisontest-packages` artifact.
 pushes to the default branch, version tags and manual runs also publish a release
 in this same repository after every platform succeeds. pull requests and pushes
@@ -14,7 +14,7 @@ to other branches only upload artifacts.
    or enter a new version such as `v0.1.5` to override it.
 3. when the run succeeds, download a package from this repository's release,
    or get `prisontest-packages` from the run's artifacts or summary link.
-4. the artifact contains the 19 packages and `SHA256SUMS.txt` in `assets/`,
+4. the artifact contains the 20 packages and `SHA256SUMS.txt` in `assets/`,
    with the release description in `notes.md`.
 
 artifacts expire after 14 days; release attachments remain available. each
@@ -37,6 +37,7 @@ published versions stay unchanged; use a new version for new packages.
 | ubuntu x64 | 22.04, 24.04 and 26.04 lts | deb per release |
 | debian x64 | 12 and 13 | deb per release |
 | fedora x64 | 44 and 45 | rpm per release |
+| arch linux x64 | rolling, base-devel | pkg.tar.zst |
 | portable linux x64 | ubuntu 22.04 | AppImage and tar.gz |
 | windows x64 | windows 2022, MSYS2 UCRT64 | .exe installer and portable zip |
 | windows x86 (win32) | windows 2022, MSYS2 MINGW32 | 32-bit .exe installer and portable zip |
@@ -88,6 +89,10 @@ JsonCpp sonames to each other.
 install the rpm with `sudo dnf install ./prisontest-v0.1.0-fedora-45-x64.rpm`, using
 its actual filename. rpm dependencies are generated from the linked libraries;
 the private JsonCpp library is excluded from system provides and requirements.
+
+on arch linux, install the downloaded package with
+`sudo pacman -U ./prisontest-v0.1.0-arch-x64.pkg.tar.zst`, using the actual filename.
+to build from this checkout with `base-devel` installed, run `cd packaging && makepkg -si` as a regular user.
 
 make the AppImage executable with `chmod +x prisontest-v0.1.0-linux-x64.AppImage`,
 then run it. game assets and runtime libraries are bundled.

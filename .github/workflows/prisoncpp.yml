@@ -287,8 +287,36 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  arch:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    container: archlinux:base
+    timeout-minutes: 30
+    steps:
+      - name: arch dependencies
+        run: pacman -Syu --needed --noconfirm base-devel git cmake ninja jsoncpp curl freetype2 libglvnd libpng sdl2-compat
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: build as an unprivileged user
+        run: |
+          useradd -m builder
+          mkdir -p /home/builder/client build/packages
+          git -c safe.directory="$GITHUB_WORKSPACE" archive HEAD | tar -x -C /home/builder/client
+          echo "${{ needs.prepare.outputs.version }}" > /home/builder/client/VERSION
+          chown -R builder:builder /home/builder/client
+          runuser -u builder -- sh -c 'cd /home/builder/client/packaging && makepkg --clean'
+          cp /home/builder/client/packaging/*.pkg.tar.zst build/packages/
+          pacman -Qip build/packages/*.pkg.tar.zst
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: prisontest-arch-x64
+          path: build/packages/*.pkg.tar.zst
+          if-no-files-found: error
+          retention-days: 14
+
   packages:
-    needs: [prepare, unix, windows, bsd, linux-packages]
+    needs: [prepare, unix, windows, bsd, linux-packages, arch]
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     env:
