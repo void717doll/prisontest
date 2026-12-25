@@ -54,7 +54,7 @@
           "body": [
             "use WASD to move and the mouse to look around. press Space to jump. hold Left Shift to crouch, move at 30% speed and stop at ledges. jumping or mining away your footing can still drop you. hold left-click with your pickaxe to mine; right-click to use a held item. select a hotbar slot with 1-9 or the mouse wheel.",
             "E opens inventory and M opens your pickaxe. the pickaxe menu shows level progress, equipment, the prestige shop and rewards ready to claim. choose More from either menu for mines, contracts, rewards, pets and storage. T opens chat; / starts a command. Esc goes back or pauses the game.",
-            "Settings → Controls changes mouse sensitivity and the inventory and pickaxe keys. Right Shift or F8 opens the HUD editor. F5 cycles first person, rear view and front view. open your inventory to preview your miner or open Statistics. choose Capes to preview ten cosmetic capes, equip one or remove it. mine 1,000 to 100,000,000 blocks to unlock them. Capes → Seasonal uses your local calendar. Claim and equip Midnight in January, Heartbeat in February, Bloom in April, Lantern in October and Evergreen in December. Claimed capes stay in that world all year. Capes → Secret achievements holds three more. Discover them through golden blocks. Equipping one shows its title in your inventory."
+            "Settings → Controls changes mouse sensitivity and the inventory and pickaxe keys. Right Shift or F8 opens the HUD editor. F5 cycles first person, rear view and front view. open your inventory to preview your miner or open Statistics. choose Capes to preview ten cosmetic capes, equip one or remove it. mine 1,000 to 100,000,000 blocks to unlock them. Locked capes appear in gray. Capes → Seasonal only shows claimed capes and current offers based on your local calendar. Claim and equip Midnight in January, Heartbeat in February, Bloom in April, Lantern in October and Evergreen in December. Claimed capes stay in that world all year. Capes → Secret achievements holds three more. Discover them through golden blocks. Equipping one shows its title in your inventory."
           ],
           "keywords": ["controls", "keys", "mouse", "hotbar", "inventory", "menus", "sensitivity", "hud"]
         },
@@ -109,7 +109,7 @@
           "id": "progression",
           "title": "Ranks and prestige",
           "body": [
-            "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. Rank changes upgrade the remaining blocks in place. The mine reaches full size at lifetime P50. Later prestiges and rebirths keep your tunnels and position. Reopening a world restores your tunnels and any active refill countdown. Normal refills and /rm still work. At rank Z, open /prestige to review the cost.",
+            "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. Rank changes upgrade the remaining blocks in place. The mine reaches full size at lifetime P50. Later prestiges and rebirths keep your tunnels and position. Reopening a world restores your tunnels and any active refill countdown. Normal refills and /rm still work. At rank Z, check the cost on the scoreboard. Use /prestige to pay immediately without a confirmation menu.",
             "open Prestige shop on the pickaxe or use /prestigeshop or /perks. every prestige earns one prestige point, separate from mining points. the next level on each track costs its level in points. money, tokens and XP gain 5% per level through 25. later levels add 5% times the square root of levels above 25.",
             "open Skill tree in the prestige shop to see all three branches. the second and third choices in money each add one guaranteed hit, tokens add five seconds of double ore each, and XP adds four seconds to reach a golden block each. each rebirth grants a permanent +25% choice for money, tokens or XP. the first choice on each track extends its matching mining Rush from 45 to 60 seconds. click twice to confirm. perks stack with shop levels and unused choices carry over. existing worlds receive credit for past progress.",
             "open Prestige rewards on your pickaxe or use /rankrewards. manual and automatic prestiges count. every rebirth repeats the milestones and unclaimed items carry over.",
@@ -370,7 +370,7 @@
             "removing an unfinished egg pauses hatching without losing progress or changing the pet. return it to the hatchery to resume, even after storage or reloading the world.",
             "hover over a hatching egg to see its progress and mined blocks. finished pets are marked Ready beneath their hatchery slot.",
             "the scoreboard counts unfinished eggs as hatching and lists ready pets separately: 3 hatching / 3 ready. when every pet is ready, it shows only the ready count. ready pets stay in the hatchery until claimed.",
-            "your active pet follows beside you, with its own colour, mood and species name. choose Sit or Follow in /pets. companions move while idle and react when successfully fed; they catch up after mine resets and travel.",
+            "your active pet follows beside you, with its mood and species name shown in its own colour. choose Sit or Follow in /pets. companions move while idle and react when successfully fed; they catch up after mine resets and travel.",
             "Pet Companion in Settings hides the companion without changing its boost. sitting also keeps the boost active, and your choice saves with the world.",
             "in /pets, choose Make Pet Food to select spare pets or Select All. Convert Selected shows the pets and food total before confirmation. matching food stacks together.",
             "/petmerge combines eligible pets. Rare hatch mutations can save robot fuel, improve egg discovery or add pickaxe EXP. Only the active pet grants its trait.",
@@ -664,7 +664,7 @@
     {
       "command": "prestige",
       "category": "Ranks & Prestige",
-      "description": "Reach Z once, then prestige directly for the displayed price.",
+      "description": "Pay the displayed price immediately for one prestige or the next rebirth.",
       "usage": "/prestige"
     },
     {

@@ -332,6 +332,13 @@ struct Renderer::Impl {
         GLuint id = upload(i);
         return textures.emplace(path, Texture{id, std::move(i)}).first->second;
     }
+    Color petColor(const Json& item) const {
+        Color tint = hexColor("#44c767");
+        for (const auto& row : data.systems["pets"]["tiers"])
+            if (row["id"] == item.get("tier_id", "common"))
+                tint = hexColor(row["color"].asString());
+        return item["id"] == "pet" ? hexColor(item.get("pet_color", "").asString(), tint) : tint;
+    }
     Texture& itemTexture(const Json& item, int prestige, Color glint, bool fur = false) {
         std::string id = item.get("id", "").asString();
         int n = item.get("tier", 1).isNumeric() ? item.get("tier", 1).asInt() : 1;
@@ -358,12 +365,7 @@ struct Renderer::Impl {
             path = fur           ? "prisontest_pets_fur.png"
                    : id == "pet" ? "prisontest_pets_pet.png"
                                  : "prisontest_pets_egg.png";
-            c = hexColor("#44c767");
-            for (const auto& row : data.systems["pets"]["tiers"])
-                if (row["id"] == item.get("tier_id", "common"))
-                    c = hexColor(row["color"].asString());
-            if (id == "pet")
-                c = hexColor(item.get("pet_color", "").asString(), c);
+            c = petColor(item);
             amount = id == "pet" ? 0.f : 90.f / 255;
         } else if (id == "robot") {
             path = "prisontest_robot.png";
@@ -1063,7 +1065,7 @@ void Renderer::companion(const PetCompanion& companion, const Json& pet, float y
     glDepthMask(GL_FALSE);
     const float left = -textWidth(name, 16) * .5f;
     text(left + 1, 1, name, {0, 0, 0, .85f}, 16);
-    text(left, 0, name, {.92f, .92f, .94f, 1}, 16);
+    text(left, 0, name, p->petColor(pet), 16);
     p->flushUi();
     glDepthMask(GL_TRUE);
     glPopMatrix();
@@ -1317,6 +1319,10 @@ void Renderer::player(const PlayerRenderState& a) {
         for (int i = 0; i < 5; ++i) {
             const auto rgb = cape.palette[i];
             palette[i] = {(rgb >> 16) / 255.f, ((rgb >> 8) & 255) / 255.f, (rgb & 255) / 255.f, 1};
+            if (a.lockedCapePreview) {
+                const float gray = .3f * palette[i].r + .59f * palette[i].g + .11f * palette[i].b;
+                palette[i] = {gray, gray, gray, 1};
+            }
         }
         minerBox(0, -8, 0, 10, 16, 1, palette[0], true);
         glBegin(GL_QUADS);

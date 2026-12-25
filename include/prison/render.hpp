@@ -142,6 +142,7 @@ struct PlayerRenderState {
     Vec3 feet;
     float yaw = 0, pitch = 0, headTurn = 0, stride = 0, swing = 0, idle = 0;
     int cape = -1;
+    bool lockedCapePreview = false;
     float capeLift = 0, capeSway = 0;
     float crouch = 0;
     float eyeHeight() const { return 1.62f - .1f * crouch; }

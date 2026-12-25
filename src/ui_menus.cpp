@@ -1035,6 +1035,13 @@ void UI::Impl::capeMenu() {
         pageButton({box.x + 342, box.y + 50, 120, 30}, "Seasonal", "seasonal_capes");
         pageButton({box.x + 470, box.y + 50, 196, 30}, "Secret achievements", "secret_capes");
     }
+    const int visible = seasonal ? std::count_if(std::begin(capes), std::end(capes), [&](const Cape& cape) {
+        return cape.month && (cape.month == month || capeUnlocked(game.state, cape));
+    }) : 0;
+    if (seasonal && !visible) {
+        label(box.x + 21, box.y + 58, "No seasonal capes available this month.");
+        return;
+    }
     const double blocks = game.state.get("blocks_mined", 0).asDouble();
     const int current = equippedCape(game.state);
     label(box.x + 21, box.y + 58, secrets ? "Discover hidden capes and titles while mining." :
@@ -1046,11 +1053,16 @@ void UI::Impl::capeMenu() {
         const auto& cape = capes[i];
         if (secrets != (cape.secret != nullptr) || seasonal != (cape.month != 0))
             continue;
-        const float x = box.x + 20 + (slot % 5) * 131 + (secrets ? 131 : 0);
+        const bool unlocked = capeUnlocked(game.state, cape);
+        const bool available = seasonal && month == cape.month;
+        if (seasonal && !available && !unlocked)
+            continue;
+        const float offset = seasonal ? (5 - visible) * 131 / 2 : secrets ? 131 : 0;
+        const float x = box.x + 20 + (slot % 5) * 131 + offset;
         const float y = box.y + 83 + (slot / 5) * 211;
         ++slot;
-        const bool unlocked = capeUnlocked(game.state, cape);
         preview.cape = i;
+        preview.lockedCapePreview = !unlocked && !seasonal;
         if (!secrets || unlocked)
             draw.previewPlayer({x, y, 124, 142}, preview, x + 62, y + 21, true);
         else
@@ -1061,10 +1073,9 @@ void UI::Impl::capeMenu() {
             draw.text(x + (124 - draw.textWidth(cape.title, 13)) / 2, y + 207, cape.title, brass, 13);
         if (seasonal)
             draw.text(x + (124 - draw.textWidth(cape.season, 13)) / 2, y + 207, cape.season, brass, 13);
-        const bool available = seasonal && month == cape.month;
         const std::string title = unlocked ? (current == i ? "Remove" : "Equip") :
                                   available ? "Claim & equip" :
-                                  secrets || seasonal ? "Locked" : compact(cape.blocks) + " blocks";
+                                  secrets ? "Locked" : compact(cape.blocks) + " blocks";
         button({x, y + 166, 124, 32}, title, [this, i, available] {
             if (available)
                 game.state["seasonal_capes"][capes[i].name] = true;

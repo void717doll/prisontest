@@ -226,7 +226,7 @@ Result Game::command(const std::string& input) {
     if (name == "prestige") {
         if (!args.empty())
             return error("Usage: /prestige");
-        return prestige(false);
+        return prestige(true);
     }
     if (name == "resetmine") {
         if (inShaft())

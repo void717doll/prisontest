@@ -1928,11 +1928,11 @@ void playerViews(Fixture& f) {
     f.paint("seasonal-capes");
     const auto now = std::time(nullptr);
     const int month = std::localtime(&now)->tm_mon + 1;
-    int slot = 0;
+    // only this month's claim can appear, centered in the empty collection.
+    f.click({640, 499});
     for (const auto& cape : capes) {
         if (!cape.month)
             continue;
-        f.click({377.f + 131 * slot++, 499});
         check(capeUnlocked(f.game.state, cape) == (cape.month == month), "claims follow the local calendar");
     }
     f.game.state["cape"] = 0;

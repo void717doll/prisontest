@@ -1219,7 +1219,8 @@ int main(int argc, char** argv) {
                   game.state["total_prestige"].asDouble() == 0,
               "prestige confirmation no mutation");
         game.state["money"] = game.prestigeCost() + 9876;
-        check(game.prestige(true).ok, "confirmed prestige");
+        const auto direct = game.command("/prestige");
+        check(direct.ok && direct.menu.empty(), "prestige command pays immediately without a menu");
         near(game.state["money"].asDouble(), 9876, "prestige preserves change");
         near(game.state["tokens"].asDouble(), 100000000, "first prestige token milestone");
         near(game.rankCost(1), 481, "discounted first prestige rank price");
