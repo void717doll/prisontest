@@ -909,12 +909,13 @@ int run(const Options& options) {
                             ctx.say(game.collectGoldenBlock());
                         else if (!game.inShaft() && game.state.get("_frenzy_time", 0).asDouble() <= 0 &&
                                  game.state.get("_golden_time", 0).asDouble() <= 0 &&
-                                 std::uniform_int_distribution<int>(1, 500)(game.random) == 1) {
+                                 game.state.get("golden_wait", 1) == 0.0) {
                             // a neighbour always has a face exposed by the direct hit.
                             for (Cell offset : {Cell{0,-1,0}, {1,0,0}, {-1,0,0}, {0,0,1}, {0,0,-1}, {0,1,0}}) {
                                 Cell cell{hit.cell.x + offset.x, hit.cell.y + offset.y, hit.cell.z + offset.z};
                                 if (mine.blockId(cell).empty())
                                     continue;
+                                game.state.removeMember("golden_wait");
                                 golden = cell;
                                 goldenGeneration = mine.generation();
                                 const int seconds = 12 + 4 * game.skill("xp", 2) + 4 * game.skill("xp", 3);

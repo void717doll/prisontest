@@ -116,41 +116,41 @@ void rampage(const prison::Data& data) {
     near(game.rampageBonus(), .1, "partial steps do not increase the bonus");
     game.mineBlock("tier_a_smooth", false);
     near(game.rampageBonus(), .2, "each complete step adds another ten percent");
-    game.state["_rampage_blocks"] = 2499999;
-    near(game.rampageBonus(), 99.9, "the last step is needed to reach the cap");
+    game.state["_rampage_blocks"] = 49999;
+    near(game.rampageBonus(), 1.9, "the last step is needed to reach the cap");
     game.mineBlock("tier_a_smooth", false);
-    near(game.rampageBonus(), 100, "two and a half million blocks reach the bonus cap");
+    near(game.rampageBonus(), 2, "fifty thousand blocks reach the bonus cap");
     game.mineBlock("tier_a_smooth", false);
-    check(game.state["_rampage_blocks"].asDouble() == 2500000, "rampage cannot bank blocks above the bonus cap");
+    check(game.state["_rampage_blocks"].asDouble() == 50000, "rampage cannot bank blocks above the bonus cap");
     const auto captured = game.captureRewardContext();
     game.tick(29);
     game.tick(120, true);
-    check(game.state["_rampage_remaining"].asDouble() == 1 && game.rampageBonus() == 100,
+    check(game.state["_rampage_remaining"].asDouble() == 1 && game.rampageBonus() == 2,
           "pausing preserves the exact rampage countdown and bonus");
     for (const char* source : {"explosive", "jackhammer", "veinminer", "drill", "manual"})
         game.mineBlock("tier_a_smooth", false, false, source, captured);
-    check(game.state["_rampage_blocks"].asDouble() == 2500000 && game.state["_rampage_remaining"].asDouble() == 1,
+    check(game.state["_rampage_blocks"].asDouble() == 50000 && game.state["_rampage_remaining"].asDouble() == 1,
           "enchant and synthetic blocks cannot advance rampage or refresh its timer");
     prison::Json sample;
     sample["smooth"] = "tier_a_smooth";
     sample["ore"] = "tier_a_ore";
     sample["ore_ratio"] = 0;
     game.awardBomb(20, 2, 1, captured, sample);
-    check(game.state["_rampage_blocks"].asDouble() == 2500000 && game.state["_rampage_remaining"].asDouble() == 1,
+    check(game.state["_rampage_blocks"].asDouble() == 50000 && game.state["_rampage_remaining"].asDouble() == 1,
           "bombs cannot advance rampage or refresh its timer");
     game.finishProc(1000, 50, captured);
-    check(game.state["_rampage_blocks"].asDouble() == 2500000, "proc completion cannot advance rampage");
+    check(game.state["_rampage_blocks"].asDouble() == 50000, "proc completion cannot advance rampage");
     game.tick(1);
-    near(game.rampageBonus(), 95, "thirty idle seconds removes five percent of the bonus at its cap");
-    check(game.state["_rampage_blocks"].asDouble() == 2375000 && game.state["_rampage_remaining"].asDouble() == 30,
+    near(game.rampageBonus(), 1.9, "thirty idle seconds removes five percent of the bonus at its cap");
+    check(game.state["_rampage_blocks"].asDouble() == 47500 && game.state["_rampage_remaining"].asDouble() == 30,
           "decay removes five percent of the streak and starts another idle interval");
     boosted = game.mineBlock("tier_a_smooth", false, false, "explosive", captured);
-    near(boosted.money, base.money * 101, "queued rewards keep their original rampage bonus");
-    near(boosted.xp, base.xp * 101, "queued experience keeps its captured rampage bonus after decay");
-    check(game.state["_rampage_blocks"].asDouble() == 2375000, "queued rewards cannot rebuild lost rampage");
+    near(boosted.money, base.money * 3, "queued rewards keep their original rampage bonus");
+    near(boosted.xp, base.xp * 3, "queued experience keeps its captured rampage bonus after decay");
+    check(game.state["_rampage_blocks"].asDouble() == 47500, "queued rewards cannot rebuild lost rampage");
     game.tick(20);
     game.mineBlock("tier_a_smooth", false);
-    check(game.state["_rampage_blocks"].asDouble() == 2375001 && game.state["_rampage_remaining"].asDouble() == 30,
+    check(game.state["_rampage_blocks"].asDouble() == 47501 && game.state["_rampage_remaining"].asDouble() == 30,
           "direct mining rebuilds the streak and resets the idle countdown");
     game.state["_rampage_blocks"] = 4999;
     game.mineBlock("tier_a_smooth", false);
@@ -197,7 +197,7 @@ void rampage(const prison::Data& data) {
     const auto bonusMoney = oreGame.mineBlock("tier_a_smooth", false, false, "explosive", bonus);
     near(bonusMoney.money, plainMoney.money * 101, "rampage stacks with captured sell multipliers");
 
-    game.state["_rampage_blocks"] = 2500000;
+    game.state["_rampage_blocks"] = 50000;
     game.state["_rampage_remaining"] = 30;
     game.state["autominer_time"] = 100;
     game.state["autominer_active"] = true;
@@ -205,13 +205,13 @@ void rampage(const prison::Data& data) {
     const int mined = game.tickAutominer(1, sample);
     check(mined == 3, "autominer fixture mines three blocks");
     near(game.state["money"].asDouble() - money, base.money * mined, "autominer receives no rampage bonus");
-    check(game.state["_rampage_blocks"].asDouble() == 2500000, "autominer cannot advance rampage");
+    check(game.state["_rampage_blocks"].asDouble() == 50000, "autominer cannot advance rampage");
     game.tick(30);
     game.tickAutominer(1, sample);
-    near(game.rampageBonus(), 95, "automining cannot prevent rampage decay");
+    near(game.rampageBonus(), 1.9, "automining cannot prevent rampage decay");
 
     prison::Game plainMiner(data), boostedMiner(data);
-    boostedMiner.state["_rampage_blocks"] = 2500000;
+    boostedMiner.state["_rampage_blocks"] = 50000;
     boostedMiner.state["_rampage_remaining"] = 30;
     sample["ore_ratio"] = 1;
     for (auto* miner : {&plainMiner, &boostedMiner}) {
@@ -440,6 +440,19 @@ void nativeContent(prison::Data data) {
 
 void goldenBlocks(const prison::Data& data) {
     prison::Game game(data);
+    game.mineBlock("tier_a_smooth", false);
+    game.tick(1);
+    const double wait = game.state["golden_wait"].asDouble();
+    check(wait >= 299 && wait <= 899, "golden block starts on a five to fifteen minute timer");
+    game.tick(30, true);
+    near(game.state["golden_wait"].asDouble(), wait, "pause keeps golden progress");
+    game.state["_rampage_blocks"] = 5000;
+    game.tick(29);
+    game.tick(2);
+    near(game.state["golden_wait"].asDouble(), wait - 2, "idle time cannot charge gold");
+    game.loadSnapshot(game.snapshot());
+    near(game.state["golden_wait"].asDouble(), wait - 2, "golden timer survives reload");
+    game.newWorld();
     game.state["_golden_time"] = 12;
     game.state["_rush_remaining"] = 10;
     game.tick(12, true);
@@ -621,15 +634,15 @@ void autoProgression(const prison::Data& data) {
     check(!game.autoProgression().ok, "auto prestige waits for full price");
     game.state["money"] = game.prestigeCost();
     check(game.autoProgression().resetMine && game.statistic("prestiges") == 1 &&
-              game.state["money"].asDouble() == 0 && game.state["rank_index"].asInt() == 0,
+              game.state["money"].asDouble() == 0 && game.state["rank_index"].asInt() == 25,
           "auto prestige uses the normal prestige rules");
     game.state["money"] = 1e20;
-    check(!game.autoProgression().ok, "auto prestige alone never purchases ranks");
+    check(game.autoProgression().ok && game.state["rank_index"] == 25, "auto prestige works alone after p1");
     game.state["settings"]["auto_rankup"] = true;
     game.state["prestige_level"] = 100;
     game.state["total_prestige"] = 100;
     check(game.autoProgression().ok && game.statistic("rebirths") == 1 &&
-              game.statistic("prestiges") == 101 && game.state["rank_index"].asInt() == 0,
+              game.statistic("prestiges") == 101 && game.state["rank_index"].asInt() == 25,
           "both switches together can buy through rebirth");
     auto old = game.snapshot();
     old["settings"].removeMember("auto_rankup");
@@ -1160,10 +1173,22 @@ int main(int argc, char** argv) {
         check(unconfirmed.ok && unconfirmed.menu == "prestige_confirm" &&
                   game.state["total_prestige"].asDouble() == 0,
               "prestige confirmation no mutation");
+        game.state["money"] = game.prestigeCost() + 9876;
         check(game.prestige(true).ok, "confirmed prestige");
-        near(game.state["money"].asDouble(), 0, "prestige clears money");
+        near(game.state["money"].asDouble(), 9876, "prestige preserves change");
         near(game.state["tokens"].asDouble(), 100000000, "first prestige token milestone");
-        near(game.rankCost(1), 2154, "lifetime prestige rank price growth");
+        near(game.rankCost(1), 2462, "lifetime prestige rank price growth");
+        double combined = 2 * game.rankCost(25);
+        for (int rank = 1; rank <= 25; ++rank)
+            combined += game.rankCost(rank);
+        game.loadSnapshot(game.snapshot());
+        near(game.prestigeCost(), combined, "one quote includes every rank on reload");
+        auto legacy = game.snapshot();
+        legacy.removeMember("prepaid_rank");
+        legacy["rank_index"] = 2;
+        game.loadSnapshot(legacy);
+        near(game.prestigeCost(), combined - game.rankCost(1) - game.rankCost(2), "credit existing ranks");
+        check(!game.rankUp(true).ok && game.state["rank_index"] == 25, "no more manual ranks");
         game.state["rank_index"] = 25;
         game.state["prestige_level"] = 100;
         game.state["total_prestige"] = 100;
@@ -1174,7 +1199,10 @@ int main(int argc, char** argv) {
         const double previousTokens = game.state["tokens"].asDouble();
         game.state["money"] = 1e30;
         game.state["rank_index"] = 25;
-        near(game.prestigeCost(), 2 * game.rankCost(25), "stable prestige fee");
+        double nextPrice = 2 * game.rankCost(25);
+        for (int rank = 1; rank <= 25; ++rank)
+            nextPrice += game.rankCost(rank);
+        near(game.prestigeCost(), nextPrice, "combined pricing continues through rebirth");
         check(game.prestige(true).ok, "second cycle starts");
         near(game.state["tokens"].asDouble(), previousTokens + 200000000, "cycle token grant");
         check(game.rankRewardPending(20) == 1 && game.rankRewardPreview(20)["item"]["tier"] == 10,

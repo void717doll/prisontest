@@ -2,7 +2,6 @@
   "schema_version": 1,
   "currency_cap": 9e+33,
   "prestiges_per_rebirth": 101,
-  "clear_money_on_prestige": true,
   "prestige_money_boost_per_level": 0.1,
   "money_effective_multiplier_cap": 5000.0,
   "token_effective_multiplier_cap": 3500.0,
@@ -18,7 +17,7 @@
     "decay_ratio": 0.05,
     "blocks_per_step": 2500,
     "bonus_per_step": 0.1,
-    "bonus_cap": 100
+    "bonus_cap": 2
   },
   "bosses": {
     "required_pickaxe_level": 1000,
@@ -33,7 +32,7 @@
   },
   "resetmine_cooldown_seconds": 10,
   "prestige_cost_growth_per_level": 0.1,
-  "prestige_cost_growth_power": 3.8,
+  "prestige_cost_growth_power": 5.2,
   "rebirth_cost_growth_power": 2.25,
   "prestige_cost_multiplier": 2.0,
   "prestige_cost_multiplier_per_level": 0.0,

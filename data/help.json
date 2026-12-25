@@ -62,10 +62,10 @@
           "id": "rampage",
           "title": "rampage mining streak",
           "body": [
-            "mine directly with your pickaxe to build rampage. every 2,500 raw blocks adds +0.1x mining money, tokens, gems and EXP, up to +100x for each. the streak caps at 2,500,000 blocks.",
+            "mine directly with your pickaxe to build rampage. every 2,500 raw blocks adds +0.1x mining money, tokens, gems and EXP, up to +2x for each. the streak caps at 50,000 blocks for 3x total rewards.",
             "after 30 seconds without directly mining a block, the streak loses 5%. another 5% is lost for each further 30 seconds idle. mining restarts the idle countdown and earns the lost boost back. leaving the world clears the streak.",
             "the red boss bar appears only above +0.1x. it shows the streak and boost; the bar empties as the next idle decay approaches. enchant clears, bombs and automining never increase the streak or refresh its timer. automining and daily rewards receive no rampage bonus.",
-            "Golden blocks have a 1 in 500 chance after a direct pickaxe break outside the shaft while no golden event is active. Break the highlighted neighbour by hand within 12 seconds. Mine resets or other clears can remove it.",
+            "Golden blocks appear after 5 to 15 minutes of active pickaxe mining outside the shaft. The countdown pauses while idle or during another golden event and carries over between sessions. Break the highlighted neighbour by hand within 12 seconds. Mine resets or other clears can remove it.",
             "A frenzy doubles ore tokens for 20 seconds or guarantees an enabled area enchant on your next three eligible hits within 15 seconds. Without an area enchant you always get double ore. Automining gets neither effect. Pause freezes both timers. Leaving the world ends events.",
             "Synergies require both enchants enabled. Jackhammer also triggers Explosive. Token Greed and Experienced together count a direct ore hit twice toward the next Rush.",
             "Pause freezes Rampage and Rush timers. Mine 250 blocks with your pickaxe to start a 45-second Rush. Rushes rotate between double money, triple tokens and gems, and double EXP. When one ends, mine another 250 blocks. Check /boosts for the next one."
@@ -76,7 +76,7 @@
           "id": "milestones",
           "title": "Milestone rewards",
           "body": [
-            "Mine stone for money and ore for tokens. Spend money on ranks and tokens on pickaxe enchants. Reach rank Z to prestige and start the climb again.",
+            "Mine stone for money and ore for tokens. Spend money on ranks and tokens on pickaxe enchants. Climb to Z once. From P1 onward, prestige directly and keep leftover money.",
             "Open More from your inventory, then choose Milestones. Each track shows what counts, how far you have to go and how many points you can earn.",
             "Claim all collects every ready tier across all tracks. Spend points in the Point Shop or on mine upgrades. Your progress stays with this world through prestige and rebirth.",
             "After the last listed tier, the next target doubles and pays more points. Choose Auto bonuses to see mining payouts."
@@ -115,8 +115,8 @@
             "open Prestige rewards on your pickaxe or use /rankrewards. manual and automatic prestiges count. every rebirth repeats the milestones and unclaimed items carry over.",
             "P10 gives a rename token and 15 points. P25 gives 6 hours of automine time and 25 points. P50 gives 16 tier 20 mine bombs and 50 points. P75 gives a tier 10 crystal and 75 points. its tier grows on the same schedule as the rebirth crystal.",
             "rebirth 1 gives an unidentified tier 12 crystal and 125 points. the crystal gains one tier at rebirths 2, 4, 8 and every doubling after that. each new cycle adds 50% of the original points to every milestone, rounded down. stacked rewards pay out oldest first.",
-            "In Settings under Gameplay, Auto Rank Up buys every affordable rank while mining rewards are still coming in. Auto Prestige spends your money at rank Z once you can afford the fee and pending enchant and bomb rewards have settled. It clears your cash and includes rebirths. Both switches start off in each world.",
-            "The prestige fee stays at twice the cost of rank Z. After 101 prestiges, you rebirth and price growth slows. Automatic token payouts repeat each cycle at P1, 2, 3, 5, 10, 15, 20, 30, 40, 50, 75 and 100. Payouts rise to 2x in cycle 2, 3x in cycle 4 and gain another step at each doubling. Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
+            "In Settings under Gameplay, Auto Rank Up buys every affordable rank while mining rewards are still coming in. Auto Prestige spends your money at rank Z once you can afford the fee and pending enchant and bomb rewards have settled. It keeps all unspent cash and includes rebirths. From P1 onward only Auto Prestige is needed. Both switches start off in each world.",
+            "The first prestige costs twice the price of rank Z. After P1, the mine stays at its final tier. Each prestige shows one total that includes every rank cost plus the fee. Previously paid ranks in older saves count toward that total. After 101 prestiges, you rebirth and price growth slows. Automatic token payouts repeat each cycle at P1, 2, 3, 5, 10, 15, 20, 30, 40, 50, 75 and 100. Payouts rise to 2x in cycle 2, 3x in cycle 4 and gain another step at each doubling. Prestige keeps your pickaxe and items. Finishing the prestige cycle advances rebirth and opens more mine content. The menu shows your next requirement."
           ],
           "keywords": [
             "rank",
@@ -649,7 +649,7 @@
     {
       "command": "prestige",
       "category": "Ranks & Prestige",
-      "description": "Prestige after reaching max rank.",
+      "description": "Reach Z once, then prestige directly for the displayed price.",
       "usage": "/prestige"
     },
     {
@@ -698,7 +698,7 @@
     {
       "command": "rank",
       "category": "Ranks & Prestige",
-      "description": "Show rank status.",
+      "description": "Show current rank or prestige progress.",
       "usage": "/rank"
     },
     {
@@ -717,13 +717,13 @@
     {
       "command": "rankup",
       "category": "Ranks & Prestige",
-      "description": "Spend money to rank up.",
+      "description": "Buy a rank before your first prestige.",
       "usage": "/rankup [max]"
     },
     {
       "command": "rankupmax",
       "category": "Ranks & Prestige",
-      "description": "Rank up as much as you can afford.",
+      "description": "Buy all affordable ranks before your first prestige.",
       "usage": "/rankupmax"
     },
     {

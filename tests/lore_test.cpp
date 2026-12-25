@@ -93,7 +93,7 @@ int main(int argc, char** argv) {
         finalRank.state["money"] = price;
         check(same(nextRankText(finalRank)[2].color, hexColor("#55ff55")), "affordable prestige price turns green");
         finalRank.state["prestige_level"] = data.balance["prestiges_per_rebirth"].asInt() - 1;
-        check(nextRankText(finalRank)[0].text == "P0", "rebirth wraps to prestige zero");
+        check(nextRankText(finalRank)[0].text == "R1", "show the next rebirth at the cycle boundary");
         const auto greed = currencyText(data, "Token Greed: 1075.", white);
         for (const auto& span : greed)
             if (span.text.find_first_not_of(' ') != std::string::npos)

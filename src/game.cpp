@@ -823,6 +823,14 @@ void Game::loadSnapshot(const Json& snapshot) {
     state["total_prestige"] =
         std::min(progressLimit, std::max(field(state, "total_prestige"),
                                          field(state, "rebirth") * cycle + field(state, "prestige_level")));
+    if (progressCount(state["total_prestige"]) > 0 && !data.ranks.empty()) {
+        // older saves can be partway through a paid climb.
+        const int paid = integer(snapshot, "prepaid_rank", state["rank_index"].asInt(), data.ranks.size() - 1);
+        state["prepaid_rank"] = paid;
+        state["rank_index"] = static_cast<int>(data.ranks.size()) - 1;
+        if (state["mine_state"].isObject() && state["mine_state"]["rank_index"] == snapshot["rank_index"])
+            state["mine_state"]["rank_index"] = state["rank_index"];
+    }
     for (bool perk : {false, true}) {
         const char* key = perk ? "rebirth_perks" : "prestige_shop";
         state[key] = Json(::Json::objectValue);
@@ -1224,7 +1232,11 @@ double Game::prestigeCost() const {
         std::max(1.0, field(data.balance, "prestige_cost_multiplier", 2) +
                           field(state, "total_prestige") *
                               field(data.balance, "prestige_cost_multiplier_per_level", 1.5));
-    const double cost = rankCost(static_cast<int>(data.ranks.size()) - 1) * multiplier;
+    const int last = static_cast<int>(data.ranks.size()) - 1;
+    double cost = rankCost(last) * multiplier;
+    if (progressCount(state["total_prestige"]) > 0)
+        for (int rank = integer(state, "prepaid_rank", 0, last) + 1; rank <= last; ++rank)
+            cost += rankCost(rank);
     return std::max(1.0, std::floor(currency(*this, cost)));
 }
 
@@ -1236,10 +1248,11 @@ Result Game::autoProgression(bool rewardsPending) {
 
     Result result{false};
     const int last = static_cast<int>(data.ranks.size()) - 1;
-    if (ranks && integer(state, "rank_index") < last)
+    const bool advanced = progressCount(state["total_prestige"]) > 0;
+    if (ranks && !advanced && integer(state, "rank_index") < last)
         result = rankUp(true);
-    // rank changes keep the current mine, but prestige resets it and clears the wallet.
-    if (prestiges && !rewardsPending && integer(state, "rank_index") == last &&
+    // finish pending payouts before prestige replaces the mine.
+    if (prestiges && !rewardsPending && (advanced || integer(state, "rank_index") == last) &&
         field(state, "money") >= prestigeCost()) {
         auto next = prestige(true);
         if (result.ok && field(state, "total_prestige") == 1)
@@ -1318,6 +1331,8 @@ Result Game::claimRankReward(int index) {
 }
 
 Result Game::rankUp(bool maximum) {
+    if (progressCount(state["total_prestige"]) > 0)
+        return {false, "Use /prestige to advance."};
     if (inShaft())
         return {false, "Return to your mine before ranking up."};
     if (data.ranks.empty())
@@ -1359,7 +1374,7 @@ Result Game::prestige(bool confirmed) {
         !validNumber(state["prestige_level"], progressLimit - 1, true) ||
         !validNumber(state["rebirth"], progressLimit - 1, true))
         return {false, "Invalid progression state."};
-    if (integer(state, "rank_index") + 1 != static_cast<int>(data.ranks.size()))
+    if (!progressCount(state["total_prestige"]) && integer(state, "rank_index") + 1 != static_cast<int>(data.ranks.size()))
         return {false, "Reach the final rank first."};
     if (!confirmed)
         return {true, "Prestige costs " + compact(prestigeCost()) + ".", "prestige_confirm"};
@@ -1371,7 +1386,12 @@ Result Game::prestige(bool confirmed) {
     if (total >= progressLimit)
         return {false, "Prestige limit reached."};
     const int next = nextPrestigeLevel();
-    state["money"] = boolean(data.balance, "clear_money_on_prestige", true) ? 0.0 : std::floor(money - cost);
+    state["money"] = money - cost;
+    if (total > 0)
+        addStatistic("rankups", static_cast<int>(data.ranks.size()) - 1 -
+                                integer(state, "prepaid_rank", 0, data.ranks.size() - 1));
+    state["prepaid_rank"] = 0;
+    state["rank_index"] = static_cast<int>(data.ranks.size()) - 1;
     const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
     const int milestone = static_cast<int>(std::fmod(total, cycle)) + 1;
     const auto rewardKey = std::to_string(milestone);
@@ -1384,7 +1404,6 @@ Result Game::prestige(bool confirmed) {
     state["total_prestige"] = total + 1;
     state["prestige_level"] = next;
     state["rebirth"] = field(state, "rebirth") + (next == 0 ? 1 : 0);
-    state["rank_index"] = 0;
     updateDerived(*this);
     std::string message = "Prestige P" + std::to_string(next) + ".";
     if (next == 0)
@@ -1808,6 +1827,7 @@ MiningReward Game::mineBlock(const std::string& blockId, bool allowProcs, bool m
         if (state["boss"]["active"].asBool() && !blockId.empty())
             reward.bossMessage = mineBossBlock();
         advanceRampage();
+        state["_recent_pick_hit"] = 3;
         if (field(state, "_rush_remaining") == 0) {
             const bool orePair = reward.tokens > 0 && activeEnchantLevel("token_greed") &&
                                  activeEnchantLevel("experienced");
@@ -1953,6 +1973,17 @@ int Game::tickAutominer(double seconds, const Json& sample) {
 void Game::tick(double seconds, bool pauseRampage) {
     if (!std::isfinite(seconds) || seconds <= 0)
         return;
+    // count time close to direct hits so idle time and faster picks cannot farm events.
+    const double active = field(state, "_recent_pick_hit");
+    if (!pauseRampage && active > 0) {
+        state["_recent_pick_hit"] = std::max(0., active - seconds);
+        if (!inShaft() && !boolean(state, "autominer_active") &&
+            !field(state, "_golden_time") && !field(state, "_frenzy_time")) {
+            if (!state["golden_wait"].isNumeric())
+                state["golden_wait"] = roll(*this, 300, 900);
+            state["golden_wait"] = std::max(0., field(state, "golden_wait", 900, 900) - std::min(seconds, active));
+        }
+    }
     if (!pauseRampage)
         for (const char* key : {"_golden_time", "_frenzy_time"})
             if (field(state, key) > 0)

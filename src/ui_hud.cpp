@@ -226,10 +226,12 @@ void UI::Impl::scoreboard() {
                         tint});
     }
 
-    const auto rank = "Rank " + state.get("rank_name", "A").asString();
+    const bool advanced = progressCount(state["total_prestige"]) > 0;
+    const auto rank = advanced ? "Rebirth " + compact(progressCount(state["rebirth"])) :
+                                 "Rank " + state.get("rank_name", "A").asString();
     const auto prestige = "P" + number(state.get("prestige_level", 0).asDouble());
     const auto next = nextRankText(game);
-    const std::string nextLabel = "Next Rank";
+    const std::string nextLabel = advanced ? "Next" : "Next Rank";
     float width = std::max(224.f, 158 + draw.textWidth(prestige, 14));
     width = std::max(width, 48 + draw.textWidth(nextLabel, 14) + loreWidth(next, 14));
     for (const auto& row : rows)

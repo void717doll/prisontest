@@ -444,11 +444,14 @@ void UI::Impl::settings() {
                         "Combine four same-tier crystals or dust. Identified crystals stay untouched.");
             return;
         }
-        worldToggle(y + 46, "settings", "auto_rankup", "Auto Rank Up",
-                    "Buy every rank you can afford, up to Z.");
-        worldToggle(y + 150, "settings", "auto_prestige", "Auto Prestige",
-                    "Prestige at Z when you can pay the fee. This clears your cash and includes rebirths.");
-        worldToggle(y + 254, "message_settings", "visual_enchants", "Enchant block removal",
+        if (!progressCount(game.state["total_prestige"])) {
+            worldToggle(y + 46, "settings", "auto_rankup", "Auto Rank Up",
+                        "Buy every rank you can afford, up to Z.");
+            y += 104;
+        }
+        worldToggle(y + 46, "settings", "auto_prestige", "Auto Prestige",
+                    "Pay the displayed cost automatically, including rebirths. Keep leftover money.");
+        worldToggle(y + 150, "message_settings", "visual_enchants", "Enchant block removal",
                     "Let area enchants break blocks in the mine. You earn the rewards either way.");
     } else if (settingsTab == "Display") {
         label(x, y, "Screen", 17);
@@ -1182,11 +1185,16 @@ void UI::Impl::more() {
             y += step;
         }
     }
-    button({box.x + 24, box.y + box.h - 124, width, 38}, "Rank Up",
-           [this] { action("progression", "rankup"); });
-    button({box.x + 36 + width, box.y + box.h - 124, width, 38}, "Rank Up Max",
-           [this] { action("progression", "rankupmax"); });
-    button({box.x + 24, box.y + box.h - 76, width, 38}, "Prestige",
+    if (progressCount(game.state["total_prestige"])) {
+        pageButton({box.x + 24, box.y + box.h - 124, width, 38}, "Prestige rewards", "rank_rewards");
+        pageButton({box.x + 36 + width, box.y + box.h - 124, width, 38}, "Skill tree", "skill_tree");
+    } else {
+        button({box.x + 24, box.y + box.h - 124, width, 38}, "Rank Up",
+               [this] { action("progression", "rankup"); });
+        button({box.x + 36 + width, box.y + box.h - 124, width, 38}, "Rank Up Max",
+               [this] { action("progression", "rankupmax"); });
+    }
+    button({box.x + 24, box.y + box.h - 76, width, 38}, game.nextPrestigeLevel() ? "Prestige" : "Rebirth",
            [this] { action("progression", "prestige"); });
     const bool dev = game.state.get("devmode", false).asBool();
     const float right = x + width + 12, small = (width - (dev ? 16 : 8)) / (dev ? 3 : 2);
@@ -1630,9 +1638,10 @@ void UI::Impl::confirm() {
     Rect box = panel("Confirm", combine ? 690 : 530, combine ? 460 : petBatch || binBatch ? 440 : 330);
     std::string text;
     if (page == "prestige" || page == "confirm_prestige")
-        text = "Prestige for " + compact(game.prestigeCost()) + " money? Your rank returns to A.";
+        text = std::string(game.nextPrestigeLevel() ? "Prestige" : "Rebirth") + " for " +
+               compact(game.prestigeCost()) + " money? You keep the remaining balance.";
     else if (page == "rebirth" || page == "confirm_rebirth")
-        text = "Rebirth? Your rank and prestige reset. Your tool and items are kept.";
+        text = "Rebirth for " + compact(game.prestigeCost()) + " money? You keep your gear and leftover money.";
     else if (confirmAction == "enchant_prestige")
         text = "Reset " + game.data.enchants["defs"][selectedEnchant]["label"].asString() +
                " to level 0 for +1% permanent mining money? All other enchants keep their levels.";

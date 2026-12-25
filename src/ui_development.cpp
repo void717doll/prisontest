@@ -306,12 +306,15 @@ void UI::Impl::devPick(Rect box) {
 void UI::Impl::devProgression(Rect box) {
     float x = box.x + 24, y = box.y + 121, width = box.w - 48, half = (width - 16) / 2;
     label(x, y,
-          "Rank " + game.state.get("rank_name", "A").asString() + " · Prestige P" +
+          (progressCount(game.state["total_prestige"]) ? std::string() :
+              "Rank " + game.state.get("rank_name", "A").asString() + " · ") + "Prestige P" +
               number(game.state.get("prestige_level", 0).asDouble()),
           18);
     label(x, y + 34, "Money: " + compact(game.state.get("money", 0).asDouble()), 15);
-    button({x, y + 96, half, 38}, "Rank Up", [this] { action("progression", "rankup"); });
-    button({x + half + 16, y + 96, half, 38}, "Rank Up Max", [this] { action("progression", "rankupmax"); });
+    if (!progressCount(game.state["total_prestige"])) {
+        button({x, y + 96, half, 38}, "Rank Up", [this] { action("progression", "rankup"); });
+        button({x + half + 16, y + 96, half, 38}, "Rank Up Max", [this] { action("progression", "rankupmax"); });
+    }
     button({x, y + 146, half, 38}, "Prestige", [this] { action("progression", "prestige"); });
     button({x + half + 16, y + 146, half, 38}, "Reset Mine", [this] { command("/resetmine"); });
     const int rank = game.state.get("rank_index", 0).asInt();

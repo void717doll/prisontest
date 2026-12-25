@@ -54,7 +54,7 @@ void simulate(const Data& data, int cycles, int hits, const std::string& mode) {
         const auto bounds = mineBounds(data, p);
         const int width = bounds.maximum.x - bounds.minimum.x + 1;
         double duration = 0, last = 0;
-        for (int rank = 0; rank <= 25; ++rank) {
+        for (int rank = s["rank_index"].asInt(); rank <= 25; ++rank) {
             const double price = rank == 25 ? game.prestigeCost() : game.rankCost(rank + 1);
             while (s["money"].asDouble() < price) {
                 invest(game, automatic, mixed);
@@ -64,13 +64,25 @@ void simulate(const Data& data, int cycles, int hits, const std::string& mode) {
                 const double speed = automatic ? hits : std::min<double>(hits, capacity);
                 const int explosive = game.enchantLevel("explosive");
                 const int neighbours = explosive >= 2500 ? 124 : explosive >= 250 ? 26 : 4;
-                const double blasts = game.procChance("explosive") * neighbours * .7;
-                const double blocks = 1 + blasts + game.procChance("jackhammer") * width * width * .7;
+                // mixed sessions catch half the golden blocks, with no spawns during a frenzy.
+                const bool hammer = game.activeEnchantLevel("jackhammer") > 0;
+                const double strikeShare = hammer || explosive ? .5 : 0;
+                const int charges = 3 + game.skill("money", 2) + game.skill("money", 3);
+                const double interval = 1200 * speed + (1 - strikeShare) * 20 * speed + strikeShare * charges;
+                const double forced = mixed ? strikeShare * charges / interval : 0;
+                const double doubleOre = mixed ? (1 - strikeShare) * 20 * speed / interval : 0;
+                const double hammerChance = hammer ? forced + (1 - forced) * game.procChance("jackhammer") : 0;
+                const double chain = hammer ? hammerChance : forced;
+                const double blastChance = explosive ? chain + (1 - chain) * game.procChance("explosive") : 0;
+                const double blasts = blastChance * neighbours * .7;
+                const double blocks = 1 + blasts + hammerChance * width * width * .7;
                 const double ore = rank == 25 ? .24 : std::min(.24, .06 + .0016 * (rank + p));
                 s["_rampage_remaining"] = 1;
                 s["_rampage_blocks"] = rampHits;
                 const double ramp = automatic ? 1 : 1 + game.rampageBonus();
-                const double rotation = 3 * RushBlocks / speed + game.rushDuration(1) +
+                const double chargeRate = game.enchantLevel("token_greed") && game.enchantLevel("experienced")
+                                              ? speed * (1 + ore) : speed;
+                const double rotation = 3 * RushBlocks / chargeRate + game.rushDuration(1) +
                                         game.rushDuration(2) + game.rushDuration(3);
                 const double rush = automatic ? 0 : RushSeconds / rotation;
                 const double moneyRush = automatic ? 0 : game.rushDuration(1) / rotation;
@@ -79,7 +91,7 @@ void simulate(const Data& data, int cycles, int hits, const std::string& mode) {
                 const double money = (1 - ore) * blocks * sell * b["mine_sell_value_multiplier"].asDouble() *
                     ctx["money_mult"].asDouble() * ctx["pace_money"].asDouble() * fortuneMean(game.enchantLevel("fortune")) *
                     (greed ? 1 + std::min(1., .05 + greed * .008) : 1) * ramp * (1 + moneyRush);
-                const double tokens = ore * blocks * (b["token_drop_min"].asDouble() + b["token_drop_max"].asDouble()) *
+                const double tokens = (1 + doubleOre) * ore * blocks * (b["token_drop_min"].asDouble() + b["token_drop_max"].asDouble()) *
                     (1 + .02 * token) * fortuneMean(std::min(250, token * 2)) * ctx["token_mult"].asDouble() *
                     ctx["pace_token"].asDouble() * ramp * (1 + 2 * rush);
                 const int exp = game.enchantLevel("experienced");

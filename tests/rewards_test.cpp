@@ -54,7 +54,7 @@ void autoRanksDuringMining(const prison::Data& data) {
 void savedQueue(const prison::Data& data) {
     prison::Game game(data);
     game.random.seed(445566);
-    game.state["_rampage_blocks"] = 2500000;
+    game.state["_rampage_blocks"] = 50000;
     game.state["_rampage_remaining"] = 30;
     prison::Mine mine(data);
     mine.reset(0, 0, 12345);
@@ -75,7 +75,7 @@ void savedQueue(const prison::Data& data) {
     check(restoredRewards.restore(restoredGame.state["native_reward_jobs"], restoredMine),
           "saved reward queue rejected");
     check(restoredRewards.snapshot(restoredMine) == rewards.snapshot(mine), "queue changed across restore");
-    check(std::abs(saved["native_reward_jobs"]["jobs"][0]["context"]["rampage_mult"].asDouble() - 101) < 1e-9,
+    check(std::abs(saved["native_reward_jobs"]["jobs"][0]["context"]["rampage_mult"].asDouble() - 3) < 1e-9,
           "saved reward jobs retain the rampage bonus captured at activation");
     auto legacy = saved["native_reward_jobs"];
     legacy["version"] = 3;
