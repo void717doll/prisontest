@@ -58,6 +58,8 @@ class Renderer {
     ~Renderer();
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
+    void setRetro(bool enabled);
+    bool retro() const;
     void begin(float guiScale, Color sky = {.055f, .065f, .085f, 1});
     void beginUI();
     void flush();

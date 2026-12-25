@@ -526,6 +526,7 @@
           "title": "Settings and HUD",
           "body": [
             "Open /settings. Gameplay controls automatic purchases and enchant block removal. Display includes the HUD and item viewer. Sound controls volume. Controls includes sensitivity and key bindings.",
+            "Settings > Display > Theme includes Retro. Turn it on for the 0.1.36 menus, font and textures.",
             "Auto Combine has separate switches for sell multipliers and crystals. It combines matching sets of four in your inventory, including crystal dust. Identified crystals are kept.",
             "item viewer leaves your held tool visible while adjusting its size, angle, field of view and handedness.",
             "Pet Companion shows or hides your equipped pet beside you. its mining boost stays active when hidden.",

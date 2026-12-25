@@ -24,6 +24,11 @@ inline void stud(Renderer& d, float x, float y, Color metal) {
 }
 
 inline void well(Renderer& d, Rect box, Color fill, Color edge) {
+    if (d.retro()) {
+        d.rect(box, fill);
+        d.border(box, edge);
+        return;
+    }
     cut(d, box, edge);
     cut(d, {box.x + 1, box.y + 1, box.w - 2, box.h - 3}, ink, 1);
     d.rect({box.x + 3, box.y + 4, box.w - 5, box.h - 7}, fill);
@@ -32,6 +37,11 @@ inline void well(Renderer& d, Rect box, Color fill, Color edge) {
 
 inline void plate(Renderer& d, Rect box, Color fill, Color edge, bool hover = false,
                   bool pressed = false, bool enabled = true) {
+    if (d.retro()) {
+        d.rect(box, fill);
+        d.border(box, hover ? steel : edge);
+        return;
+    }
     if (!enabled) {
         well(d, box, mix(fill, ink, .35f), mix(edge, ink, .62f));
         return;

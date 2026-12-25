@@ -1,5 +1,7 @@
 # grayscale demo credits
 
+- retro artwork in `textures/retro` comes from prisontest 0.1.36 (468077e).
+
 - [Gear and mine materials](tools/draw_gear.py) generates 24
   textures from geometry and shaded surfaces. Prestige and enchantments tint the
   classic pickaxe head. the steel handle keeps its original shades.

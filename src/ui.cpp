@@ -277,7 +277,12 @@ void UI::Impl::centered(float y, const std::string& text, int size) {
 void UI::Impl::button(Rect box, const std::string& text, std::function<void()> callback, bool enabled) {
     const bool hover = enabled && box.contains(mouseX, mouseY) && visible(box);
     const bool pressed = hover && leftDown && box.contains(downX, downY);
-    chrome::plate(draw, box, background, outline, hover, pressed, enabled);
+    if (draw.retro()) {
+        draw.rect(box, dim(background, hover ? 1.55f : 1.2f));
+        draw.border(box, enabled ? outline : dim(outline, .6f));
+    } else {
+        chrome::plate(draw, box, background, outline, hover, pressed, enabled);
+    }
     const float baseline = box.y + (box.h - 18) * .5f + (pressed ? 2 : enabled ? -1 : 0);
     const float x = box.x + (box.w - draw.textWidth(text, 15)) * .5f;
     draw.text(x, baseline, text, enabled ? foreground : chrome::mix(background, foreground, .52f), 15);
@@ -293,6 +298,14 @@ void UI::Impl::toggle(Rect box, const std::string& title, const std::string& key
     const bool enabled = ctx.settings.get(key, false).asBool();
     const bool hover = box.contains(mouseX, mouseY) && visible(box);
     const bool pressed = hover && leftDown && box.contains(downX, downY);
+    auto change = [this, key] {
+        ctx.settings[key] = !ctx.settings.get(key, false).asBool();
+        settingsChanged();
+    };
+    if (draw.retro()) {
+        button(box, title + (enabled ? ": On" : ": Off"), change);
+        return;
+    }
     chrome::plate(draw, box, background, outline, hover, pressed);
     Rect face = box;
     if (pressed)
@@ -300,10 +313,7 @@ void UI::Impl::toggle(Rect box, const std::string& title, const std::string& key
     const float y = face.y + (face.h - 18) * .5f - 1;
     draw.text(face.x + 14, y, title, foreground, 15);
     chrome::lever(draw, face, enabled, true, outline);
-    region(box, [this, key] {
-        ctx.settings[key] = !ctx.settings.get(key, false).asBool();
-        settingsChanged();
-    });
+    region(box, change);
 }
 
 void UI::Impl::slider(Rect box, const std::string& title, const std::string& key, double minimum,
@@ -383,31 +393,38 @@ Rect UI::Impl::panel(const std::string& title, float width, float height) {
         box.y = 16;
     else
         draw.rect({0, 0, draw.width(), draw.height()}, {0, 0, 0, 0.4f});
-    // A dark stepped shell, folded steel rim and recessed content area.
-    const auto light = chrome::mix(outline, chrome::steel, .38f);
-    const auto low = chrome::mix(outline, chrome::ink, .56f);
-    const auto header = chrome::mix(background, outline, .20f);
-    chrome::cut(draw, {box.x - 8, box.y - 2, box.w + 16, box.h + 15}, {0, 0, 0, .44f}, 8);
-    chrome::cut(draw, {box.x - 6, box.y - 6, box.w + 12, box.h + 15}, chrome::ink, 8);
-    chrome::cut(draw, {box.x - 3, box.y - 3, box.w + 6, box.h + 9}, low, 6);
-    chrome::cut(draw, {box.x - 3, box.y - 3, box.w + 6, box.h + 5}, outline, 6);
-    draw.rect({box.x + 3, box.y - 3, box.w - 6, 2}, light);
-    draw.rect({box.x - 3, box.y + 3, 2, box.h - 7}, light);
-    chrome::cut(draw, box, chrome::ink, 4);
-    draw.rect({box.x + 3, box.y + 48, box.w - 6, box.h - 51}, background);
-    draw.rect({box.x + 3, box.y + 48, box.w - 6, 3}, dim(background, .57f));
-    draw.rect({box.x + 3, box.y + 3, box.w - 6, 42}, header);
-    draw.rect({box.x + 3, box.y + 3, box.w - 6, 2}, outline);
-    draw.rect({box.x + 3, box.y + 43, box.w - 6, 2}, low);
-    for (float x : {box.x + 5, box.x + box.w - 11}) {
-        chrome::stud(draw, x, box.y + 7, outline);
-        chrome::stud(draw, x, box.y + box.h - 11, outline);
+    if (draw.retro()) {
+        draw.rect({box.x + 4, box.y + 4, box.w, box.h}, {0, 0, 0, .28f});
+        draw.rect(box, background);
+        draw.border(box, outline);
+        label(box.x + 18, box.y + 17, title, 19);
+    } else {
+        // A dark stepped shell, folded steel rim and recessed content area.
+        const auto light = chrome::mix(outline, chrome::steel, .38f);
+        const auto low = chrome::mix(outline, chrome::ink, .56f);
+        const auto header = chrome::mix(background, outline, .20f);
+        chrome::cut(draw, {box.x - 8, box.y - 2, box.w + 16, box.h + 15}, {0, 0, 0, .44f}, 8);
+        chrome::cut(draw, {box.x - 6, box.y - 6, box.w + 12, box.h + 15}, chrome::ink, 8);
+        chrome::cut(draw, {box.x - 3, box.y - 3, box.w + 6, box.h + 9}, low, 6);
+        chrome::cut(draw, {box.x - 3, box.y - 3, box.w + 6, box.h + 5}, outline, 6);
+        draw.rect({box.x + 3, box.y - 3, box.w - 6, 2}, light);
+        draw.rect({box.x - 3, box.y + 3, 2, box.h - 7}, light);
+        chrome::cut(draw, box, chrome::ink, 4);
+        draw.rect({box.x + 3, box.y + 48, box.w - 6, box.h - 51}, background);
+        draw.rect({box.x + 3, box.y + 48, box.w - 6, 3}, dim(background, .57f));
+        draw.rect({box.x + 3, box.y + 3, box.w - 6, 42}, header);
+        draw.rect({box.x + 3, box.y + 3, box.w - 6, 2}, outline);
+        draw.rect({box.x + 3, box.y + 43, box.w - 6, 2}, low);
+        for (float x : {box.x + 5, box.x + box.w - 11}) {
+            chrome::stud(draw, x, box.y + 7, outline);
+            chrome::stud(draw, x, box.y + box.h - 11, outline);
+        }
+        // Twin brass cuts echo the diagonal warning paint on a lift gate.
+        for (int row = 0; row < 4; ++row)
+            for (int stripe = 0; stripe < 2; ++stripe)
+                draw.rect({box.x + 20 - row * 2 + stripe * 8, box.y + 16 + row * 4, 5, 4}, brass);
+        lettering::heading(draw, box.x + 42, box.y + 16, title, foreground, box.w - 140);
     }
-    // Twin brass cuts echo the diagonal warning paint on a lift gate.
-    for (int row = 0; row < 4; ++row)
-        for (int stripe = 0; stripe < 2; ++stripe)
-            draw.rect({box.x + 20 - row * 2 + stripe * 8, box.y + 16 + row * 4, 5, 4}, brass);
-    lettering::heading(draw, box.x + 42, box.y + 16, title, foreground, box.w - 140);
     button({box.x + box.w - 84, box.y + 10, 70, 32}, parents.empty() ? "Done" : "Back",
            [this] { back(); });
     return box;
@@ -454,18 +471,25 @@ void UI::Impl::slot(Rect box, const std::string& container, int index, const Jso
     else if (!active)
         selected = false;
     const Color accent = selected ? brass : foreground;
-    const Color fill = dim(background, value.isObject() ? .76f : .51f);
-    chrome::well(draw, box, fill, selected || hover ? accent : dim(outline, .85f));
-    if (selected || hover)
-        draw.rect({box.x + 2, box.y + 2, box.w - 4, box.h - 4},
-                  {accent.r, accent.g, accent.b, selected ? .19f : .10f});
-    const float inset = selected || hover ? 3 : 5;
+    if (draw.retro()) {
+        draw.rect(box, dim(background, .35f));
+        draw.border(box, dim(outline, .6f));
+        if (selected || hover)
+            draw.border(box, foreground, selected ? 2 : 1);
+    } else {
+        const Color fill = dim(background, value.isObject() ? .76f : .51f);
+        chrome::well(draw, box, fill, selected || hover ? accent : dim(outline, .85f));
+        if (selected || hover)
+            draw.rect({box.x + 2, box.y + 2, box.w - 4, box.h - 4},
+                      {accent.r, accent.g, accent.b, selected ? .19f : .10f});
+    }
+    const float inset = draw.retro() ? 4 : selected || hover ? 3 : 5;
     const int prestige = container == "preview" && sharedInventory ? value.get("prestige", 0).asInt()
                                                                   : game.state.get("parts_prestige", 0).asInt();
     draw.item({box.x + inset, box.y + inset, box.w - 2 * inset, box.h - 2 * inset}, value, prestige, glint);
     if (!active && !hotbar && value.isObject())
         draw.rect({box.x + 2, box.y + 2, box.w - 4, box.h - 4}, {0, 0, 0, .4f});
-    if (selected || hover) {
+    if (!draw.retro() && (selected || hover)) {
         // Short corner brackets keep the stack count and silhouette visible.
         const float arm = selected ? 11.f : 8.f;
         const float weight = selected ? 3.f : 2.f;
@@ -632,6 +656,7 @@ void UI::event(const SDL_Event& event) {
     p->event(event);
 }
 void UI::draw() {
+    p->draw.setRetro(p->ctx.settings.get("retro", false).asBool());
     p->paint();
 }
 bool UI::capturesInput() const {

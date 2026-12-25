@@ -7,6 +7,7 @@
 namespace prison {
 Json defaultSettings() {
     Json settings;
+    settings["retro"] = false;
     settings["background"] = "#242428";
     settings["foreground"] = "#dddddf";
     settings["border"] = "#68686f";

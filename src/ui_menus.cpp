@@ -48,6 +48,18 @@ void UI::Impl::title() {
         {"Credits", "credits", {62, 107, 107, 62, 8, 8, 62}},
         {"Quit", "", {8, 42, 73, 73, 65, 34, 28}},
     };
+    if (draw.retro()) {
+        for (int i = 0; i < int(std::size(entries)); ++i) {
+            const auto& entry = entries[i];
+            const Rect hit{x, y + 48 * i, 300, 38};
+            if (*entry.page)
+                pageButton(hit, entry.label, entry.page);
+            else
+                button(hit, entry.label, [this] { action("quit"); });
+        }
+        draw.text(12, draw.height() - 25, "prisontest " PRISON_VERSION, foreground, 13);
+        return;
+    }
     const Rect housing{x - 24, y - 20, 348, 272};
     chrome::plate(draw, housing, dim(background, 1.28f), outline);
     chrome::well(draw, {x - 8, y - 7, 316, 245}, dim(background, .42f), outline);
@@ -612,6 +624,7 @@ void UI::Impl::settings() {
                 ctx.settings[key] = inputs[key];
             settingsChanged();
         });
+        toggle({x, y + 68, width, 38}, "Retro", "retro");
         return;
     }
     const float tabWidth = (width - 32) / 5;
@@ -1360,7 +1373,10 @@ void UI::Impl::more() {
         chrome::well(draw, {left, box.y + 106, column - 12, 45 + 6 * step},
                      dim(background, .68f), outline);
         draw.image({left + 5, box.y + 112, 24, 24}, icon);
-        lettering::heading(draw, left + 34, box.y + 116, title, brass, column - 48);
+        if (draw.retro())
+            draw.text(left + 34, box.y + 116, title, brass, 17);
+        else
+            lettering::heading(draw, left + 34, box.y + 116, title, brass, column - 48);
         draw.rect({left, box.y + 140, column - 12, 1}, outline);
         float y = box.y + 145;
         for (const auto& entry : entries[i]) {
