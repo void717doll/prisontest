@@ -90,13 +90,15 @@ void UI::Impl::title() {
 }
 
 void UI::Impl::credits() {
-    Rect box = panel("Credits", 440, 282);
+    Rect box = panel("Credits", 440, 348);
     label(box.x + 24, box.y + 62, "Pramsing", 17);
     label(box.x + 24, box.y + 87, "Game direction inspired by VexedMC", 14);
     label(box.x + 24, box.y + 128, "void717doll", 17);
     label(box.x + 24, box.y + 153, "Game adaptation", 14);
     label(box.x + 24, box.y + 194, "themightyglider", 17);
     label(box.x + 24, box.y + 219, "Block breaking sound", 14);
+    label(box.x + 24, box.y + 260, "Cookie Clicker (Steam)", 17);
+    label(box.x + 24, box.y + 285, "Inspired golden blocks and reward pacing", 14);
 }
 
 std::string UI::Impl::fitWorldText(std::string text, float width, int size) {

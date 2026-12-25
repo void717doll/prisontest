@@ -106,6 +106,7 @@ checks in the workspace repositories.
 - Pramsing — game direction inspired by VexedMC.
 - void717doll — adaptation of the original concept.
 - themightyglider — [breaking rock](https://opengameart.org/content/breaking-rock) (CC0).
+- [Cookie Clicker (Steam)](https://store.steampowered.com/app/1454400/Cookie_Clicker/) — inspired golden blocks and reward pacing.
 
 source is licensed under [GPL-3.0](LICENSE). textures, fonts and sounds have their own
 [credits and licenses](ASSET_CREDITS.md).
