@@ -992,7 +992,7 @@ void UI::Impl::enchantDetail() {
     const auto& effect = game.data.enchants["effects"][selectedEnchant];
     const bool salary = selectedEnchant == "salary";
     const float infoY = locked ? 158 : 134;
-    const float controls = infoY + (salary ? 66 : effect.isMember("cooldown") ? 26 : 0);
+    const float controls = infoY + (salary || effect.isMember("cooldown") ? 26 : 0);
     const float height = controls + (prestige ? 218 : 188);
     Rect box = maxed ? panel("Enchant Pickaxe", 420, finished ? 150 : 258)
                      : panel("Enchant Pickaxe", 470, height);
@@ -1034,14 +1034,13 @@ void UI::Impl::enchantDetail() {
                   game.currencyName(wallet) + ": " + compact(game.state.get(wallet, 0).asDouble()));
     if (locked)
         label(x, box.y + 132, "Requires pickaxe level " + std::to_string(required), 14);
-    paragraph(x, box.y + infoY, width, def.get("description", "").asString(), 14);
     if (salary) {
         const int shown = std::clamp(level, 1, cap);
         std::ostringstream odds;
         odds << (level ? "Proc: " : "Level 1: ") << std::fixed << std::setprecision(1)
              << shown * effect["chance_per_level"].asDouble() * 100 << "% for "
              << compact(shown * effect["money_per_level"].asDouble()) << " money";
-        label(x, box.y + infoY + 40, odds.str(), 13);
+        label(x, box.y + infoY, odds.str(), 13);
     } else if (effect.isMember("cooldown")) {
         const double chance = std::min(effect["chance_cap"].asDouble(),
                                        std::max(1, level) * effect["chance_per_level"].asDouble());
