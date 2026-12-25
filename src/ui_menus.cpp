@@ -98,6 +98,7 @@ void UI::Impl::credits() {
         {"void717doll", "Adaptation of the original concept."},
         {"Luanti", "Engine used by the original Prisontest game and a reference for this client."},
         {"Minecraft and Roblox", "Their OP Prison game modes inspired the mining and progression."},
+        {"Cookie Clicker (Steam)", "Inspired the pacing of golden blocks and rewards that keep players engaged."},
         {"Codex", "Help with coding and development."}};
     for (const auto& [name, contribution] : entries) {
         label(list.x, y, name, 17);

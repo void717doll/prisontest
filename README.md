@@ -99,6 +99,7 @@ checks in the workspace repositories.
 - void717doll — adaptation of the original concept.
 - [Luanti](https://www.luanti.org/) — the original game's engine and a reference for this client.
 - Minecraft and Roblox's OP Prison game modes — mining and progression inspiration.
+- [Cookie Clicker (Steam)](https://store.steampowered.com/app/1454400/Cookie_Clicker/) — inspiration for player engagement and reward pacing.
 - Codex — help with coding and development.
 
 source is licensed under [GPL-3.0](LICENSE). textures, fonts and sounds have their own
