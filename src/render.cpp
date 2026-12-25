@@ -1137,13 +1137,16 @@ PlayerCamera playerCamera(const Mine& mine, Vec3 eye, float yaw, float pitch, Vi
 namespace {
 constexpr Color workwear{.94f, .39f, .09f, 1}, glove{.21f, .22f, .26f, 1},
     trim{1, .79f, .29f, 1}, coal{.1f, .11f, .14f, 1}, steel{.64f, .68f, .72f, 1};
+constexpr Color slate{.32f, .36f, .42f, 1}, brass{.76f, .42f, .1f, 1}, ivory{1, .92f, .69f, 1};
 
-void minerBox(float x, float y, float z, float w, float h, float d, Color paint) {
+void minerBox(float x, float y, float z, float w, float h, float d, Color paint, bool openBack = false) {
     constexpr int faces[][4] = {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 4, 6, 2},
                                 {1, 3, 7, 5}, {2, 6, 7, 3}, {0, 1, 5, 4}};
     constexpr float light[] = {.94f, .86f, .72f, .76f, 1.f, .54f};
     glBegin(GL_QUADS);
     for (int face = 0; face < 6; ++face) {
+        if (openBack && face == 1)
+            continue;
         glColor3f(paint.r * light[face], paint.g * light[face], paint.b * light[face]);
         for (int corner : faces[face])
             glVertex3f(x + (corner & 1 ? w : -w) / 2, y + (corner & 2 ? h : -h) / 2,
@@ -1153,10 +1156,21 @@ void minerBox(float x, float y, float z, float w, float h, float d, Color paint)
 }
 
 void minerArm(Color jacket) {
-    minerBox(0, -2, 0, 4, 8, 4, jacket);
-    minerBox(0, -3, 0, 4.08f, 1, 4.08f, trim);
-    minerBox(0, -6, 0, 4.2f, 2, 4.2f, coal);
-    minerBox(0, -8.5f, 0, 4, 3, 4, glove);
+    minerBox(0, 1.5f, 0, 4.1f, 1, 4.1f, slate);
+    minerBox(0, .5f, 0, 4.1f, 1, 4.1f, glove);
+    minerBox(0, -.75f, 0, 4, 1.5f, 4, jacket);
+    minerBox(0, -2, 0, 4, 1, 4, ivory);
+    minerBox(0, -3, 0, 4, 1, 4, trim);
+    minerBox(0, -4.25f, 0, 4, 1.5f, 4, jacket);
+    minerBox(0, -5.5f, 0, 4.2f, 1, 4.2f, slate);
+    minerBox(0, -6.5f, 0, 4.2f, 1, 4.2f, coal);
+    minerBox(0, -8, 0, 4, 2, 4, glove);
+    minerBox(0, -9.5f, 0, 4, 1, 4, coal);
+    for (int side : {-1, 1}) {
+        minerBox(side * 2, -.8f, 0, .2f, 1.5f, 2, glove);
+        minerBox(side * 2.1f, -.8f, 0, .2f, .65f, 1, trim);
+        minerBox(side * 2, -8, 0, .15f, 1, 2, slate);
+    }
     minerBox(0, -8, -2, 3, 1, .25f, steel);
 }
 } // namespace
@@ -1180,7 +1194,12 @@ void Renderer::player(const PlayerRenderState& a) {
         glRotatef(side * 36 * stride, 1, 0, 0);
         minerBox(0, -5, 0, 3.96f, 10, 4, glove);
         minerBox(0, -10.5f, -.3f, 4, 3, 4.6f, coal);
-        minerBox(0, -8, 0, 4, 1, 4.1f, a.jacket);
+        minerBox(0, -8, 0, 4, 1, 4.4f, a.jacket);
+        minerBox(0, -6, -2, 3, 3, .3f, coal);
+        minerBox(0, -5.5f, -2.2f, 2, 1, .2f, slate);
+        minerBox(side * .5f, -4, 2, 2, 1, .2f, slate);
+        minerBox(0, -10.5f, -2.6f, 3, 1, .2f, slate);
+        minerBox(0, -11.6f, -.3f, 3.85f, .8f, 4.7f, glove);
         glPopMatrix();
     }
     glTranslatef(0, .13f * breath, 0);
@@ -1191,30 +1210,44 @@ void Renderer::player(const PlayerRenderState& a) {
         glTranslatef(0, 23.8f, 2.7f);
         glRotatef(-a.capeSway, 0, 0, 1);
         glRotatef(-9 - a.capeLift - 7 * std::abs(stride) - 2 * breath, 1, 0, 0);
-        minerBox(0, -8, 0, 10, 16, 1, cape.fabric);
-        minerBox(0, -14.5f, .54f, 10, 1, .12f, cape.thread);
-        color(cape.thread);
+        Color palette[5];
+        for (int i = 0; i < 5; ++i) {
+            const auto rgb = cape.palette[i];
+            palette[i] = {(rgb >> 16) / 255.f, ((rgb >> 8) & 255) / 255.f, (rgb & 255) / 255.f, 1};
+        }
+        minerBox(0, -8, 0, 10, 16, 1, palette[0], true);
         glBegin(GL_QUADS);
-        for (int row = 0; row < 8; ++row) {
-            for (int col = 0; col < 8; ++col) {
-                if (!(cape.emblem[row] & (128 >> col)))
-                    continue;
-                const float x = col - 4, y = -3 - row;
-                glVertex3f(x, y, .54f);
-                glVertex3f(x, y - 1, .54f);
-                glVertex3f(x + 1, y - 1, .54f);
-                glVertex3f(x + 1, y, .54f);
+        for (int row = 0; row < 16; ++row) {
+            for (int col = 0; col < 10; ++col) {
+                const int ink = cape.pixels[row][col] - '0';
+                color(palette[ink]);
+                const float x = col - 5, y = -row;
+                glVertex3f(x, y, .5f);
+                glVertex3f(x, y - 1, .5f);
+                glVertex3f(x + 1, y - 1, .5f);
+                glVertex3f(x + 1, y, .5f);
             }
         }
         glEnd();
         glPopMatrix();
     }
     minerBox(0, 18, 0, 8, 12, 4, a.jacket);
+    minerBox(0, 23, 0, 4, 2, 4.2f, coal);
+    minerBox(0, 18, -2, .65f, 8, .2f, glove);
+    minerBox(0, 21.5f, -2.15f, .75f, 1, .2f, steel);
+    minerBox(0, 18, 2.1f, 3, 3, .2f, glove);
+    minerBox(0, 18, 2.25f, 1, 2, .2f, trim);
+    minerBox(0, 18.5f, 2.27f, 2, 1, .2f, trim);
     minerBox(0, 13, 0, 8.2f, 2, 4.2f, coal);
     minerBox(0, 13, -2.2f, 2, 1.5f, .4f, steel);
     for (int side : {-1, 1}) {
-        minerBox(side * 2, 20, 0, 1, 8.2f, 4.15f, trim);
+        minerBox(side * 2, 19, 0, 1, 2, 4.4f, trim);
+        minerBox(side * 2, 22.5f, 0, 1, 3, 4.4f, trim);
         minerBox(side * 2, 17, -2.2f, 2, 2, .4f, glove);
+        minerBox(side * 2, 17.5f, -2.45f, 2, 1, .2f, slate);
+        minerBox(side * 2, 20.5f, 0, 1, 1, 4.4f, ivory);
+        minerBox(side * 2.8f, 13, 0, 1.8f, 2.4f, 4.4f, glove);
+        minerBox(side * 2.8f, 13.5f, -2.25f, 1.8f, .7f, .2f, brass);
     }
     glPushMatrix();
     glTranslatef(0, 24, 0);
@@ -1223,14 +1256,25 @@ void Renderer::player(const PlayerRenderState& a) {
     minerBox(0, 4, 0, 8, 8, 8, {.8f, .52f, .35f, 1});
     minerBox(0, 4, 2, 8.1f, 7, 4.1f, coal);
     minerBox(0, 1, -4, 4, 2, .3f, {.34f, .19f, .13f, 1});
+    minerBox(0, 1.25f, -4.2f, 2, .65f, .2f, {.61f, .34f, .22f, 1});
     for (int side : {-1, 1}) {
         minerBox(side * 2, 3.6f, -4, 2, 1, .25f, {1, 1, 1, 1});
         minerBox(side * 1.55f, 3.6f, -4.2f, 1, 1, .25f, coal);
         minerBox(side * 2, 4.8f, -4, 2, .55f, .35f, coal);
+        minerBox(side * 3.5f, 4, -4, 1, 3, .15f, {.37f, .22f, .14f, 1});
+        minerBox(side * 2.5f, 2.5f, -4, 1, .65f, .2f, {.68f, .39f, .25f, 1});
     }
     minerBox(0, 7, 0, 8.6f, 3, 8.6f, trim);
+    minerBox(0, 7, 0, 8.8f, 1, 8.8f, glove);
+    minerBox(0, 8.5f, 0, 2, .8f, 8.7f, ivory);
+    for (int side : {-1, 1}) {
+        minerBox(side * 4.2f, 5, 0, 1, 3, 3, glove);
+        minerBox(side * 4.7f, 5, 0, .4f, 2, 2, brass);
+        minerBox(side * 3, 7, 0, 1, 1.1f, 8.9f, steel);
+    }
     minerBox(0, 6, -.6f, 9, 1, 10, {.95f, .52f, .08f, 1});
     minerBox(0, 7, -4.6f, 3, 3, 1.5f, glove);
+    minerBox(0, 7, -5.35f, 2.5f, 2.5f, .3f, brass);
     minerBox(0, 7, -5.5f, 2, 2, .5f, {1, 1, .78f, 1});
     glPopMatrix();
     for (int side : {-1, 1}) {

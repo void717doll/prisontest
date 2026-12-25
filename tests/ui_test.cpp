@@ -1798,6 +1798,10 @@ void playerViews(Fixture& f) {
     f.click({377, 405});
     check(equippedCape(f.game.state) == -1, "locked cape cannot be worn");
     for (int i = 0; i < int(std::size(capes)); ++i) {
+        for (const auto& row : capes[i].pixels) {
+            check(std::strlen(row) == 10, "cape row width");
+            check(std::strspn(row, "01234") == 10, "cape palette indices");
+        }
         f.game.state["cape"] = i;
         f.game.state["blocks_mined"] = capes[i].blocks - 1;
         check(equippedCape(f.game.state) == -1, "cape locked before milestone");
