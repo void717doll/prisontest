@@ -597,6 +597,7 @@ void UI::Impl::prestigeShop() {
     }
     const Rect box = panel("Prestige Shop", 640, 414);
     pageButton({box.x + 442, box.y + 344, 172, 32}, "Skill tree", "skill_tree");
+    pageButton({box.x + 442, box.y + 375, 172, 32}, "Player effects", "player_effects");
     const float x = box.x + 22;
     const auto points = game.permanentBalance(false);
     const auto perks = game.permanentBalance(true);
@@ -627,8 +628,8 @@ void UI::Impl::prestigeShop() {
     }
     draw.rect({x, box.y + 336, box.w - 44, 1}, outline);
     label(x, box.y + 352, "1 PP per prestige · 1 choice per rebirth", 14);
-    draw.text(x, box.y + 378, pendingPerk.empty() ? "Shop levels give +5% each through 25, then taper."
-                                                 : "Confirm permanently advances this branch.",
+    draw.text(x, box.y + 378, pendingPerk.empty() ? "Shop bonuses taper after level 25."
+                                                 : "Confirm to spend permanently.",
               pendingPerk.empty() ? foreground : brass, 14);
 }
 
@@ -1984,7 +1985,48 @@ void UI::Impl::filter() {
 }
 
 void UI::Impl::pointshop() {
+    if (page == "player_effects" || page == "chat_tags") {
+        const bool tags = page == "chat_tags";
+        const Rect box = panel(tags ? "Chat tags" : "Player effects", 650, 500);
+        if (!tags)
+            pageButton({box.x + 478, box.y + 53, 148, 32}, "Chat tags", "chat_tags");
+        const float x = box.x + 22;
+        const auto points = progressCount(game.state["points"]);
+        const auto pp = game.permanentBalance(false);
+        label(x, box.y + 60, "Mining points: " + compact(points) + "     Prestige points: " + compact(pp), 15);
+        float y = box.y + 100;
+        int index = 0;
+        for (const auto& effect : playerCosmetics) {
+            if (tags != bool(effect.tagColor))
+                continue;
+            const bool owned = !effect.price || game.state["owned_cosmetics"][effect.id] == true;
+            const bool active = game.state[effect.slot()] == effect.id;
+            float buttonX = box.x + box.w - 184;
+            if (tags) {
+                const float left = x + (index % 2) * 315;
+                y = box.y + 100 + (index / 2) * 55;
+                loreLine(left, y + 11, chatTag(effect), 16);
+                buttonX = left + 132;
+                ++index;
+            } else {
+                draw.text(x, y, effect.label, active ? brass : foreground, 16);
+                label(x, y + 21, effect.description, 13);
+            }
+            const auto cost = std::to_string(effect.price) + (effect.prestige ? " PP" : " points");
+            button({buttonX, y, 160, 38}, owned ? (active ? "Remove" : "Equip") : "Buy · " + cost,
+                   [this, id = effect.id] {
+                       apply(game.toggleCosmetic(id));
+                       action("save");
+                   }, owned || (effect.prestige ? pp : points) >= effect.price);
+            y += 58;
+        }
+        label(x, box.y + 451, tags ? "Remove a tag to show your cape title or Miner." :
+              "Permanent in this world. Press F5 to see your effect.", 14);
+        return;
+    }
     Rect box = panel("Point Shop", 690, 560);
+    pageButton({box.x + 336, box.y + 54, 148, 32}, "Chat tags", "chat_tags");
+    pageButton({box.x + 492, box.y + 54, 172, 32}, "Player effects", "player_effects");
     const double points = game.state.get("points", 0).asDouble();
     label(box.x + 22, box.y + 58, "Points: " + compact(points));
     Rect list{box.x + 22, box.y + 94, box.w - 44, box.h - 125};

@@ -580,7 +580,7 @@ void UI::Impl::paint() {
         itemSelection();
     else if (page == "filter")
         filter();
-    else if (page == "pointshop")
+    else if (page == "pointshop" || page == "player_effects" || page == "chat_tags")
         pointshop();
     else if (page == "automine")
         automine();

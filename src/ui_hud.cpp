@@ -384,10 +384,7 @@ void UI::Impl::chat() {
             float x = chat.x + 7, y = chat.y + 5 + i * 19;
             if (!message.spans.empty())
                 loreLine(x, y, message.spans, 13);
-            else if (!message.customColor && message.text.rfind("You: ", 0) == 0) {
-                draw.text(x, y, "You: ", {.7f, .85f, 1, 1}, 13);
-                draw.text(x + draw.textWidth("You: ", 13), y, message.text.substr(5), foreground, 13);
-            } else
+            else
                 loreLine(
                     x, y,
                     currencyText(game.data, message.text, message.customColor ? message.color : foreground),

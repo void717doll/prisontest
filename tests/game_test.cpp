@@ -500,6 +500,31 @@ void goldenBlocks(const prison::Data& data) {
     check(!game.state.isMember("secret_aurum"), "secrets belong to the world");
 }
 
+void playerCosmeticsShop(const prison::Data& data) {
+    prison::Game game(data);
+    check(!game.toggleCosmetic("stars").ok && !game.toggleCosmetic("rainbow").ok &&
+          !game.toggleCosmetic("unknown").ok, "effects require valid purchases");
+    game.state["points"] = 50;
+    game.state["total_prestige"] = 11;
+    check(game.buyPermanent("money", false).ok && game.toggleCosmetic("rainbow").ok &&
+          game.permanentBalance(false) == 0 && !game.buyPermanent("xp", false).ok,
+          "cosmetics use the same prestige budget as upgrades");
+    check(game.toggleCosmetic("stars").ok && game.state["points"].asInt() == 0,
+          "stars take mining points once");
+    game.state["points"] = 80;
+    check(game.command("/tags").menu == "chat_tags" && game.toggleCosmetic("ez").ok &&
+          !game.toggleCosmetic("op").ok && game.state["points"].asInt() == 0, "tag prices enforced");
+    check(game.command("/playername Miner_12").ok && !game.command("/playername [fake]").ok,
+          "allow plain chat names only");
+    game.loadSnapshot(game.snapshot());
+    check(game.state["chat_tag"] == "ez" && game.state["player_name"] == "Miner_12" && game.state["player_effect"] == "stars" &&
+          game.permanentBalance(false) == 0 && game.state["prestige_shop"]["money"].asInt() == 1,
+          "cosmetics, name and upgrades survive reload");
+    check(game.toggleCosmetic("rainbow").ok && game.state["player_effect"] == "rainbow" &&
+          game.toggleCosmetic("rainbow").ok && game.state["player_effect"] == "",
+          "switch or remove without paying again");
+}
+
 void permanentUpgrades(const prison::Data& data) {
     prison::Game game(data);
     check(game.command("/perks").menu == "prestige_shop" && !game.buyPermanent("token", false).ok &&
@@ -1115,6 +1140,7 @@ int main(int argc, char** argv) {
         data.load(argc > 1 ? argv[1] : "..");
         nativeContent(data);
         goldenBlocks(data);
+        playerCosmeticsShop(data);
         permanentUpgrades(data);
         rankRewards(data);
         autoProgression(data);

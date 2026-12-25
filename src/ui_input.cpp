@@ -240,8 +240,21 @@ void UI::Impl::event(const SDL_Event& event) {
                         history.erase(history.begin());
                     if (text[0] == '/')
                         command(text);
-                    else
-                        ctx.say("You: " + text);
+                    else {
+                        const int cape = equippedCape(game.state);
+                        const std::string title = cape >= 0 && capes[cape].title ? capes[cape].title : "Miner";
+                        const auto& name = game.state["player_name"];
+                        const std::string player = name.isString() ? name.asString() : "Player";
+                        LoreLine line{{"[R" + std::to_string(progressCount(game.state["rebirth"])) + "] ", brass}};
+                        LoreLine tag{{"[" + title + "]", hexColor("#9fe1b9")}};
+                        for (const auto& cosmetic : playerCosmetics)
+                            if (cosmetic.tagColor && game.state["chat_tag"] == cosmetic.id)
+                                tag = chatTag(cosmetic);
+                        line.insert(line.end(), tag.begin(), tag.end());
+                        line.push_back({" " + player + ": ", hexColor("#b4d9ff")});
+                        line.push_back({text, foreground});
+                        ctx.say(std::move(line));
+                    }
                 }
                 setPage("");
             }

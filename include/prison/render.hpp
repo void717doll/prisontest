@@ -151,6 +151,7 @@ class Renderer {
     void clip(Rect box);
     void unclip();
     void world(const Mine& mine, Vec3 eye, float yaw, float pitch, float fov);
+    void playerEffect(const std::string& id, Vec3 feet, float yaw, float pitch, float dt);
     void selection(Cell cell, float progress, bool golden = false);
     void boss(const Json& state, Vec3 origin);
     void companion(const PetCompanion& companion, const Json& pet, float yaw, float pitch);

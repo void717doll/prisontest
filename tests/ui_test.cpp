@@ -231,6 +231,14 @@ void rankRewards(Fixture& f) {
     f.click({840, 553});
     check(f.ui.menu() == "skill_tree", "shop opens skill tree");
     f.paint("skill-tree");
+    f.open("prestige_shop");
+    f.click({840, 583});
+    check(f.ui.menu() == "player_effects", "prestige shop opens cosmetics");
+    f.game.state["points"] = 50;
+    f.paint();
+    f.click({850, 269});
+    check(f.game.state["player_effect"] == "stars", "purchase equips stars");
+    f.paint("player-effects");
     f.game.state["devmode"] = false;
     f.game.recordMiningIncome(3500, 400, 18);
     f.game.recordEnchantPayout("greed", "money", 750);
@@ -522,6 +530,9 @@ void navigation(Fixture& f) {
     f.click({more.x + 465, more.y + 214});
     check(f.ui.menu() == "pointshop", "more opens point shop");
     const auto shop = panel(690, 560);
+    f.click({shop.x + 540, shop.y + 68});
+    check(f.ui.menu() == "player_effects", "point shop opens the same cosmetics");
+    back(panel(650, 500), "pointshop");
     const Point buy{shop.x + shop.w - 105, shop.y + 111};
     const int price = f.game.pointShopProducts()[0]["price"].asInt();
     f.game.state["points"] = price - 1;
@@ -922,6 +933,27 @@ void chatAndWorlds(Fixture& f) {
               std::abs(f.context.messages.back().color.r - .55f) < .001f &&
               f.context.messages.back().color.g == 1,
           "command success preserves source green color");
+    f.game.state["rebirth"] = 2;
+    f.game.state["secret_aurum"] = true;
+    f.game.state["cape"] = int(std::size(capes)) - 1;
+    f.game.command("/playername Alex");
+    f.key(SDLK_t);
+    f.text("hello");
+    f.key(SDLK_RETURN);
+    check(f.context.messages.back().text == "[R2] [Gold Seeker] Alex: hello", "title and player chat format");
+    f.game.state["points"] = 180;
+    f.open("chat_tags");
+    f.click({850, 433});
+    check(f.game.state["chat_tag"] == "tryhard", "gradient purchase equips the tag");
+    f.paint("chat-tags");
+    f.open("");
+    f.key(SDLK_t);
+    f.text("hello");
+    f.key(SDLK_RETURN);
+    const auto& chat = f.context.messages.back();
+    check(chat.text == "[R2] [Tryhard] Alex: hello" && chat.spans.size() == 12 &&
+          chat.spans[2].color.g != chat.spans[8].color.g, "chat uses equipped gradient over cape title");
+    f.paint("player-chat");
     f.context.say("ordinary message");
     check(!f.context.messages.back().customColor, "ordinary chat follows theme foreground");
     f.ui.apply(f.game.command("/clear"));
@@ -1802,6 +1834,16 @@ void playerViews(Fixture& f) {
     check(one != empty && one != f.readPixels(), "two independently posed players render together");
     if (!f.screenshots.empty())
         f.renderer.screenshot(f.screenshots / "miners.png");
+    for (const auto& effect : playerCosmetics) {
+        if (effect.tagColor)
+            continue;
+        f.renderer.begin(1);
+        f.renderer.world(mine, rear.eye, 0, -.15f, 72);
+        f.renderer.player(actor);
+        const auto before = f.readPixels();
+        f.renderer.playerEffect(effect.id, {}, 0, -.15f, .05f);
+        check(before != f.readPixels(), "equipped particles render in the mine");
+    }
     if (!f.screenshots.empty()) {
         const auto above = playerCamera(mine, eye, 0, .9f, ViewMode::Front);
         actor = {};

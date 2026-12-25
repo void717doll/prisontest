@@ -1013,6 +1013,8 @@ int run(const Options& options) {
                            std::clamp(ctx.settings.get("fov", 72).asFloat(), 50.f, 120.f));
             if (camera.body)
                 renderer.player(actor);
+            renderer.playerEffect(camera.body ? game.state.get("player_effect", "").asString() : "",
+                                  actor.feet, camera.yaw, camera.pitch, input ? step : 0);
             if (!game.inShaft()) {
                 if (input)
                     yardTime += dt;

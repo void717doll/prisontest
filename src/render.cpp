@@ -11,6 +11,7 @@
 #include <array>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <fstream>
 #include <map>
 #include <png.h>
@@ -154,6 +155,13 @@ void perspective(float fov, float aspect, float nearPlane = .05f, float farPlane
 }
 } // namespace
 struct Renderer::Impl {
+    struct TrailPoint {
+        Vec3 feet;
+        float age;
+    };
+    std::deque<TrailPoint> trail;
+    std::string effect;
+    float effectTime = 0;
     SDL_Window* window;
     const Data& data;
     SDL_GLContext context = nullptr;
@@ -1070,6 +1078,94 @@ void Renderer::boss(const Json& state, Vec3 origin) {
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, p->texture("textures/prisontest_stone.png").id);
     drawTitan(state, origin);
+}
+
+void Renderer::playerEffect(const std::string& id, Vec3 feet, float yaw, float pitch, float dt) {
+    auto& trail = p->trail;
+    if (p->effect != id) {
+        trail.clear();
+        p->effect = id;
+        p->effectTime = 0;
+    }
+    if (id.empty())
+        return;
+    p->effectTime += dt;
+    const float time = p->effectTime;
+    glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_CURRENT_BIT);
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_ALPHA_TEST);
+    glDisable(GL_TEXTURE_2D);
+    glEnable(GL_BLEND);
+    const auto spark = [&](Vec3 at, float size, Color ink, bool star = false) {
+        glPushMatrix();
+        glTranslatef(at.x, at.y, at.z);
+        glRotatef(yaw * 57.29578f, 0, 1, 0);
+        glRotatef(pitch * 57.29578f, 1, 0, 0);
+        color(ink);
+        if (star) {
+            quad({-size * 1.5f, -size / 2, size * 3, size});
+            quad({-size / 2, -size * 2.5f, size, size * 5});
+            color({1, 1, 1, ink.a});
+        }
+        quad({-size / 2, -size / 2, size, size});
+        glPopMatrix();
+    };
+    if (id == "blood" || id == "rainbow") {
+        for (auto& point : trail)
+            point.age += dt;
+        while (!trail.empty() && trail.front().age >= .85f)
+            trail.pop_front();
+        const Vec3 delta = trail.empty() ? Vec3{} : feet - trail.back().feet;
+        const float distance = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+        if (distance > 9)
+            trail.clear();
+        if (trail.empty() || distance > .008f)
+            trail.push_back({feet, 0});
+        while (trail.size() > 60)
+            trail.pop_front();
+        constexpr Color spectrum[] = {{.76f,.32f,1,1}, {.26f,.47f,1,1}, {.19f,.9f,1,1},
+                                      {.34f,1,.49f,1}, {1,.9f,.22f,1}, {1,.31f,.32f,1}};
+        for (const auto& point : trail) {
+            const float fade = 1 - point.age / .85f;
+            auto pos = point.feet;
+            if (id == "rainbow") {
+                for (auto ink : spectrum) {
+                    pos.y += .072f;
+                    ink.a = fade;
+                    spark(pos, .085f, ink);
+                }
+            } else {
+                pos.x += .14f * std::sin(25 * pos.z + 17 * pos.x);
+                pos.y += .055f + .32f * fade * fade;
+                spark(pos, .11f * fade, {.94f, .04f, .1f, fade});
+                spark(pos + Vec3{.09f,.09f,0}, .05f * fade, {.64f,.01f,.06f,fade});
+            }
+        }
+    } else {
+        const int count = id == "stars" ? 9 : 24;
+        for (int i = 0; i < count; ++i) {
+            const float t = std::fmod(time * (id == "fire" ? 1.2f : .48f) + i * .618f, 1.f);
+            const float angle = time * 1.6f + i * 2.4f;
+            Vec3 pos = feet + Vec3{.55f * std::cos(angle), 0, .55f * std::sin(angle)};
+            if (id == "stars") {
+                pos.y += 1.38f + .45f * std::sin(angle * 2);
+                spark(pos, .023f + .014f * std::sin(t * 6.28f), {1,.78f,.17f,1}, true);
+            } else if (id == "fire") {
+                pos.y += .06f + t * .78f;
+                spark(pos, .105f - t * .08f, {1, .19f + .7f * t, .05f, 1 - t * t});
+            } else if (id == "snow") {
+                pos.y += 2.2f - 2 * t;
+                spark(pos, .026f, {.64f,.89f,1,.86f}, i % 4 == 0);
+            } else if (id == "void") {
+                const float phase = time * 2 + (i / 2) * .39f + (i % 2) * 3.14159f;
+                spark(feet + Vec3{.56f * std::cos(phase), .17f + (i / 2) * .14f, .56f * std::sin(phase)},
+                      .069f, {.72f,.28f,1,.85f});
+            }
+        }
+    }
+    glPopAttrib();
 }
 
 void Renderer::billboard(Vec3 position, float size, const std::string& path, float yaw, float pitch) {

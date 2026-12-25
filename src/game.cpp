@@ -830,6 +830,9 @@ void Game::loadSnapshot(const Json& snapshot) {
         if (state["mine_state"].isObject() && state["mine_state"]["rank_index"] == snapshot["rank_index"])
             state["mine_state"]["rank_index"] = state["rank_index"];
     }
+    state["owned_cosmetics"] = Json(::Json::objectValue);
+    state["player_effect"] = "";
+    state["chat_tag"] = "";
     for (bool perk : {false, true}) {
         const char* key = perk ? "rebirth_perks" : "prestige_shop";
         state[key] = Json(::Json::objectValue);
@@ -840,6 +843,16 @@ void Game::loadSnapshot(const Json& snapshot) {
             const auto spent = perk ? level : level * (level + 1) / 2;
             if (level > 0 && spent <= permanentBalance(perk))
                 state[key][kind] = level;
+        }
+    }
+    if (snapshot["owned_cosmetics"].isObject()) {
+        for (const auto& effect : playerCosmetics) {
+            if (!boolean(snapshot["owned_cosmetics"], effect.id) ||
+                (effect.prestige && permanentBalance(false) < effect.price))
+                continue;
+            state["owned_cosmetics"][effect.id] = true;
+            if (snapshot[effect.slot()] == effect.id)
+                state[effect.slot()] = effect.id;
         }
     }
     state["pick_custom_name"] = string(snapshot, "pick_custom_name", "Prison Tool");
@@ -1137,7 +1150,35 @@ TimedMultiplier Game::activeMultiplier(const std::string& type) const {
         const auto level = progressCount(levels[kind], perk ? MaxProgress : PrestigeShopCap);
         available -= perk ? level : level * (level + 1) / 2;
     }
+    if (!perk)
+        for (const auto& effect : playerCosmetics)
+            if (effect.prestige && boolean(state["owned_cosmetics"], effect.id))
+                available -= effect.price;
     return std::max<::Json::Int64>(0, available);
+}
+
+Result Game::toggleCosmetic(const std::string& id) {
+    for (const auto& effect : playerCosmetics) {
+        if (id != effect.id)
+            continue;
+        if (!boolean(state["owned_cosmetics"], effect.id)) {
+            if (effect.prestige) {
+                if (permanentBalance(false) < effect.price)
+                    return {false, "Not enough prestige points."};
+            } else {
+                const auto points = progressCount(state["points"]);
+                if (points < effect.price)
+                    return {false, "Not enough mining points."};
+                state["points"] = points - effect.price;
+            }
+            state["owned_cosmetics"][id] = true;
+        }
+        auto& equipped = state[effect.slot()];
+        const bool remove = equipped == id;
+        equipped = remove ? "" : id;
+        return {true, std::string(effect.label) + (remove ? " removed." : " equipped.")};
+    }
+    return {false, "Unknown cosmetic."};
 }
 
 Result Game::buyPermanent(const std::string& kind, bool perk) {

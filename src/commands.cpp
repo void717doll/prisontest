@@ -105,6 +105,7 @@ const std::map<std::string, std::string> menus = {{"inventory", "inventory"},
                                                   {"pv", "vault"},
                                                   {"salvage", "salvage"},
                                                   {"pointshop", "pointshop"},
+                                                  {"tags", "chat_tags"},
                                                   {"filter", "filter"},
                                                   {"petmerge", "petmerge"},
                                                   {"combinemulti", "combinemulti"}};
@@ -127,6 +128,13 @@ Result Game::command(const std::string& input) {
         args.push_back(word);
     if (name.empty())
         return error("Type /help for commands.");
+    if (name == "playername") {
+        if (args.size() != 1 || args[0].size() > 16 ||
+            args[0].find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
+            return error("Use /playername followed by 1-16 letters, numbers or underscores.");
+        state["player_name"] = args[0];
+        return ok("Chat name set to " + args[0] + ".");
+    }
     if (name == "boss" || name == "bosses") {
         if (args.empty())
             return {true, "", "bosses"};

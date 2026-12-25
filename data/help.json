@@ -472,6 +472,8 @@
           "id": "pointshop",
           "title": "Point Shop",
           "body": [
+            "Choose Player effects in /pointshop or /prestigeshop. Mining points buy Stars, Fire or Snow. Prestige points buy Blood trail, Rainbow trail or Void. Buying equips it for this world. Switch or remove it free. Press F5 to see the effect.",
+            "Set your chat name with /playername. Use /tags or Chat tags in the Point Shop to buy and equip coloured tags. Messages show [rebirth] [tag] name: text. Remove a tag to show your secret cape title. The default title is Miner and the default name is Player.",
             "Spend mining points in /pointshop on eggs, multipliers, automine time, Liquid EXP, rename tokens and pouches.",
             "The shop shows each item's price in points."
           ],
@@ -635,6 +637,18 @@
       "category": "Pickaxe",
       "description": "Open the pickaxe menu.",
       "usage": "/pickaxe"
+    },
+    {
+      "command": "tags",
+      "category": "Items & Storage",
+      "description": "preview, buy and equip permanent chat tags with mining or prestige points.",
+      "usage": "/tags"
+    },
+    {
+      "command": "playername",
+      "category": "Items & Storage",
+      "description": "set your chat name in this world using 1–16 letters, digits or underscores.",
+      "usage": "/playername <name>"
     },
     {
       "command": "pointshop",

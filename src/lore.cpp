@@ -15,6 +15,22 @@ LoreLine splitValue(const std::string& text, const std::string& prefix, Color fo
 }
 } // namespace
 
+LoreLine chatTag(const PlayerCosmetic& tag) {
+    const std::string name = tag.label;
+    const Color first = hexColor(tag.tagColor);
+    if (!tag.endColor)
+        return {{"[" + name + "]", first}};
+    const Color last = hexColor(tag.endColor);
+    LoreLine result{{"[", first}};
+    for (size_t i = 0; i < name.size(); ++i) {
+        const float t = float(i) / std::max<size_t>(1, name.size() - 1);
+        result.push_back({name.substr(i, 1), {first.r + (last.r - first.r) * t, first.g + (last.g - first.g) * t,
+                                              first.b + (last.b - first.b) * t, 1}});
+    }
+    result.push_back({"]", last});
+    return result;
+}
+
 std::string enchantLabel(const Game& game, const std::string& id) {
     static constexpr const char* suffix[] = {"", " I", " II", " III", " IV", " V"};
     static_assert(std::size(suffix) == Game::MaxEnchantPrestige + 1);
