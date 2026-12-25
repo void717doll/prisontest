@@ -1,18 +1,17 @@
 # prisontest
 
-**multiplayer in development** · `multiplayer-wip`
+**multiplayer works.** the server backend is private for now.
 
 mine stone for money and ore for tokens.
 spend tokens on your pickaxe and money on ranks. reach rank Z to prestige
 and start again with your gear.
 
 [download a release](https://github.com/void717doll/prisontest/releases)
-for windows, macos or linux, or [build this branch](#build) to test multiplayer.
+for windows, macos or linux, or [build the client](#build).
 
 ## multiplayer
 
-1. open **Multiplayer** and enter the server address and port. for a test
-   server running on your computer, use `127.0.0.1` and port `8787`.
+1. open **Multiplayer** and enter the address and port from the server owner.
 2. register or log in on that server. the client and server must use the
    same protocol version.
 3. type `/mine` to enter your mine or `/spawn` to return to the hub.
@@ -121,15 +120,4 @@ checks in the workspace repositories.
 
 </details>
 
-## credits and license
-
-- Pramsing — game direction inspired by VexedMC.
-- void717doll — adaptation of the original concept.
-- themightyglider — [breaking rock](https://opengameart.org/content/breaking-rock) (CC0).
-- Mojang Studios — player movement and first-person animation references.
-- Luanti contributors — multiplayer direction.
-- [Cookie Clicker (Steam)](https://store.steampowered.com/app/1454400/Cookie_Clicker/) — inspired golden blocks and reward pacing.
-- Codex — code assistance.
-
-source is licensed under [GPL-3.0](LICENSE). textures, fonts and sounds have their own
-[credits and licenses](ASSET_CREDITS.md).
+[credits](CREDITS.md) · [asset licenses](ASSET_CREDITS.md) · [GPL-3.0](LICENSE)
