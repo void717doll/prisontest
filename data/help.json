@@ -50,6 +50,7 @@
         },
         {
           "id": "controls",
+          "summary": "earn capes, claim seasonal designs and pick a chat tag to wear alongside your rank.",
           "title": "controls and menus",
           "body": [
             "use WASD to move and the mouse to look around. press Space to jump. hold Left Shift to crouch, move at 30% speed and stop at ledges. jumping or mining away your footing can still drop you. hold left-click with your pickaxe to mine; right-click to use a held item. select a hotbar slot with 1-9 or the mouse wheel.",
@@ -97,6 +98,7 @@
         },
         {
           "id": "records",
+          "summary": "check your best mining minute, biggest enchant payouts and fastest prestige in /records.",
           "title": "personal records",
           "body": [
             "open /records or the Records tab in /stats for your fastest prestige, biggest enchant payouts and best mining minute in this world.",
@@ -107,6 +109,7 @@
         },
         {
           "id": "progression",
+          "summary": "climb from A to Z once. use /prestigemax to spend your balance, then /rebirth at P1000 to earn a permanent perk.",
           "title": "Ranks and prestige",
           "body": [
             "Use /rankup to buy the next rank, or /rankupmax for every rank you can afford. Rank changes upgrade the remaining blocks in place. The mine reaches full size at lifetime P50. Later prestiges and rebirths keep your tunnels and position. Reopening a world restores your tunnels and any active refill countdown. Normal refills and /rm still work. At rank Z, check the cost on the scoreboard. Use /prestige to pay immediately without a confirmation menu. Use /prestigemax to buy every affordable prestige and stop before rebirth.",
@@ -169,6 +172,7 @@
         },
         {
           "id": "bosses",
+          "summary": "take down a titan in three minutes. faster mining raises its health and the rewards for beating it.",
           "title": "mine bosses",
           "body": [
             "with a level 1000+ pickaxe, mining can awaken a boss on the platform above the middle of the mine. use /boss to view it.",
@@ -206,6 +210,7 @@
       "pages": [
         {
           "id": "enchants",
+          "summary": "unlock enchants as your pickaxe levels up. pair jackhammer with explosive to blast through layers.",
           "title": "Enchants and EXP",
           "body": [
             "Open /enchant and choose Tokens, Sapphires or Rubies. Pickaxe EXP unlocks more enchants and crystal slots.",
@@ -364,6 +369,7 @@
         },
         {
           "id": "pets",
+          "summary": "hatch eggs as you mine. equip a companion for a boost or send a spare pet on an expedition.",
           "title": "pets, companions and hatchery",
           "body": [
             "Use an egg or drag it into /pets to start hatching. Mining advances it; drag a ready pet out to claim it. Equip a pet for its boost and feed it when ready.",

@@ -67,6 +67,10 @@ textures/prisontest_robot.png
 textures/prisontest_robot_fuel.png
 textures/prisontest_stone.png
 textures/prisontest_void.png
+ui/gallery/boss-ember.png
+ui/gallery/cape-rear.png
+ui/gallery/cart-station.png
+ui/gallery/quarry-sakura.png
 ui/milestone.png
 ui/prisontest_header.png
 ui/prisontest_icon.png
