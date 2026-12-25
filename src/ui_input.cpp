@@ -2,6 +2,31 @@
 #include <cstring>
 
 namespace prison {
+void UI::Impl::dragHud() {
+    const float dx = mouseX - downX, dy = mouseY - downY;
+    auto& saved = ctx.settings["hud"][movingHud];
+    Rect box = hudStart;
+    if (hudEdgeX || hudEdgeY) {
+        // project the pointer onto the dragged edge or diagonal, keeping the opposite side fixed.
+        const float w = box.w * hudEdgeX, h = box.h * hudEdgeY;
+        const float ratio = 1 + (dx * w + dy * h) / (w * w + h * h);
+        float roomX = draw.width(), roomY = draw.height();
+        if (hudEdgeX) roomX = hudEdgeX < 0 ? box.x + box.w : draw.width() - box.x;
+        if (hudEdgeY) roomY = hudEdgeY < 0 ? box.y + box.h : draw.height() - box.y;
+        const float limit = std::min({2.5f, hudStartScale * roomX / box.w, hudStartScale * roomY / box.h});
+        const float scale = std::clamp(hudStartScale * ratio, std::min(.5f, limit), limit);
+        saved["scale"] = scale;
+        const float change = 1 - scale / hudStartScale;
+        box.x = std::max(0.f, box.x + box.w * change * (1 - hudEdgeX) * .5f);
+        box.y = std::max(0.f, box.y + box.h * change * (1 - hudEdgeY) * .5f);
+    } else {
+        box.x = std::clamp(box.x + dx, 0.f, std::max(0.f, draw.width() - box.w));
+        box.y = std::clamp(box.y + dy, 0.f, std::max(0.f, draw.height() - box.h));
+    }
+    saved["x"] = box.x / draw.width();
+    saved["y"] = box.y / draw.height();
+}
+
 void UI::Impl::eraseLast(std::string& text) {
     if (text.empty())
         return;
@@ -83,10 +108,8 @@ void UI::Impl::event(const SDL_Event& event) {
         mouseY = event.motion.y / draw.scale();
         if (leftDown && !sliderKey.empty())
             updateSlider();
-        if (leftDown && !movingHud.empty()) {
-            ctx.settings["hud"][movingHud]["x"] = std::clamp((mouseX - hudOffsetX) / draw.width(), 0.f, 1.f);
-            ctx.settings["hud"][movingHud]["y"] = std::clamp((mouseY - hudOffsetY) / draw.height(), 0.f, 1.f);
-        }
+        if (leftDown && !movingHud.empty())
+            dragHud();
         return;
     }
     if (event.type == SDL_MOUSEWHEEL && !page.empty()) {
@@ -139,14 +162,20 @@ void UI::Impl::event(const SDL_Event& event) {
             }
         if (page == "chat")
             return;
-        if (page == "hud")
-            for (const auto& element : hudBoxes)
-                if (element.second.contains(mouseX, mouseY)) {
-                    movingHud = element.first;
-                    hudOffsetX = mouseX - element.second.x;
-                    hudOffsetY = mouseY - element.second.y;
-                    return;
-                }
+        if (page == "hud") {
+            for (auto it = hudBoxes.rbegin(); it != hudBoxes.rend(); ++it) {
+                const Rect box = it->bounds;
+                if (!Rect{box.x - 5, box.y - 5, box.w + 10, box.h + 10}.contains(mouseX, mouseY))
+                    continue;
+                movingHud = it->name;
+                hudStart = box;
+                hudStartScale = it->scale;
+                hudEdgeX = mouseX <= box.x + 5 ? -1 : mouseX >= box.x + box.w - 5 ? 1 : 0;
+                hudEdgeY = mouseY <= box.y + 5 ? -1 : mouseY >= box.y + box.h - 5 ? 1 : 0;
+                return;
+            }
+            return;
+        }
         for (auto it = slots.rbegin(); it != slots.rend(); ++it)
             if (it->box.contains(mouseX, mouseY)) {
                 Slot value = *it;

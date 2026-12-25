@@ -530,7 +530,7 @@
             "item viewer leaves your held tool visible while adjusting its size, angle, field of view and handedness.",
             "Pet Companion shows or hides your equipped pet beside you. its mining boost stays active when hidden.",
             "Crystal tiers adds coloured tier labels before dark gray arrows on the pickaxe tooltip. percentages and boost types stay visible. turn it off to show only the original coloured arrows.",
-            "Press Right Shift or F8 to edit the HUD. Drag the boss bar to move health and effect timers together. the item name and refill notice follow the hotbar. a countdown shows the last five seconds before a mine refill. Reset restores the default positions. Back or Escape returns to the previous menu. Done closes the last menu.",
+            "Press Right Shift or F8 to edit the HUD. Drag inside a HUD element to move it. Drag an edge or corner to resize it. Health and effect timers move and resize together. the item name and refill notice follow the hotbar. a countdown shows the last five seconds before a mine refill. Reset restores the default positions and sizes. Back or Escape returns to the previous menu. Done closes the last menu.",
             "/scoreboard [on|off|toggle], or /sc, controls scoreboard visibility. This is saved with the world. money, tokens and blocks mined update as soon as a payout is credited. jackhammer, explosive, veinminer and drill each credit one total per activation. purchases and auto rank-up use your live balance."
           ],
           "keywords": [

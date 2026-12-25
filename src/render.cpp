@@ -210,6 +210,8 @@ struct Renderer::Impl {
     std::vector<UiCommand> uiCommands;
     GLuint uiBuffer = 0;
     bool uiClipped = false;
+    Rect hudOrigin{};
+    float hudScale = 1;
     std::array<GLint, 4> uiScissor{};
     struct Texture {
         GLuint id = 0;
@@ -276,7 +278,15 @@ struct Renderer::Impl {
             uiCommands.back().clipped != uiClipped || (uiClipped && uiCommands.back().scissor != uiScissor))
             uiCommands.push_back({texture, static_cast<GLint>(uiVertices.size()), 0, uiClipped, uiScissor});
         uiCommands.back().count += 4;
-        uiVertices.insert(uiVertices.end(), corners.begin(), corners.end());
+        if (hudScale == 1) {
+            uiVertices.insert(uiVertices.end(), corners.begin(), corners.end());
+            return;
+        }
+        for (auto vertex : corners) {
+            vertex.x = hudOrigin.x + (vertex.x - hudOrigin.x) * hudScale;
+            vertex.y = hudOrigin.y + (vertex.y - hudOrigin.y) * hudScale;
+            uiVertices.push_back(vertex);
+        }
     }
     void uiQuad(GLuint texture, Rect box, Color c, float u0 = 0, float v0 = 0, float u1 = 1, float v1 = 1) {
         if (box.w <= 0 || box.h <= 0 || c.a <= 0)
@@ -1002,7 +1012,18 @@ void Renderer::item(Rect box, const Json& v, int prestige, Color glint) {
         text(x, y, s, {1, 1, 1, 1}, 17);
     }
 }
+void Renderer::setHudScale(Rect origin, float factor) {
+    p->hudOrigin = origin;
+    p->hudScale = factor;
+}
+Rect Renderer::hudBounds(Rect r) const {
+    const auto& origin = p->hudOrigin;
+    const float scale = p->hudScale;
+    return {origin.x + (r.x - origin.x) * scale, origin.y + (r.y - origin.y) * scale,
+            r.w * scale, r.h * scale};
+}
 void Renderer::clip(Rect r) {
+    r = hudBounds(r);
     p->uiClipped = true;
     p->uiScissor = {int(r.x * p->scale), int(p->h - (r.y + r.h) * p->scale), int(r.w * p->scale),
                     int(r.h * p->scale)};
