@@ -44,12 +44,12 @@ void simulate(const Data& data, int cycles, int hits, const std::string& mode) {
     auto& s = game.state;
     s["autominer_bps"] = 10;
     const auto& b = data.balance;
-    const int cycle = b["prestiges_per_rebirth"].asInt();
     double elapsed = 0, cycleTime = 0, rampHits = 0;
     double session = 0;
     int crystals = 0;
-    for (int p = 0; p < cycle * cycles; ++p) {
-        if (p % cycle == 0)
+    for (int p = 0; s["rebirth"].asInt() < cycles; ++p) {
+        const int cycle = s["rebirth"].asInt() + 1;
+        if (s["prestige_level"].asInt() == 0)
             cycleTime = 0;
         const auto bounds = mineBounds(data, p);
         const int width = bounds.maximum.x - bounds.minimum.x + 1;
@@ -157,7 +157,7 @@ void simulate(const Data& data, int cycles, int hits, const std::string& mode) {
         }
         elapsed += duration;
         cycleTime += duration;
-        std::cout << mode << ',' << hits << ',' << p + 1 << ',' << p / cycle + 1
+        std::cout << mode << ',' << hits << ',' << p + 1 << ',' << cycle
                   << ',' << duration << ',' << last << ',' << cycleTime << ',' << elapsed << ','
                   << game.enchantLevel("fortune") << ',' << game.enchantLevel("jackhammer") << ','
                   << s["pick_level"].asInt() << ','

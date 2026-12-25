@@ -229,7 +229,8 @@ void UI::Impl::scoreboard() {
     const bool advanced = progressCount(state["total_prestige"]) > 0;
     const auto rank = advanced ? "Rebirth " + compact(progressCount(state["rebirth"])) :
                                  "Rank " + state.get("rank_name", "A").asString();
-    const auto prestige = "P" + number(state.get("prestige_level", 0).asDouble());
+    const auto prestige = "P" + number(state.get("prestige_level", 0).asDouble()) +
+                          (advanced ? " / " + std::to_string(game.rebirthTarget()) : "");
     const auto next = nextRankText(game);
     const std::string nextLabel = advanced ? "Next" : "Next Rank";
     float width = std::max(224.f, 158 + draw.textWidth(prestige, 14));

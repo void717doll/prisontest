@@ -817,9 +817,8 @@ void Game::loadSnapshot(const Json& snapshot) {
     state["rank_index"] =
         std::clamp(integer(state, "rank_index"), 0, std::max(0, static_cast<int>(data.ranks.size()) - 1));
     const double cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
-    state["rebirth"] =
-        std::min(progressLimit, field(state, "rebirth") + std::floor(field(state, "prestige_level") / cycle));
-    state["prestige_level"] = std::fmod(field(state, "prestige_level"), cycle);
+    // keep lifetime purchases intact for worlds that completed shorter cycles.
+    state["prestige_level"] = std::min(field(state, "prestige_level"), double(rebirthTarget()));
     state["total_prestige"] =
         std::min(progressLimit, std::max(field(state, "total_prestige"),
                                          field(state, "rebirth") * cycle + field(state, "prestige_level")));
@@ -1223,9 +1222,16 @@ double Game::rankCost(int index) const {
                 std::pow(fraction, std::max(.1, field(data.balance, "rank_cost_late_curve_power", 1.05)));
     return scaledCost(*this, std::max(base, std::floor(currency(*this, base * multiplier))));
 }
+int Game::rebirthTarget() const {
+    const int first = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101) - 1);
+    const int step = integer(data.balance, "extra_prestiges_per_rebirth", 25);
+    return static_cast<int>(std::min<double>(std::numeric_limits<int>::max() - 1,
+                                             first + field(state, "rebirth") * step));
+}
+
 int Game::nextPrestigeLevel() const {
-    const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
-    return (integer(state, "prestige_level") + 1) % cycle;
+    const int current = integer(state, "prestige_level");
+    return current >= rebirthTarget() ? 0 : current + 1;
 }
 double Game::prestigeCost() const {
     const double multiplier =
@@ -1266,9 +1272,12 @@ Result Game::autoProgression(bool rewardsPending) {
     if (index < 0 || index >= static_cast<int>(data.ranks.size()) || !data.ranks[index]["reward"].isObject())
         return 0;
     const int goal = integer(data.ranks[index], "reward_prestige");
-    const auto total = progressCount(state["total_prestige"]);
-    const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
-    return goal > 0 && total >= goal ? 1 + (total - goal) / cycle : 0;
+    if (!goal)
+        return 0;
+    const auto completed = progressCount(state["rebirth"]);
+    if (goal == integer(data.balance, "prestiges_per_rebirth", 101))
+        return completed;
+    return completed + (integer(state, "prestige_level") >= goal);
 }
 
 ::Json::Int64 Game::rankRewardPending(int index) const {
@@ -1392,10 +1401,8 @@ Result Game::prestige(bool confirmed) {
                                 integer(state, "prepaid_rank", 0, data.ranks.size() - 1));
     state["prepaid_rank"] = 0;
     state["rank_index"] = static_cast<int>(data.ranks.size()) - 1;
-    const int cycle = std::max(1, integer(data.balance, "prestiges_per_rebirth", 101));
-    const int milestone = static_cast<int>(std::fmod(total, cycle)) + 1;
-    const auto rewardKey = std::to_string(milestone);
-    const double rewardScale = 1 + std::floor(std::log2(1 + std::floor(total / cycle)));
+    const auto rewardKey = std::to_string(next);
+    const double rewardScale = 1 + std::floor(std::log2(1 + field(state, "rebirth")));
     const double tokens = field(state, "tokens");
     state["tokens"] = std::floor(currency(
         *this, tokens + rewardScale * field(data.balance["prestige_token_rewards"], rewardKey.c_str())));
@@ -1405,22 +1412,26 @@ Result Game::prestige(bool confirmed) {
     state["prestige_level"] = next;
     state["rebirth"] = field(state, "rebirth") + (next == 0 ? 1 : 0);
     updateDerived(*this);
-    std::string message = "Prestige P" + std::to_string(next) + ".";
+    std::string message = next ? "Prestige P" + std::to_string(next) + "." :
+        "Rebirth " + compact(progressCount(state["rebirth"])) + " · P0. Next target: P" +
+        std::to_string(rebirthTarget()) + ".";
     if (next == 0)
         message += " Choose a permanent perk in /perks.";
     else if (total == 0)
         message += " Spend prestige points in /prestigeshop.";
-    for (const auto& rank : data.ranks)
-        if (integer(rank, "reward_prestige") == milestone) {
+    for (const auto& rank : data.ranks) {
+        const int goal = integer(rank, "reward_prestige");
+        const bool rebirthReward = goal == integer(data.balance, "prestiges_per_rebirth", 101);
+        if (goal && (rebirthReward ? !next : next == goal)) {
             message += " New reward in /rankrewards.";
             break;
         }
+    }
     return {true, message, "", true};
 }
 Result Game::rebirth(bool confirmed) {
-    if (integer(state, "prestige_level") !=
-        std::max(1, integer(data.balance, "prestiges_per_rebirth", 101)) - 1)
-        return {false, "Rebirth happens at the end of the prestige cycle."};
+    if (nextPrestigeLevel())
+        return {false, "Reach P" + std::to_string(rebirthTarget()) + " to rebirth."};
     return prestige(confirmed);
 }
 

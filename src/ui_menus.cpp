@@ -636,7 +636,9 @@ void UI::Impl::rankRewards() {
     const Rect box = panel("Prestige Rewards", 510, 462);
     const float x = box.x + 24;
     const auto total = progressCount(game.state["total_prestige"]);
-    draw.text(x, box.y + 59, "Lifetime prestiges: " + blockCount(total), brass, 14);
+    const int current = game.state["prestige_level"].asInt();
+    draw.text(x, box.y + 59, "Lifetime: " + blockCount(total) + " · Rebirth target: P" +
+              std::to_string(game.rebirthTarget()), brass, 14);
     float y = box.y + 84;
     for (int i = 0; i < static_cast<int>(game.data.ranks.size()); ++i) {
         const auto& rank = game.data.ranks[i];
@@ -652,14 +654,14 @@ void UI::Impl::rankRewards() {
         if (pending > 1)
             milestone += " · " + compact(pending) + " ready";
         draw.item({x, y + 12, 48, 48}, preview["item"], 0, glint);
-        const auto target = round * cycle + goal;
+        const int target = goal == cycle ? game.rebirthTarget() + 1 : goal;
         draw.text(x + 66, y + 5, milestone, pending ? brass : foreground, 15);
         label(x + 66, y + 27, preview["label"].asString(), 14);
-        const float progress = std::clamp(float(total - round * cycle) / goal, 0.f, 1.f);
+        const float progress = pending ? 1.f : std::clamp(float(current) / target, 0.f, 1.f);
         draw.rect({x + 66, y + 53, 264, 5}, chrome::ink);
         if (progress > 0)
             draw.rect({x + 66, y + 53, 264 * progress, 5}, brass);
-        button({box.x + box.w - 132, y + 18, 108, 36}, pending ? "Claim" : std::to_string(target - total) + " left",
+        button({box.x + box.w - 132, y + 18, 108, 36}, pending ? "Claim" : std::to_string(target - current) + " left",
                [this, i] { apply(game.claimRankReward(i)); }, pending > 0);
         y += 72;
     }

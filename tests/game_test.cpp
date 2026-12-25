@@ -587,7 +587,9 @@ void rankRewards(const prison::Data& data) {
               game.state["inventory_slots"][3]["tier"] == 20 && game.state["inventory_slots"][3]["count"] == 16 &&
               game.state["inventory_slots"][4]["tier"] == 12 && game.state["points"].asDouble() == 200,
           "first cycle pays six hours, max bombs, a crafted tier crystal and points");
-    game.state["total_prestige"] = 212;
+    game.state["total_prestige"] = 237;
+    game.state["rebirth"] = 2;
+    game.state["prestige_level"] = 10;
     check(game.rankRewardPreview(25)["item"]["tier"] == 13 && game.rankRewardPreview(25)["points"].asInt() == 187,
           "second rebirth improves the crystal and points");
     auto repeated = game.snapshot();
@@ -599,7 +601,9 @@ void rankRewards(const prison::Data& data) {
     game.loadSnapshot(game.snapshot());
     check(game.rankRewardPending(5) == 2 && game.rankRewardPreview(5)["points"].asInt() == 22,
           "pending rewards survive reload at their earned value");
-    game.state["total_prestige"] = 404;
+    game.state["total_prestige"] = 554;
+    game.state["rebirth"] = 4;
+    game.state["prestige_level"] = 0;
     check(game.rankRewardPreview(25)["item"]["tier"] == 13, "unclaimed rebirth two keeps its original tier");
     check(game.claimRankReward(25).ok && game.claimRankReward(25).ok &&
               game.rankRewardPreview(25)["item"]["tier"] == 14, "rebirth four advances another tier");
@@ -1207,6 +1211,20 @@ int main(int argc, char** argv) {
         near(game.state["tokens"].asDouble(), previousTokens + 200000000, "cycle token grant");
         check(game.rankRewardPending(20) == 1 && game.rankRewardPreview(20)["item"]["tier"] == 10,
               "p75 crystal carries into next cycle");
+        check(game.rebirthTarget() == 125, "second cycle needs p125");
+        game.state["prestige_level"] = 100;
+        game.state["total_prestige"] = 201;
+        game.state["money"] = 1e30;
+        check(!game.rebirth(true).ok && game.prestige(true).ok && game.state["prestige_level"].asInt() == 101,
+              "p100 no longer rebirths in cycle two");
+        game.loadSnapshot(game.snapshot());
+        check(game.state["prestige_level"].asInt() == 101 && game.state["rebirth"].asInt() == 1 &&
+              game.rankRewardPending(25) == 1, "reload preserves p101 without a second crystal");
+        for (int i = 101; i < 125; ++i)
+            check(game.prestige(true).ok, "advance through extended cycle");
+        check(game.rebirth(true).ok && game.state["prestige_level"].asInt() == 0 && game.state["rebirth"].asInt() == 2 &&
+              game.rebirthTarget() == 150 && game.state["total_prestige"].asInt() == 227 &&
+              game.rankRewardPending(25) == 2, "second rebirth returns to p0 and raises target again");
         game.state["total_prestige"] = 9e15;
         check(std::isfinite(game.rankCost(25)) && game.rankCost(25) == 9e33,
               "extreme progression cost saturates before pow overflow");

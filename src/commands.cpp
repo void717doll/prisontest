@@ -205,7 +205,8 @@ Result Game::command(const std::string& input) {
             return error("Usage: /rank");
         if (progressCount(state["total_prestige"]))
             return ok("Rebirth " + compact(progressCount(state["rebirth"])) + " | P" +
-                      std::to_string(state["prestige_level"].asInt()) + " | Next: " + compact(prestigeCost()));
+                      std::to_string(state["prestige_level"].asInt()) + " / " +
+                      std::to_string(rebirthTarget()) + " | Next: " + compact(prestigeCost()));
         return ok("Rank: " + state.get("rank_name", "A").asString() + " | Prestige: P" +
                   std::to_string(state.get("prestige_level", 0).asInt()));
     }

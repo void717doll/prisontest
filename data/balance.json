@@ -2,6 +2,7 @@
   "schema_version": 1,
   "currency_cap": 9e+33,
   "prestiges_per_rebirth": 101,
+  "extra_prestiges_per_rebirth": 25,
   "prestige_money_boost_per_level": 0.1,
   "money_effective_multiplier_cap": 5000.0,
   "token_effective_multiplier_cap": 3500.0,

@@ -211,6 +211,7 @@ void rankRewards(Fixture& f) {
     f.click(claim);
     check(!f.game.rankRewardClaimed(5), "prestige rewards start locked");
     f.game.state["total_prestige"] = 10;
+    f.game.state["prestige_level"] = 10;
     f.paint();
     f.click(claim);
     check(f.game.rankRewardClaimed(5), "p10 item can be claimed");

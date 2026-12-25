@@ -1,4 +1,4 @@
-# economy simulation · 0.1.117
+# economy simulation · 0.1.119
 
 run from the client directory after configuring cmake. the last argument sets the number of rebirths per profile.
 
@@ -11,7 +11,7 @@ each row covers one lifetime prestige. seconds includes the wait at rank Z. cycl
 
 ## findings
 
-the first climb runs through A–Z. from P1 onward the mine stays at Z. each prestige subtracts one combined price including all 25 rank purchases and the fee of twice the Z price. unspent money carries over. older saves get credit for ranks already purchased. after the first climb, z_seconds covers the entire prestige.
+the first climb runs through A–Z. from P1 onward the mine stays at Z. each prestige subtracts one combined price including all 25 rank purchases and the fee of twice the Z price. unspent money carries over. each rebirth resets the visible prestige to p0 and adds 25 to the next target. reaching p100, p125 or p150 unlocks the corresponding paid rebirth step. older saves get credit for ranks already purchased. after the first climb, z_seconds covers the entire prestige.
 
 the opening cost exponent is 5.2 through the first 101 prestiges, then 2.25. raising the opening exponent to 6.5 in a trial without golden events pushed the mixed profile above 1,100 hours. the selected curve aims for roughly 100 mining hours in the mixed profile. the previous 101x rampage cap yielded a 7.5 hour first cycle at 15 hits per second. the 3x cap raises that to 22.7 hours. golden blocks now use a 5–15 minute active mining timer, with a mean wait of 10 minutes before the next eligible break.
 
@@ -29,15 +29,15 @@ the opening cost exponent is 5.2 through the first 101 prestiges, then 2.25. rai
 | rebirth | manual 6 | manual 15 | auto 10 | sessions 6 | sell crystals 6 | mixed 6 |
 |---|---:|---:|---:|---:|---:|---:|
 | 1 | 60.60 | 22.73 | 6980.36 | 138.99 | 33.39 | 112.82 |
-| 2 | 183.26 | 68.87 | 26691.94 | 435.86 | 13.93 | 32.59 |
-| 3 | 218.69 | 82.18 | 31708.89 | 521.69 | 8.96 | 35.69 |
-| 4 | 248.97 | 93.53 | 35963.06 | 596.76 | 7.04 | 26.85 |
-| 5 | 271.93 | 102.11 | 39446.67 | 644.76 | 6.41 | 16.56 |
-| 6 | 292.46 | 109.85 | 42374.72 | 693.71 | 6.68 | 16.84 |
-| 7 | 310.21 | 116.53 | 44926.94 | 735.95 | 6.87 | 14.70 |
-| 8 | 325.54 | 122.29 | 47141.67 | 772.56 | 6.83 | 11.55 |
-| 9 | 338.55 | 127.16 | 49010.83 | 803.84 | 6.48 | 13.77 |
-| 10 | 349.64 | 131.35 | 50621.11 | 830.56 | 5.44 | 12.47 |
+| 2 | 238.14 | 89.48 | 34665.56 | 565.73 | 17.30 | 43.13 |
+| 3 | 364.81 | 137.16 | 52788.89 | 873.90 | 14.49 | 52.74 |
+| 4 | 516.48 | 193.95 | 74898.61 | 1223.96 | 14.59 | 55.81 |
+| 5 | 696.21 | 261.52 | 100825.00 | 1651.90 | 15.60 | 42.60 |
+| 6 | 900.52 | 338.29 | 130387.22 | 2138.09 | 19.50 | 46.89 |
+| 7 | 1125.02 | 422.61 | 162885.56 | 2671.93 | 24.04 | 53.63 |
+| 8 | 1384.97 | 521.17 | 199312.78 | 3290.31 | 28.57 | 49.86 |
+| 9 | 1778.87 | 670.42 | 253949.17 | 4227.31 | 32.94 | 65.47 |
+| 10 | 2253.85 | 849.43 | 321758.33 | 5355.75 | 36.48 | 87.60 |
 
 ## assumptions and limits
 

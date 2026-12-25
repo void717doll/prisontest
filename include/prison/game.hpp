@@ -96,6 +96,7 @@ class Game {
     void rollPetMutation(Json& pet);
     double rankCost(int index) const;
     double prestigeCost() const;
+    int rebirthTarget() const;
     int nextPrestigeLevel() const;
     double enchantCost(const std::string& id, int count = 1) const;
     int activeEnchantLevel(const std::string& id) const;
