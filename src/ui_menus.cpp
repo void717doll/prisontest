@@ -2140,7 +2140,7 @@ void UI::Impl::searchHelp() {
 void UI::Impl::help() {
     if (inHub()) {
         const bool staff = ctx.profile["role"] == "Developer" || ctx.profile["role"] == "Moderator";
-        const auto box = panel("Multiplayer help", 560, staff ? 480 : 360);
+        const auto box = panel("Multiplayer help", 560, staff ? 510 : 360);
         const float x = box.x + 24, y = box.y + 64;
         label(x, y, "T opens chat. Press F5 to change your view.");
         label(x, y + 42, "/spawn   Return to the shared plaza.");
@@ -2152,6 +2152,7 @@ void UI::Impl::help() {
             draw.text(x, y + 274, "Staff commands", brass, 16);
             label(x, y + 304, "/mute  /ban  /banip   <player> [time] [reason]", 15);
             label(x, y + 334, "/unmute  /unban  /unbanip   <player>", 15);
+            label(x, y + 394, "/warn <player> [reason]", 15);
             label(x, y + 364, "3m or 3 minutes. No time means permanent.", 15);
         }
         return;
