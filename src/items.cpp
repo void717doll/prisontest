@@ -30,6 +30,28 @@ std::string item_detail::rollPetColor(Game& game, const Json& tier) {
 }
 
 namespace {
+// json transport loses signedness and the decimal point on whole numbers.
+bool sameSelection(const Json& sent, const Json& current) {
+    if (sent.type() != current.type())
+        return sent.isNumeric() && current.isNumeric() && sent.isInt64() && current.isInt64() &&
+               sent.asInt64() == current.asInt64();
+    if (sent.size() != current.size())
+        return false;
+    if (current.isObject()) {
+        for (const auto& key : current.getMemberNames())
+            if (!sent.isMember(key) || !sameSelection(sent[key], current[key]))
+                return false;
+        return true;
+    }
+    if (current.isArray()) {
+        for (unsigned i = 0; i < current.size(); ++i)
+            if (!sameSelection(sent[i], current[i]))
+                return false;
+        return true;
+    }
+    return sent == current;
+}
+
 std::string displayKind(std::string value) {
     value = rewardKind(value);
     if (value == "money")
@@ -497,7 +519,7 @@ Json Game::crystalCombineQuote(const Json& selected) const {
         if (index <= 0 || index >= int(slots.size()) || !seen.insert(index).second)
             return error("Choose each inventory slot once.");
         const auto& item = slots[index];
-        if (row["item"] != item)
+        if (!sameSelection(row["item"], item))
             return error("A selected item changed. Select it again.");
         if (!item.isObject() || (item["id"] != "crystal" && item["id"] != "crystal_dust"))
             return error("Only crystals and dust can be combined.");
@@ -872,7 +894,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
                 if (slot <= 0 || slot >= int(slots.size()) || !seen.insert(slot).second ||
                     id(slots[slot]) != "pet")
                     return fail("Choose a pet from your inventory.");
-                if (row["item"] != slots[slot])
+                if (!sameSelection(row["item"], slots[slot]))
                     return fail("A selected pet changed. Select it again.");
                 const int value = petFoodValue(slots[slot]);
                 if (value <= 0)
@@ -899,12 +921,12 @@ Result Game::itemAction(const std::string& action, const Json& args) {
         const std::string expected = operation == "crystal_dust" ? "crystal" : "crystal_dust";
         if (name != expected)
             return fail("Choose an item to convert.");
-        if (args.isMember("item") && args["item"] != item)
+        if (args.isMember("item") && !sameSelection(args["item"], item))
             return fail("Item changed. Review the conversion again.");
         const bool all = args.get("all", false).asBool();
         if (all && item.get("identified", false).asBool())
             return fail("Bulk conversion is unavailable for this item.");
-        if (all && args.isMember("slots") && args["slots"] != crystalConversionQuote(index)["slots"])
+        if (all && args.isMember("slots") && !sameSelection(args["slots"], crystalConversionQuote(index)["slots"]))
             return fail("Matching items changed. Review the conversion again.");
         Json planned = slots;
         bool space = false;
@@ -993,7 +1015,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
             if (slot <= 0 || slot >= int(slots.size()) || !seen.insert(slot).second ||
                 !slots[slot].isObject() || id(slots[slot]) == "pickaxe")
                 return fail("Choose an inventory item other than your pickaxe.");
-            if (row["item"] != slots[slot])
+            if (!sameSelection(row["item"], slots[slot]))
                 return fail("A selected item changed. Select it again.");
             total += count(slots[slot]);
         }
@@ -1047,7 +1069,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
     if (action == "combinemulti") {
         if (name != "multiplier" || rewardKind(item.get("boost_type", "sell").asString()) != "money")
             return fail("Choose a sell multiplier.");
-        if (args.isMember("item") && args["item"] != item)
+        if (args.isMember("item") && !sameSelection(args["item"], item))
             return fail("Items changed. Choose the multipliers again.");
         double amount = item.get("amount", 1).asDouble(), duration = item.get("duration", 0).asDouble();
         if (!std::isfinite(amount) || !std::isfinite(duration) || amount < 1 || duration <= 0 ||
@@ -1058,7 +1080,7 @@ Result Game::itemAction(const std::string& action, const Json& args) {
             bool unchanged = false;
             for (const auto& recipe : multiplierRecipes())
                 if (recipe["amount"].asDouble() == amount && recipe["duration"].asDouble() == duration &&
-                    recipe["slots"] == args["slots"]) {
+                    sameSelection(args["slots"], recipe["slots"])) {
                     unchanged = true;
                     if (args.get("all", false) == true)
                         batches = std::max(1, recipe["count"].asInt() / 4);
