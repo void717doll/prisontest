@@ -62,7 +62,7 @@ Rect UI::Impl::bossBars() {
         Json autominerNote;
         autominerNote["id"] = "automine_time";
         const double duration = game.state.get("_autominer_duration", autominerTime).asDouble();
-        bars.push_back({"Autominer · " + clockText(std::ceil(autominerTime / game.autominerTickCost())) +
+        bars.push_back({"Autominer · " + clockText(game.autominerRuntime()) +
                             " left",
                         autominerTime / std::max(1.0, duration), itemColor(autominerNote)});
     }
@@ -215,7 +215,7 @@ void UI::Impl::scoreboard() {
         note["id"] = "automine_time";
         const Color tint = itemColor(note);
         rows.push_back({{{"Autominer (", muted}, {std::to_string(speed) + "bps", tint}, {")", muted}},
-                        clockText(banked),
+                        clockText(game.autominerRuntime()),
                         tint});
     }
 

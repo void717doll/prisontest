@@ -199,7 +199,12 @@ void rampage(const prison::Data& data) {
 
     game.state["_rampage_blocks"] = 50000;
     game.state["_rampage_remaining"] = 30;
+    game.state["autominer_time"] = 107677;
+    game.state["autominer_bps"] = 10;
+    near(game.autominerRuntime(), 5667, "ten bps shows only fully funded seconds");
+    game.state["autominer_bps"] = 3;
     game.state["autominer_time"] = 100;
+    near(game.autominerRuntime(), 20, "changing speed recalculates runtime");
     game.state["autominer_active"] = true;
     const double money = game.state["money"].asDouble();
     const int mined = game.tickAutominer(1, sample);

@@ -699,9 +699,20 @@ int main(int argc, char** argv) {
         check(game.state["pick_custom_name"] == gradient, "saved name must retain gradient formatting");
         check(find(game, "rename_token") == -1, "rename consumes one token");
         clear(game);
+        int speed = 3;
+        for (double cost : {1e9, 5e9, 20e9, 50e9, 100e9, 250e9, 500e9}) {
+            game.state["money"] = cost - 1;
+            check(!game.itemAction("autominer_upgrade").ok && game.state["money"].asDouble() == cost - 1,
+                  "underfunded autominer upgrade must not charge");
+            game.state["money"] = cost;
+            check(game.itemAction("autominer_upgrade").ok && game.state["money"].asDouble() == 0,
+                  "autominer charges the exact price");
+            ++speed;
+            check(game.state["autominer_unlocked_bps"].asInt() == speed && game.state["autominer_bps"].asInt() == speed,
+                  "autominer selects the newly unlocked speed");
+        }
         game.state["money"] = 1e20;
-        check(game.itemAction("autominer_upgrade").ok, "paid autominer upgrade");
-        check(game.state["autominer_unlocked_bps"].asInt() == 4, "autominer unlocked speed");
+        check(!game.itemAction("autominer_upgrade").ok, "autominer stops at ten bps");
         check(game.command("/givetime 1h30m 2").ok, "duration command parses compounds");
         check(game.useItem(1).ok, "use one time item");
         check(game.state["autominer_time"].asDouble() == 5400 &&

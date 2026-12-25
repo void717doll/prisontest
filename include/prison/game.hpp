@@ -77,6 +77,7 @@ class Game {
     void tick(double seconds, bool pauseRampage = false);
     int tickAutominer(double seconds, const Json& sample);
     int autominerTickCost() const;
+    double autominerRuntime() const;
     Result autoProgression(bool rewardsPending = false);
     Result rankUp(bool maximum = false);
     ::Json::Int64 rankRewardEarned(int index) const;

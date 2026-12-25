@@ -10,8 +10,15 @@
     "default_bps": 3,
     "max_bps": 10,
     "time_cost_per_bps_step": 2,
-    "upgrade_base_cost": 1000000000,
-    "upgrade_step": 250
+    "upgrade_costs": {
+      "4": 1000000000,
+      "5": 5000000000,
+      "6": 20000000000,
+      "7": 50000000000,
+      "8": 100000000000,
+      "9": 250000000000,
+      "10": 500000000000
+    }
   },
   "pets": {
     "max_hatchery_slots": 6,

@@ -458,9 +458,9 @@
           "id": "autominer",
           "title": "Autominer",
           "body": [
-            "Use Automine Time items to add time, then open /autominer or /am. Buy speed upgrades in its menu.",
+            "Use Automine Time items to add time, then open /autominer or /am. Upgrades from 4 through 10 blocks per second cost 1B, 5B, 20B, 50B, 100B, 250B and 500B money respectively.",
             "/am start starts automining; /am stop stops it. Higher speeds consume more stored time. Manual digging and mine bombs are disabled while automining.",
-            "while running, the autominer countdown bar shows time remaining at the current speed. its bar and scoreboard time match the orange of Automine Time notes. the scoreboard shows the selected speed in the label, such as Autominer (3bps), followed by stored time in hours, minutes and seconds, including while paused."
+            "The countdown bar, scoreboard and /am show how long the autominer can run at the selected speed. Stored time in /am is your balance before speed costs. At 10 blocks per second, each second of mining uses 19 seconds of stored time."
           ],
           "keywords": [
             "autominer",

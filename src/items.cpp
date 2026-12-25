@@ -1122,8 +1122,9 @@ Result Game::itemAction(const std::string& action, const Json& args) {
         int bps = state.get("autominer_unlocked_bps", cfg.get("default_bps", 3)).asInt();
         if (bps >= cfg.get("max_bps", 10).asInt())
             return fail("Autominer is maxed.");
-        double cost = cfg.get("upgrade_base_cost", 1000000000).asDouble() +
-                      (bps - 1) * cfg.get("upgrade_step", 250).asDouble();
+        const double cost = cfg["upgrade_costs"][std::to_string(bps + 1)].asDouble();
+        if (!std::isfinite(cost) || cost <= 0)
+            return fail("Autominer upgrade unavailable.");
         double money = state.get("money", 0).asDouble();
         if (!std::isfinite(money) || money < cost)
             return fail("Not enough money for this upgrade.");
