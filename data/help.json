@@ -443,7 +443,7 @@
           "body": [
             "Use multiplier items to activate them. /boosts shows your equipment bonuses and active effects; matching multipliers extend their duration.",
             "active sell, token and EXP multipliers have blue countdown bars matching their notes. the scoreboard's Multi row shows its strength in brackets and its remaining time. temporary enchant effects use countdown bars too; /boosts lists the full bonuses.",
-            "/endmulti returns your active sell multiplier as an item. /combinemulti combines matching sell multipliers into a stronger one.",
+            "/endmulti returns your active sell multiplier as an item. /combinemulti combines four sell multipliers with the same strength and duration. If the stack changes before confirmation, select it again.",
             "/milestones shows extra points you can claim. /rewards shows the daily claim. the one-minute chat summary lists credited money, tokens and blocks mined, including enchants, bombs and automining. jackhammer counts every remaining block on the layer, up to 10,000. jackhammer and explosive use the actual stone and ore they hit."
           ],
           "keywords": [
