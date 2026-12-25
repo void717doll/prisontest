@@ -33,6 +33,12 @@ constexpr int TerrainBannerTile = 74;
 // Meshes reference these two slots across ranks. The atlas supplies the current materials.
 constexpr int TerrainRankStone = 75;
 constexpr int TerrainRankOre = 76;
+constexpr int TerrainWaterTile = 77;
+constexpr int TerrainClayTile = 78;
+constexpr int TerrainTealTile = 79;
+constexpr int TerrainPlasterTile = 80;
+constexpr int TerrainSandstoneTile = 81;
+constexpr int TerrainCopperTile = 82;
 struct Vertex {
     float x, y, z, u, v, r, g, b;
 };

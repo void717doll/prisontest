@@ -143,6 +143,28 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
     const Hills hills{left, right, back, front, spawn_.x - 5};
     auto& mesh = shellMesh_.vertices;
     if (options_.get("hub", false).asBool()) {
+        // build the garden banks in short runs so trees and collision use the same steps.
+        const auto bankStart = shell_.size();
+        for (float side : {-1.f, 1.f}) {
+            for (int row = 0; row < 12; ++row) {
+                const float z = 14 + row * 2;
+                const float edge = 10 + std::abs(6 - row) * 1.8f + std::sin(row * 1.5f + side) * 2;
+                for (int level = 0; level < 5; ++level) {
+                    const float x = edge + level * 3;
+                    if (x >= 38)
+                        break;
+                    const float y = 1.5f + level * .75f;
+                    shell_.push_back({{side < 0 ? -39.f : x, y, z}, {side < 0 ? -x : 39.f, y + .75f, z + 2},
+                                      (row + level) % 7 == 0 ? TerrainRockTile : TerrainGrassTile});
+                }
+            }
+            for (int i = 0; i < 6; ++i) {
+                const float x = 7 + i * 1.2f, y = 1.5f + i * .75f;
+                shell_.push_back({{side < 0 ? -39.f : x, y, -39}, {side < 0 ? -x : 39.f, y + .75f, -28.f - i},
+                                  i == 3 ? TerrainRockTile : TerrainGrassTile});
+            }
+        }
+        const auto bankEnd = shell_.size();
         constexpr Color colors[] = {{1.f, 1.f, .68f}, {1.8f, .68f, .54f}, {.56f, .93f, 1.5f},
                                     {1.9f, 1.18f, .45f}, {1.65f, .76f, 1.58f}};
         for (int i = 0; i < 1200; ++i) {
@@ -154,7 +176,14 @@ void Mine::buildSurroundings(float left, float right, float back, float front) {
                 (std::abs(x) > 21 && std::abs(x) < 31 && z > -16 && z < 6) ||
                 (x > 12 && x < 30 && z > -16 && z < 6) || (std::abs(x) < 9 && z < -28))
                 continue;
-            const Vec3 foot{x, 1.46f, z};
+            if (std::abs(std::abs(x) - 18) < 4 && std::abs(z - 12) < 4)
+                continue;
+            Vec3 foot{x, 1.46f, z};
+            for (auto j = bankStart; j < bankEnd; ++j) {
+                const auto& bank = shell_[j];
+                if (x >= bank.low.x && x < bank.high.x && z >= bank.low.z && z < bank.high.z)
+                    foot.y = bank.high.y - .04f;
+            }
             if (i < 110) {
                 const int grove = int((x + 40) / 12) + 3 * int((z + 40) / 12);
                 tree(mesh, foot, key, colors[grove % std::size(colors)]);

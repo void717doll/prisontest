@@ -643,6 +643,39 @@ struct Renderer::Impl {
         for (int variant = 0; variant < TerrainFlowerVariants; ++variant)
             putScenery(TerrainFlowerTile + variant, style["flowers"].asString());
         putScenery(TerrainBannerTile, style["banner"].asString());
+        auto recolor = [&](int source, int target, Color color) {
+            for (int y = 0; y < TerrainTileSize; ++y) {
+                auto row = [&](int tile) {
+                    return a.pixels.data() + 4 * ((tile / TerrainAtlasColumns * TerrainTileSize + y) *
+                                                  a.width + tile % TerrainAtlasColumns * TerrainTileSize);
+                };
+                auto src = row(source);
+                auto dst = row(target);
+                for (int x = 0; x < TerrainTileSize; ++x, src += 4, dst += 4) {
+                    const float light = std::min(1.f, (src[0] + src[1] + src[2]) / 330.f);
+                    dst[0] = 255 * light * color.r;
+                    dst[1] = 255 * light * color.g;
+                    dst[2] = 255 * light * color.b;
+                    dst[3] = 255;
+                }
+            }
+        };
+        recolor(TerrainMasonryTile, TerrainClayTile, hexColor("#ec6543"));
+        recolor(TerrainMasonryTile, TerrainTealTile, hexColor("#35bbac"));
+        recolor(TerrainRockTile, TerrainPlasterTile, hexColor("#ffedbc"));
+        recolor(TerrainPavingTile, TerrainSandstoneTile, hexColor("#efbf86"));
+        recolor(TerrainMetalTile, TerrainCopperTile, hexColor("#ff994b"));
+        Image water{16, 16, {}};
+        for (int y = 0; y < 16; ++y)
+            for (int x = 0; x < 16; ++x) {
+                const int wave = (x + y * 7 + y * y) % 16;
+                const int shine = wave < 4 && y % 3 == 0 ? 54 : wave < 8 ? 12 : 0;
+                water.pixels.push_back(18 + shine);
+                water.pixels.push_back(133 + shine);
+                water.pixels.push_back(183 + shine);
+                water.pixels.push_back(255);
+            }
+        putTile(TerrainWaterTile, water);
         const GLuint nextAtlas = upload(a);
         glDeleteTextures(1, &atlas);
         atlas = nextAtlas;

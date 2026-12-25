@@ -156,7 +156,7 @@ Vec3 Mine::confinePlayer(Vec3 feet, float radius) const {
     radius = std::clamp(radius, .1f, 1.0f);
     feet.x = std::clamp(feet.x, walkMinimum_.x + radius, walkMaximum_.x - radius);
     feet.z = std::clamp(feet.z, walkMinimum_.z + radius, walkMaximum_.z - radius);
-    feet.y = std::max(feet.y, walkMinimum_.y);
+    feet.y = std::clamp(feet.y, walkMinimum_.y, walkMaximum_.y);
     return feet;
 }
 MoveResult Mine::movePlayer(Vec3 feet, Vec3 delta, float radius, float height, bool sneak) const {

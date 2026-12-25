@@ -26,14 +26,21 @@ void checkRooftopRun(const Data& data) {
     hub.configure(options);
     hub.reset(0, 0, 144);
     finish(hub);
+    for (float side : {-1.f, 1.f}) {
+        const auto aisle = hub.movePlayer({26 * side, 1.5f, 6}, {0, 0, -29}).position;
+        check(aisle.z == -23, "both buildings must be accessible on foot");
+        const auto edge = hub.movePlayer({0, 18, 0}, {50 * side, 5, 50 * side}).position;
+        check(std::abs(edge.x) <= 39.5f && std::abs(edge.z) <= 39.5f && edge.y <= 20,
+              "a jump must stay inside the server bounds");
+    }
     Vec3 feet{17, 1.5f, 7};
-    for (auto [x, z] : {std::pair{17, 4}, {17, 1}, {18, -2}, {17, -5}, {16, -8}, {17, -11},
-                        {20, -11}, {23, -10}, {26, -11}, {26, -14}, {26, -17}}) {
+    for (auto [x, z] : {std::pair{17, 4}, {19, 2}, {21, 0}, {21, -3}, {19, -5}, {17, -7},
+                        {18, -10}, {21, -10}, {24, -10}, {26, -13}, {26, -16}}) {
         const float target = feet.y + .625f;
-        const Vec3 step = (Vec3{float(x), feet.y, float(z)} - feet) * (1.f / 32);
+        const Vec3 step = (Vec3{float(x), feet.y, float(z)} - feet) * (1.f / 37);
         float vertical = 6;
         for (int frame = 0; frame < 40; ++frame) {
-            Vec3 delta = frame < 32 ? step : Vec3{};
+            Vec3 delta = frame < 37 ? step : Vec3{};
             delta.y = vertical / 60;
             feet = hub.movePlayer(feet, delta).position;
             vertical -= 18.f / 60;
