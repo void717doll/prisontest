@@ -26,6 +26,14 @@ void checkRooftopRun(const Data& data) {
     hub.configure(options);
     hub.reset(0, 0, 144);
     finish(hub);
+    int tiers = 0;
+    for (const auto& box : hub.buildings()) {
+        if (box[6].asInt() != TerrainPlasterTile || box[0].asFloat() <= 34 || box[3].asFloat() < 40)
+            continue;
+        check(box[4].asFloat() - box[1].asFloat() == 4.5f, "windmill plaster must stop below the timber cap");
+        ++tiers;
+    }
+    check(tiers == 3, "expected three windmill tiers");
     bool lake = false, canal = false;
     for (const auto& v : hub.shellMesh().vertices) {
         const int tile = int(v.v * TerrainAtlasRows) * TerrainAtlasColumns + int(v.u * TerrainAtlasColumns);

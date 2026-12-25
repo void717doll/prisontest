@@ -84,9 +84,10 @@ void villageHouse(const Add& add, float center, bool mill) {
     if (mill) {
         // stepped windmill tower on the outer wing.
         for (int i = 0; i < 3; ++i) {
-            float span = 3.5f - i * .55f, y = 1.5f + 5 * i;
-            box(8 - span, y, -10 - span, 8 + span, y + 5, -10 + span, TerrainPlasterTile);
-            box(7.75f - span, y + 4.5f, -10.25f - span, 8.25f + span, y + 5, -9.75f + span, TerrainTimberTile);
+            const float span = 3.5f - i * .55f, y = 1.5f + 5 * i;
+            const float beam = y + 4.5f;
+            box(8 - span, y, -10 - span, 8 + span, beam, -10 + span, TerrainPlasterTile);
+            box(7.75f - span, beam, -10.25f - span, 8.25f + span, y + 5, -9.75f + span, TerrainTimberTile);
         }
         for (int i = 0; i < 4; ++i)
             box(4.5f + i, 16.5f + i, -13.5f + i, 11.5f - i, 17.5f + i, -6.5f - i, roof);
