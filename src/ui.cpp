@@ -554,7 +554,7 @@ void UI::Impl::paint() {
         robots();
     else if (page == "inventory" || page == "vault" || page.rfind("pouch:", 0) == 0)
         storage();
-    else if (page == "capes" || page == "secret_capes")
+    else if (page == "capes" || page == "secret_capes" || page == "seasonal_capes")
         capeMenu();
     else if (page == "milestones")
         milestones();

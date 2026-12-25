@@ -786,6 +786,8 @@ void Game::loadSnapshot(const Json& snapshot) {
         if (key.empty() || key[0] != '_')
             state[key] = snapshot[key];
     }
+    if (!state["seasonal_capes"].isObject())
+        state.removeMember("seasonal_capes");
     state.removeMember("guardian");
     state.removeMember("equipment_sets");
     loadDailyRewards();

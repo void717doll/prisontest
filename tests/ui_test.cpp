@@ -950,7 +950,9 @@ void chatAndWorlds(Fixture& f) {
     checkBadge("[R1]");
     f.game.state["rebirth"] = 2;
     f.game.state["secret_aurum"] = true;
-    f.game.state["cape"] = int(std::size(capes)) - 1;
+    for (int i = 0; i < int(std::size(capes)); ++i)
+        if (capes[i].secret && std::string(capes[i].secret) == "secret_aurum")
+            f.game.state["cape"] = i;
     f.game.command("/playername Alex");
     f.key(SDLK_t);
     f.text("hello");
@@ -1897,6 +1899,13 @@ void playerViews(Fixture& f) {
             check(std::strspn(row, "01234") == 10, "cape palette indices");
         }
         f.game.state["cape"] = i;
+        if (capes[i].month) {
+            check(equippedCape(f.game.state) == -1, "seasonal cape needs a claim");
+            f.game.state["seasonal_capes"][capes[i].name] = true;
+            f.game.loadSnapshot(f.game.snapshot());
+            check(equippedCape(f.game.state) == i, "seasonal cape survives reload");
+            continue;
+        }
         if (capes[i].secret) {
             check(equippedCape(f.game.state) == -1, "block counts cannot unlock secret capes");
             f.game.state[capes[i].secret] = true;
@@ -1913,6 +1922,21 @@ void playerViews(Fixture& f) {
     f.click({377, 405});
     check(equippedCape(f.game.state) == 0, "equip first cape");
     f.paint("cape-picker");
+    f.game.state.removeMember("seasonal_capes");
+    f.click({690, 205});
+    check(f.ui.menu() == "seasonal_capes", "open seasonal capes");
+    f.paint("seasonal-capes");
+    const auto now = std::time(nullptr);
+    const int month = std::localtime(&now)->tm_mon + 1;
+    int slot = 0;
+    for (const auto& cape : capes) {
+        if (!cape.month)
+            continue;
+        f.click({377.f + 131 * slot++, 499});
+        check(capeUnlocked(f.game.state, cape) == (cape.month == month), "claims follow the local calendar");
+    }
+    f.game.state["cape"] = 0;
+    f.open("capes");
     f.click({850, 205});
     check(f.ui.menu() == "secret_capes", "open secret achievements");
     f.paint("secret-capes");

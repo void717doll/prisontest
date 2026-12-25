@@ -37,6 +37,8 @@ int main(int argc, char** argv) {
         data.load(argc > 1 ? argv[1] : "..");
         data.balance["bosses"]["chance"] = 1.0;
         Game game(data);
+        // random finder drops would otherwise count as extra boss crystals.
+        game.random.seed(42);
         check(!game.spawnBoss(), "bosses require the pickaxe unlock");
         check(!game.spawnBoss(true) && !game.command("/test boss").ok,
               "development spawning requires devmode");
@@ -63,6 +65,7 @@ int main(int argc, char** argv) {
         game.finishProc(200, 20, game.captureRewardContext());
         check(game.state["boss"]["health"] == health, "drill and virtual blocks cannot damage bosses");
         Game loaded(data);
+        loaded.random.seed(42);
         loaded.loadSnapshot(game.snapshot());
         check(loaded.state["boss"] == game.state["boss"], "reload preserves fight health and timers");
         defeat(loaded);
