@@ -709,6 +709,23 @@ void filtersAndCurrencies(Fixture& f) {
     f.game.state["rubies"] = 13000000;
     f.open("robots");
     f.paint("robot-balances");
+    auto robot = item("robot");
+    robot["level"] = 1;
+    robot["boost_type"] = "money";
+    robot["fuel"] = 50;
+    f.game.state["robot_slots"][0] = robot;
+    f.paint();
+    f.click({760, 242});
+    check(f.ui.menu() == "robots" && f.game.state["robot_slots"][0]["level"].asInt() == 2,
+          "robot upgrade applies immediately");
+    f.click({836, 242});
+    check(f.game.state["robot_slots"][0]["level"].asInt() == 12, "robot ten-level purchase");
+    f.game.state["rubies"] = 1e12;
+    f.game.state["sapphires"] = 1e12;
+    f.paint();
+    f.click({912, 242});
+    check(f.game.state["robot_slots"][0]["level"].asInt() == 4000, "max buys beyond 100 up to cap");
+    f.fresh();
 
     Value crystal = item("crystal");
     crystal["tier"] = 2;

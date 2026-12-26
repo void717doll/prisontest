@@ -1166,28 +1166,30 @@ void UI::Impl::robots() {
               "Fuel: " + blockCount(robot["fuel"].asDouble()) + "  (" +
                   std::to_string(game.robotFuelCost(robot)) + "/block)",
               13);
-        const float right = list.x + list.w - 188;
+        const float right = list.x + list.w - 234;
         Json args;
         args["index"] = i;
         const bool full = config.get("fuel_capacity", 1000000000).asInt() - robot["fuel"].asInt() <
                           config.get("fuel_per_item", 250).asInt();
-        button({right, y + 3, 176, 29}, full ? "Fuel Full" : hasFuel ? "Load Fuel" : "No Fuel",
+        button({right, y + 3, 222, 29}, full ? "Fuel Full" : hasFuel ? "Load Fuel" : "No Fuel",
                [this, args] { apply(game.itemAction("robot_refuel", args)); }, hasFuel && !full);
-        for (int b = 0; b < 2; ++b) {
-            const int levels = b == 0 ? 1 : 10;
-            button(
-                {right + b * 90, y + 38, 86, 29}, "+" + std::to_string(levels),
-                [this, i, levels] {
-                    const auto quote = game.robotUpgradeQuote(i, levels);
-                    if (quote.isMember("error")) {
-                        apply({false, quote["error"].asString()});
-                        return;
-                    }
-                    confirmAction = "robot_upgrade";
-                    confirmArgs = quote;
-                    setPage("confirm");
-                },
-                robot["level"].asInt() < game.data.systems["robots"]["max_level"].asInt());
+        float x = right;
+        for (int levels : {1, 10, 0}) {
+            const Rect cell{x, y + 38, 70, 29};
+            x += 76;
+            const auto quote = game.robotUpgradeQuote(i, levels);
+            const bool available = !quote.isMember("error");
+            const bool affordable = available && game.state["rubies"].asDouble() >= quote["rubies"].asDouble() &&
+                                    game.state["sapphires"].asDouble() >= quote["sapphires"].asDouble();
+            const auto title = levels ? "+" + std::to_string(levels) : "Max";
+            button(cell, title, [this, quote] { apply(game.itemAction("robot_upgrade", quote)); }, affordable);
+            if (available) {
+                hints.push_back({cell, "+" + quote["levels"].asString() + " · " +
+                                       compact(quote["rubies"].asDouble()) + " Rubies · " +
+                                       compact(quote["sapphires"].asDouble()) + " Sapphires"});
+            } else {
+                hints.push_back({cell, quote["error"].asString()});
+            }
         }
     }
     endScroll(list.y - scroll + 3 * 83);
@@ -1852,10 +1854,6 @@ void UI::Impl::confirm() {
     else if (confirmAction == "vault_buy")
         text = "Buy another " + std::to_string(VaultPageSize) + "-slot vault page for " +
                compact(confirmArgs["cost"].asDouble()) + " money?";
-    else if (confirmAction == "robot_upgrade")
-        text = "Upgrade this robot by " + confirmArgs["levels"].asString() + " levels for " +
-               compact(confirmArgs["rubies"].asDouble()) + " Rubies and " +
-               compact(confirmArgs["sapphires"].asDouble()) + " Sapphires?";
     else if (confirmAction == "mine_select")
         text = "Enter this mine? Your current mine will be refilled.";
     else if (confirmAction == "mine_upgrade")
@@ -1978,8 +1976,6 @@ void UI::Impl::confirm() {
             }
             if (confirmAction == "vault_buy")
                 destination = "vault";
-            else if (confirmAction == "robot_upgrade")
-                destination = "robots";
             else if (confirmAction == "mine_select")
                 destination = "mines";
             else if (confirmAction == "mine_upgrade")
