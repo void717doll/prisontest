@@ -1563,22 +1563,40 @@ Json Game::robotUpgradeQuote(int index, int levels) const {
     const auto& cfg = data.systems["robots"];
     const Json& robot = state["robot_slots"][index];
     const int level = integer(robot, "level", 1);
-    const int amount = std::min(std::clamp(levels, 1, 100), integer(cfg, "max_level", 4000) - level);
-    if (amount <= 0) {
+    const int remaining = integer(cfg, "max_level", 4000) - level;
+    if (remaining <= 0) {
         quote["error"] = "Robot is maxed at 5x.";
         return quote;
     }
+    // zero requests the largest affordable batch. purchases send the exact quoted count.
+    const bool maximum = levels == 0;
+    const int limit = maximum ? remaining : std::clamp(levels, 1, remaining);
+    const double multiplier = std::max(1.0, field(cfg, "upgrade_cost_multiplier", 1));
+    const double base = field(cfg, "upgrade_ruby_base", 5);
+    const int rubyStep = std::max(1, integer(cfg, "upgrade_ruby_step", 10));
+    const int sapphireStart = integer(cfg, "upgrade_sapphire_start", 100);
+    const int sapphireStep = std::max(1, integer(cfg, "upgrade_sapphire_step", 100));
+    const double rubyBudget = state["rubies"].asDouble();
+    const double sapphireBudget = state["sapphires"].asDouble();
     double rubies = 0, sapphires = 0;
-    for (int current = level; current < level + amount; ++current) {
-        rubies +=
-            field(cfg, "upgrade_ruby_base", 5) + current / std::max(1, integer(cfg, "upgrade_ruby_step", 10));
-        if (current >= integer(cfg, "upgrade_sapphire_start", 100))
-            sapphires += 1 + current / std::max(1, integer(cfg, "upgrade_sapphire_step", 100));
+    int amount = 0;
+    for (; amount < limit; ++amount) {
+        const int current = level + amount;
+        const double nextRubies = rubies + base + current / rubyStep;
+        const double nextSapphires = sapphires + (current >= sapphireStart ? 1 + current / sapphireStep : 0);
+        if (maximum && (std::ceil(nextRubies * multiplier) > rubyBudget ||
+                        std::ceil(nextSapphires * multiplier) > sapphireBudget))
+            break;
+        rubies = nextRubies;
+        sapphires = nextSapphires;
+    }
+    if (!amount) {
+        quote["error"] = "Not enough gems.";
+        return quote;
     }
     quote["index"] = index;
     quote["levels"] = amount;
     quote["robot"] = robot;
-    const double multiplier = std::max(1.0, field(cfg, "upgrade_cost_multiplier", 1));
     quote["rubies"] = std::ceil(rubies * multiplier);
     quote["sapphires"] = std::ceil(sapphires * multiplier);
     return quote;

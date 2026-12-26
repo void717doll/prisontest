@@ -1075,10 +1075,12 @@ void nativeEconomy(prison::Data data) {
     near(upgrade["sapphires"].asDouble(), 200000.0, "robot quote includes the first sapphire level");
     game.state["rubies"] = upgrade["rubies"];
     game.state["sapphires"] = upgrade["sapphires"].asDouble() - 1;
+    check(game.robotUpgradeQuote(0, 0)["levels"].asInt() == 1, "max stops before unaffordable sapphire level");
     const auto beforeUpgrade = game.snapshot();
     check(!game.itemAction("robot_upgrade", upgrade).ok && game.snapshot() == beforeUpgrade,
           "insufficient sapphire upgrade cannot spend rubies or change fuel");
     game.state["sapphires"] = upgrade["sapphires"];
+    check(game.robotUpgradeQuote(0, 0) == upgrade, "max accepts exact gem balances");
     auto sent = upgrade;
     sent["rubies"] = upgrade["rubies"].asInt64();
     sent["sapphires"] = upgrade["sapphires"].asInt64();
