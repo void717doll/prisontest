@@ -1,5 +1,6 @@
 #include "prison/bombs.hpp"
 #include "prison/game.hpp"
+#include "prison/rewards.hpp"
 #include "prison/save.hpp"
 #include "prison/world.hpp"
 #include <chrono>
@@ -175,6 +176,24 @@ void virtualAutominer(const Data& source) {
     Mine mine(data);
     mine.reset(0, 0, 181);
     finish(mine);
+    {
+        Game miner(data);
+        RewardQueue jobs;
+        miner.state["autominer_time"] = 30;
+        miner.state["enchants"]["explosive"] = 5000;
+        data.enchants["effects"]["explosive"]["explosive_proc_scale"] = 2.;
+        check(miner.command("/am start").ok, "start autominer with explosive");
+        jobs.automine(miner, mine, .5);
+        check(jobs.empty(), "no autominer procs before payment");
+        jobs.automine(miner, mine, .5);
+        check(jobs.size() == 3, "each paid block rolls explosive");
+        miner.state["disabled_enchants"]["explosive"] = true;
+        jobs.automine(miner, mine, 1);
+        check(jobs.size() == 3, "disabled explosive cannot queue extra jobs");
+        data.enchants["effects"]["explosive"] = source.enchants["effects"]["explosive"];
+        mine.reset(0, 0, 181);
+        finish(mine);
+    }
     const auto cells = mine.snapshot()["cells"];
     auto sample = mine.rewardSample();
     sample["ore_ratio"] = 0;

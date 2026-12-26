@@ -268,7 +268,7 @@ Result Game::developmentCommand(const std::string& name, const std::vector<std::
             state["pick_xp_needed"] = pickXpNeeded(state["pick_level"].asInt());
             state["parts_prestige"] = std::max(9, state.get("parts_prestige", 0).asInt());
             for (const auto& key : data.enchants["defs"].getMemberNames()) {
-                int max = data.enchants["defs"][key].get("max", 0).asInt();
+                int max = enchantCap(key);
                 state["enchants"][key] = max >= 0 ? max : 10000;
             }
             const char* partNames[] = {"head", "binding", "rod"};
@@ -694,7 +694,7 @@ Result Game::customizeTestPick(const Json& fields) {
         enchant = enchantKey(fieldString(fields, "enchant"));
         if (!data.enchants["defs"].isMember(enchant))
             return error("Unknown enchant.");
-        const int cap = data.enchants["defs"][enchant].get("max", 0).asInt();
+        const int cap = enchantCap(enchant);
         enchantLevel = fieldNumber(fields, "enchant_level", -1, 0, cap >= 0 ? cap : 100000);
         if (!std::isfinite(enchantLevel) || enchantLevel < 0)
             return error("Enchant level exceeds its test limit.");

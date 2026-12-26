@@ -6,6 +6,7 @@
 namespace prison {
 class RewardQueue {
   public:
+    void automine(Game& game, Mine& mine, double seconds);
     bool enqueue(Game& game, Mine& mine, const Proc& proc, Cell origin, const Json& context = Json());
     std::size_t step(Game& game, Mine& mine, std::size_t budget = 512, double milliseconds = 2);
     Json snapshot(const Mine& mine) const;

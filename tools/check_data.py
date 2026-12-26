@@ -119,7 +119,7 @@ def check(root):
         require(isinstance(row["label"], str) and row["label"] and
                 isinstance(row["category"], str) and row["category"], f"{wallet}: missing labels")
         require(re.fullmatch(r"#[0-9a-fA-F]{6}", row["color"]), f"{wallet}: invalid color")
-    require(set(economy["order"]) == {"ruby_greed", "sapphire_greed", "fuel_finder", "drill", "jackpot"} | set(economy["endgame"]),
+    require(set(economy["order"]) == {"ruby_greed", "sapphire_greed", "fuel_finder", "food_finder", "drill", "jackpot"} | set(economy["endgame"]),
             "economy: unknown new enchant")
     for key, definition in economy["defs"].items():
         require(key in enchants["defs"] or key in economy["order"], f"{key}: unknown override")
@@ -131,11 +131,11 @@ def check(root):
     enchants["effects"].update(economy["effects"])
     require(enchants["defs"]["sapphire_greed"]["currency"] == "tokens" and
             enchants["defs"]["ruby_greed"]["currency"] == "sapphires", "economy: currency unlock cycle")
-    for key in ("ruby_greed", "sapphire_greed", "fuel_finder", "jackpot"):
+    for key in ("ruby_greed", "sapphire_greed", "fuel_finder", "food_finder", "jackpot"):
         effect = economy["effects"][key]
         require(numeric(effect["chance_per_level"], 0) and 0 < effect["chance_cap"] <= 1,
                 f"{key}: invalid drop chance")
-    for key, ceiling in (("ruby_greed", .005), ("sapphire_greed", .025), ("fuel_finder", .002)):
+    for key, ceiling in (("ruby_greed", .005), ("sapphire_greed", .025), ("fuel_finder", .002), ("food_finder", .001)):
         effect = economy["effects"][key]
         base = effect.get("chance_base", 0)
         require(numeric(base) and base <= effect["chance_cap"] <= ceiling and

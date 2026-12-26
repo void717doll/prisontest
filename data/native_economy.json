@@ -21,6 +21,7 @@
     "sapphire_greed",
     "ruby_greed",
     "fuel_finder",
+    "food_finder",
     "drill",
     "jackpot",
     "hyper_surge",
@@ -53,6 +54,17 @@
       "max": 1000,
       "required_pickaxe_level": 10,
       "description": "Mine for sapphires. Each extra level adds 2% to the drop amount. Token boosts apply."
+    },
+    "food_finder": {
+      "label": "FoodFinder",
+      "color": "#f6a55d",
+      "currency": "sapphires",
+      "cost_curve": "linear",
+      "base_cost": 10000000000,
+      "step": 2000000000,
+      "max": 100,
+      "required_pickaxe_level": 2500,
+      "description": "Find pet food on direct pickaxe breaks."
     },
     "fuel_finder": {
       "label": "FuelFinder",
@@ -260,6 +272,11 @@
       "chance_cap": 0.025,
       "amount": 1000000,
       "chance_base": 0.0025
+    },
+    "food_finder": {
+      "chance_base": 0.000192,
+      "chance_per_level": 0.000008,
+      "chance_cap": 0.001
     },
     "fuel_finder": {
       "chance_per_level": 2e-06,

@@ -121,6 +121,9 @@ class Mine {
     float spawnYaw() const {
         return 0;
     }
+    Cell liveCell(std::size_t offset) const {
+        return position(live_.at(offset));
+    }
     std::size_t remaining() const {
         return live_.size();
     }

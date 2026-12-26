@@ -277,6 +277,17 @@ void salary(prison::Data data) {
 
 void enchantPrestigeAndRecords(const prison::Data& data) {
     prison::Game game(data);
+    for (int target : {10000, 20000, 30000, 40000, 40000, 50000}) {
+        check(game.enchantCap("token_greed") == target, "token greed tier cap");
+        game.state["tokens"] = 1e30;
+        check(game.buyEnchant("token_greed", 0).ok && game.enchantLevel("token_greed") == target,
+              "max purchase reaches the tier cap");
+        if (target < 50000)
+            check(game.prestigeEnchant("token_greed").ok, "higher tier resets purchased levels");
+    }
+    check(game.enchantCap("hatchery", 5) == 20 && game.enchantCap("speed", 5) == 10,
+          "hatchery and utility caps");
+    game.newWorld();
     const int cap = data.enchants["defs"]["greed"]["max"].asInt();
     game.state["enchants"]["speed"] = 2;
     game.state["enchants"]["greed"] = cap - 1;
@@ -295,7 +306,7 @@ void enchantPrestigeAndRecords(const prison::Data& data) {
     game.state["enchants"]["speed"] = 2;
     const double base = game.boost("money");
     for (int tier = 1; tier <= prison::Game::MaxEnchantPrestige; ++tier) {
-        game.state["enchants"]["greed"] = cap;
+        game.state["enchants"]["greed"] = game.enchantCap("greed");
         check(game.prestigeEnchant("greed").ok && game.enchantLevel("greed") == 0 &&
                   game.enchantLevel("speed") == 2 && game.enchantPrestige("speed") == 0,
               "prestige resets only the chosen enchant");
@@ -303,9 +314,10 @@ void enchantPrestigeAndRecords(const prison::Data& data) {
         near(game.boost("money"), base, "enchant prestige never boosts global money");
         check(game.enchantPrestige("greed") == tier, "saved enchant prestige tier");
     }
-    game.state["enchants"]["greed"] = cap;
-    check(!game.prestigeEnchant("greed").ok && game.enchantLevel("greed") == cap,
+    game.state["enchants"]["greed"] = game.enchantCap("greed");
+    check(!game.prestigeEnchant("greed").ok && game.enchantLevel("greed") == 5 * cap,
           "prestige cap preserves levels");
+    game.state["enchants"]["greed"] = cap;
     const auto captured = game.captureRewardContext();
     game.state["disabled_enchants"]["greed"] = true;
     const auto plain = game.mineBlock("tier_a_smooth", false, false, "explosive", game.captureRewardContext());
@@ -985,10 +997,35 @@ void nativeEconomy(prison::Data data) {
                 continue;
             game.state["enchants"][key] = int(data.enchants["defs"][key]["max"].asInt() * progress);
             const double cost = game.enchantCost(key);
-            check(cost > 0 && cost <= 3e9 && game.enchantCost(key, 2) >= cost,
+            check(cost > 0 && cost <= (key == "food_finder" ? 208e9 : 3e9) && game.enchantCost(key, 2) >= cost,
                   "gem prices remain attainable and increase with level");
         }
     }
+    game.newWorld();
+    game.state["pick_level"] = 2499;
+    game.state["sapphires"] = 1e10;
+    check(!game.buyEnchant("food_finder").ok, "food finder is locked until pickaxe level 2500");
+    game.state["pick_level"] = 2500;
+    check(game.buyEnchant("food_finder").ok && game.state["sapphires"].asDouble() == 0,
+          "food finder charges ten billion sapphires");
+    const auto foodEffect = data.enchants["effects"]["food_finder"];
+    data.enchants["effects"]["food_finder"]["chance_base"] = 1.;
+    data.enchants["effects"]["food_finder"]["chance_cap"] = 1.;
+    const auto foodCount = [&] {
+        int count = 0;
+        for (const auto& slot : game.state["inventory_slots"])
+            if (slot.get("id", "") == "pet_food")
+                count += slot["count"].asInt();
+        return count;
+    };
+    game.mineBlock("tier_a_smooth", false, false, "explosive");
+    check(foodCount() == 0, "area rewards cannot roll food finder");
+    game.mineBlock("tier_a_smooth");
+    check(foodCount() == 1, "food finder gives ordinary pet food");
+    game.state["disabled_enchants"]["food_finder"] = true;
+    game.mineBlock("tier_a_smooth");
+    check(foodCount() == 1, "disabled food finder cannot drop food");
+    data.enchants["effects"]["food_finder"] = foodEffect;
     game.newWorld();
     auto oldSettings = game.snapshot();
     oldSettings["message_settings"].removeMember("visual_enchants");
@@ -1327,7 +1364,7 @@ int main(int argc, char** argv) {
 
         game.newWorld();
         check(!game.buyEnchant("experienced").ok, "enchant unlock gate");
-        game.state["pick_level"] = 5000;
+        game.state["pick_level"] = 8500;
         game.state["tokens"] = 9e33;
         game.state["rubies"] = 9e15;
         game.state["sapphires"] = 9e15;
