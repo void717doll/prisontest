@@ -247,6 +247,9 @@ void rampage(const prison::Data& data) {
 void salary(prison::Data data) {
     prison::Game game(data);
     near(game.enchantCost("salary", 1), 36968, "salary starting price");
+    game.state["enchants"]["greed"] = 1;
+    check(game.enchantCost("greed") < 240000, "second greed level stays below 240k");
+    game.state["enchants"]["greed"] = 0;
     game.state["tokens"] = game.enchantCost("greed", 500);
     check(game.buyEnchant("salary", 500).ok && game.state["tokens"].asDouble() == 0,
           "salary follows greed pricing through level 500");
@@ -1329,7 +1332,8 @@ int main(int argc, char** argv) {
         game.state["enchants"]["fortune"] = 249;
         const double ordinary = game.enchantCost("fortune");
         game.state["enchants"]["fortune"] = 250;
-        check(game.enchantCost("fortune") > ordinary * 99, "fortune late price discontinuity");
+        check(game.enchantCost("fortune") > ordinary && game.enchantCost("fortune") < ordinary * 1.02,
+              "fortune pricing stays smooth past level 250");
         check(game.buyEnchant("fortune", 20000).ok && game.enchantLevel("fortune") == 10000,
               "Fortune 10000 cap");
         check(!game.buyEnchant("fortune").ok, "cannot exceed enchant maximum");
