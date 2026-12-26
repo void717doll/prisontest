@@ -893,7 +893,8 @@ void Game::loadSnapshot(const Json& snapshot) {
     }
     messages["visual_enchants"] = visual;
     for (const auto& id : state["enchants"].getMemberNames())
-        state["enchants"][id] = integer(state["enchants"], id.c_str(), 0, 100000000);
+        state["enchants"][id] = integer(state["enchants"], id.c_str(), 0,
+                                        id == "hatchery" ? enchantCap(id) : 100000000);
     state["enchant_prestige"] = Json(::Json::objectValue);
     for (const auto& entry : data.enchants["order"]) {
         const auto id = entry.asString();
@@ -1728,11 +1729,9 @@ double Game::enchantChanceCap(const std::string& id, int level, double baseChanc
 int Game::enchantCap(const std::string& id, int tier) const {
     const auto& def = data.enchants["defs"][id];
     const int base = def.get("max", -1).asInt();
-    if (base <= 0 || !boolean(def, "prestige", true))
+    if (base <= 0 || id == "hatchery" || !boolean(def, "prestige", true))
         return base;
     tier = tier < 0 ? enchantPrestige(id) : std::min(tier, MaxEnchantPrestige);
-    if (id == "hatchery")
-        return base + 3 * tier;
     constexpr int multipliers[] = {1, 2, 3, 4, 4, 5};
     return base * multipliers[tier];
 }

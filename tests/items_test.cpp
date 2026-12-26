@@ -395,9 +395,12 @@ void hatcheryProgress(const prison::Data& data) {
           "resumed hatching keeps fractional enchant progress");
     game.state["enchant_prestige"]["hatchery"] = 5;
     game.state["enchants"]["hatchery"] = 20;
-    game.tickItems(0, 100);
-    check(game.state["pet_data"]["hatchery"][0]["progress"].asInt() == 1576,
-          "hatchery V level 20 advances by 190 per 100 mined blocks");
+    game.loadSnapshot(game.snapshot());
+    check(game.enchantLevel("hatchery") == 5 && game.enchantPrestige("hatchery") == 5,
+          "old hatchery levels return to five without losing prestige");
+    game.tickItems(0, 200);
+    check(game.state["pet_data"]["hatchery"][0]["progress"].asInt() == 1631,
+          "hatchery V level 5 advances by 245 per 200 mined blocks");
     game.tickItems(0, 20738);
     check(game.state["pet_data"]["hatchery"][0]["ready"].asBool(),
           "resumed egg finishes without mining its earlier blocks again");

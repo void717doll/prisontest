@@ -285,7 +285,7 @@ void enchantPrestigeAndRecords(const prison::Data& data) {
         if (target < 50000)
             check(game.prestigeEnchant("token_greed").ok, "higher tier resets purchased levels");
     }
-    check(game.enchantCap("hatchery", 5) == 20 && game.enchantCap("speed", 5) == 10,
+    check(game.enchantCap("hatchery", 5) == 5 && game.enchantCap("speed", 5) == 10,
           "hatchery and utility caps");
     game.newWorld();
     const int cap = data.enchants["defs"]["greed"]["max"].asInt();
