@@ -77,15 +77,15 @@
       "max": 10000,
       "late_cost_scaling": {
         "start": 250,
-        "multiplier": 100.0,
-        "power": 2.0
+        "multiplier": 1.0,
+        "power": 3.0
       }
     },
     "greed": {
       "label": "Greed",
       "color": "#4fc24e",
       "base_cost": 109375,
-      "step": 520.0,
+      "step": 5.2,
       "max": 3000
     },
     "token_greed": {
@@ -141,7 +141,7 @@
       "color": "#ffd966",
       "description": "each level adds 0.2% chance and 1,000 money per payout. direct pickaxe hits only.",
       "base_cost": 109375,
-      "step": 520.0,
+      "step": 5.2,
       "max": 500
     },
     "combo": {
