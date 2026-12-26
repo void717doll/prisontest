@@ -971,7 +971,7 @@ int run(const Options& options) {
                 game.state["_milestones_announced"] = unlocked;
             }
             if (!ctx.online && !inHub())
-                mine.applyVirtualMining(game.tickAutominer(elapsed, mine.rewardSample()), mine.generation());
+                procJobs.automine(game, mine, elapsed);
             if (!mine.resetting() && !multiplayer.changingMine()) {
                 bombs.tick(mine, game, dt);
             }

@@ -393,6 +393,11 @@ void hatcheryProgress(const prison::Data& data) {
     game.tickItems(0, 1);
     check(game.state["pet_data"]["hatchery"][0]["progress"].asDouble() == 1386,
           "resumed hatching keeps fractional enchant progress");
+    game.state["enchant_prestige"]["hatchery"] = 5;
+    game.state["enchants"]["hatchery"] = 20;
+    game.tickItems(0, 100);
+    check(game.state["pet_data"]["hatchery"][0]["progress"].asInt() == 1576,
+          "hatchery V level 20 advances by 190 per 100 mined blocks");
     game.tickItems(0, 20738);
     check(game.state["pet_data"]["hatchery"][0]["ready"].asBool(),
           "resumed egg finishes without mining its earlier blocks again");
@@ -425,6 +430,7 @@ void hatcheryProgress(const prison::Data& data) {
               !restored["ready"].asBool(),
           "loaded eggs validate saved hatch progress before resuming");
     check(game.useItem(3).ok, "resume egg with repaired save metadata");
+    game.state["enchants"]["hatchery"] = 0;
     game.tickItems(0, 1);
     check(game.state["pet_data"]["hatchery"][0]["progress"].asDouble() == 1,
           "repaired egg can still progress");

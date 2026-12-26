@@ -64,7 +64,7 @@
           "title": "controls and menus",
           "body": [
             "use WASD to move and the mouse to look around. press Space to jump. hold Left Shift to crouch, move at 30% speed and stop at ledges. jumping or mining away your footing can still drop you. hold left-click with your pickaxe to mine; right-click to use a held item. select a hotbar slot with 1-9 or the mouse wheel.",
-            "E opens inventory and M opens your pickaxe. the pickaxe menu shows level progress, equipment, the prestige shop and rewards ready to claim. choose More from either menu for mines, contracts, rewards, pets and storage. T opens chat. Type / to start a command or /help to browse commands. Esc goes back or opens the pause menu. in multiplayer, you can still move and jump with this menu open. switching windows or minimizing during play opens the pause menu. press Esc to resume.",
+            "multiplayer chat shows your rank, then your prestige once earned. after rebirth it shows both counts together, for example [R1 P0] or [R1 P300]. E opens inventory and M opens your pickaxe. the pickaxe menu shows level progress, equipment, the prestige shop and rewards ready to claim. choose More from either menu for mines, contracts, rewards, pets and storage. T opens chat. Type / to start a command or /help to browse commands. Esc goes back or opens the pause menu. in multiplayer, you can still move and jump with this menu open. switching windows or minimizing during play opens the pause menu. press Esc to resume.",
             "Settings → Controls changes mouse sensitivity and the inventory and pickaxe keys. Right Shift or F8 opens the HUD editor. F5 cycles first person, rear view and front view. open your inventory to preview your miner or open Statistics."
           ],
           "keywords": ["controls", "keys", "mouse", "hotbar", "inventory", "menus", "sensitivity", "hud"]
@@ -225,11 +225,11 @@
           "body": [
             "Open /enchant and choose Tokens, Sapphires or Rubies. Pickaxe EXP unlocks more enchants and crystal slots. Select an enchant to check the cost and choose how many levels to buy.",
             "fortune prices rise gradually past level 250. greed and salary start at 36,968 tokens each. salary costs the same number of tokens as greed at each level. each level adds 0.2 percentage points to the chance and 1,000 money to the payout. at level 500 before enchant prestige, every direct pickaxe break pays 500,000 extra on stone or ore. multipliers do not affect this bonus.",
-            "at maximum level, purchase controls disappear. choose Prestige enchant on an eligible enchant and confirm to reset just that enchant to level 0. each tier boosts only that enchant by 10%, up to 50% at tier V. buy levels again to use the bonus. efficiency, speed, haste, jump boost and uncapped enchants cannot prestige. disabled enchants give no bonus. fortune, greed, token greed, combo, salary and experienced increase their own payouts. finders drop items more often. lucky, explosive, jackhammer and veinminer trigger more often. the pickaxe shows prestige tiers I through V beside each enchant name, even at level 0.",
+            "at maximum level, purchase controls disappear. choose Prestige enchant on an eligible enchant and confirm to reset just that enchant to level 0. each tier boosts only that enchant by 10%, up to 50% at tier V. level caps at tiers I to V are 2, 3, 4, 4 and 5 times the original cap. token greed reaches 50,000 at tier V. levels above the original cap cost increasingly more. hatchery has its own caps. buy levels again to use the bonus. efficiency, speed, haste, jump boost and uncapped enchants cannot prestige. disabled enchants give no bonus. fortune, greed, token greed, combo, salary and experienced increase their own payouts. finders drop items more often. lucky, explosive, jackhammer and veinminer trigger more often. the pickaxe shows prestige tiers I through V beside each enchant name, even at level 0.",
             "select an owned enchant and choose Turn off or Turn on. fully maxed enchants show only the toggle below their level. each world remembers your choice. levels and upgrade costs stay the same.",
             "Enter a level count or choose Max affordable to preview the purchase. Only Buy spends currency. The amount resets to one after a purchase or when you open another enchant.",
             "Experienced increases pickaxe EXP from mining. It unlocks at level 25.",
-            "Drag token enchant books or Liquid EXP onto your pickaxe. Gem enchants must be bought with their own currency.",
+            "Drag token enchant books or Liquid EXP onto your pickaxe. books cannot exceed the current enchant cap. gem enchants must be bought with their own currency.",
             "Use /enchantcolor #20ccff #ffcc40 to set enchant names and values. /enchantcolor off shows the defaults and /enchantcolor on restores your saved colours."
           ],
           "keywords": [
@@ -247,6 +247,7 @@
           "body": [
             "At pickaxe level 10, buy SapphireGreed for 25,000 tokens. Its price grows 2.5 times as fast in percentage terms as Token Greed. At level 40, spend 3 million sapphires on RubyGreed.",
             "Jackhammer unlocks at pickaxe level 75. The first level costs 1 million sapphires. Each further level adds 500,000 to the base price before late scaling. Mine directly with your pickaxe to find gems. The base rises from 1 million by another million at prestige 1, 3, 7, 15 and so on. Each extra Greed level adds 2% of the base for that gem. Token boosts apply too. Area enchants, bombs and automining do not roll gems or robot fuel.",
+            "FoodFinder unlocks at pickaxe level 2,500. the first level costs 10 billion sapphires and each next level adds 2 billion up to level 100. direct pickaxe breaks have a 1 in 5,000 chance to drop pet food at level 1 and about 1 in 1,000 at level 100. your item filter applies.",
             "Drill digs toward the mine floor. FuelFinder supplies robots, and Jackpot can uncover items. Bought upgrades and gem balances survive prestige and rebirth."
           ],
           "keywords": [
@@ -257,6 +258,7 @@
             "sapphires",
             "rubygreed",
             "sapphiregreed",
+            "foodfinder",
             "drill",
             "jackpot",
             "fuel"
@@ -384,11 +386,11 @@
           "body": [
             "Use an egg or drag it into /pets to start hatching. Mining advances it; drag a ready pet out to claim it. Equip a pet for its boost and feed it when ready.",
             "removing an unfinished egg pauses hatching without losing progress or changing the pet. return it to the hatchery to resume, even after storage or reloading the world.",
-            "each hatchery level adds 3% egg progress per block. prestige at level 5 to strengthen that bonus by 10% per tier. at level 5 with prestige V, eggs gain 22.5% extra progress. prestiging keeps progress already earned. hover over a hatching egg to see its progress and mined blocks. finished pets are marked Ready beneath their hatchery slot.",
+            "each hatchery level adds 3% egg progress per block. prestige at the current cap to strengthen that bonus by 10% per tier. the level cap rises from 5 to 8, 11, 14, 17 and 20. at level 20 with prestige V, eggs gain 90% extra progress. prestiging keeps progress already earned. hover over a hatching egg to see its progress and mined blocks. finished pets are marked Ready beneath their hatchery slot.",
             "the scoreboard counts unfinished eggs as hatching and lists ready pets separately: 3 hatching / 3 ready. when every pet is ready, it shows only the ready count. ready pets stay in the hatchery until claimed.",
             "your active pet follows beside you, with its mood and species name shown in its own colour. choose Sit or Follow in /pets. companions move while idle and react when successfully fed; they catch up after mine resets and travel.",
             "Pet Companion in Settings hides the companion without changing its boost. sitting also keeps the boost active, and your choice saves with the world.",
-            "in /pets, choose Make Pet Food to select spare pets or Select All. Convert Selected shows the pets and food total before confirmation. matching food stacks together.",
+            "at pickaxe level 2,500, FoodFinder can supply pet food while you mine. in /pets, choose Make Pet Food to select spare pets or Select All. Convert Selected shows the pets and food total before confirmation. matching food stacks together.",
             "/petmerge combines eligible pets. Rare hatch mutations can save robot fuel, improve egg discovery or add pickaxe EXP. Only the active pet grants its trait.",
             "Traits stay with pets through storage and expeditions. Merging inherits the most common parent trait, or rolls for one if no parent has a mutation."
           ],
@@ -459,7 +461,7 @@
           "title": "Autominer",
           "body": [
             "Use Automine Time items to add time, then open /autominer or /am. Upgrades from 4 through 10 blocks per second cost 1B, 5B, 20B, 50B, 100B, 250B and 500B money respectively.",
-            "/am start starts automining; /am stop stops it. Higher speeds consume more stored time. Manual digging and mine bombs are disabled while automining.",
+            "/am start starts automining; /am stop stops it. Higher speeds consume more stored time. each paid block can trigger jackhammer, explosive, veinminer and drill. disabling an enchant stops it from triggering. manual digging and mine bombs are disabled while automining.",
             "The countdown bar, scoreboard and /am show how long the autominer can run at the selected speed. Stored time in /am is your balance before speed costs. At 10 blocks per second, each second of mining uses 19 seconds of stored time."
           ],
           "keywords": [

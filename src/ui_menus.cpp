@@ -910,7 +910,7 @@ void UI::Impl::enchants() {
             continue;
         const Json& def = game.data.enchants["defs"][key];
         int level = game.state["enchants"].get(key, 0).asInt();
-        int maximum = def.get("max", -1).asInt();
+        int maximum = game.enchantCap(key);
         bool maxed = maximum >= 0 && level >= maximum;
         int required = def.get("required_pickaxe_level", 1).asInt();
         double cost = game.enchantCost(key, 1);
@@ -949,10 +949,9 @@ void UI::Impl::enchants() {
 }
 
 int UI::Impl::remainingEnchant() const {
-    const int maximum = game.data.enchants["defs"][selectedEnchant].get("max", -1).asInt();
-    return maximum < 0
-               ? 20000
-               : std::clamp(maximum - game.state["enchants"].get(selectedEnchant, 0).asInt(), 0, 20000);
+    const int maximum = game.enchantCap(selectedEnchant);
+    const int batch = game.data.enchants["max_buy_amount"].asInt();
+    return maximum < 0 ? batch : std::clamp(maximum - game.enchantLevel(selectedEnchant), 0, batch);
 }
 
 void UI::Impl::setAmount(int value) {
@@ -981,7 +980,7 @@ void UI::Impl::enchantDetail() {
     const Json& def = game.data.enchants["defs"][selectedEnchant];
     const std::string wallet = game.enchantCurrency(selectedEnchant);
     int level = game.state["enchants"].get(selectedEnchant, 0).asInt();
-    int cap = def.get("max", -1).asInt();
+    int cap = game.enchantCap(selectedEnchant);
     const bool prestige = cap > 0 && def.get("prestige", true).asBool();
     const int tier = game.enchantPrestige(selectedEnchant);
     const bool maxed = cap > 0 && level >= cap;
@@ -1022,7 +1021,7 @@ void UI::Impl::enchantDetail() {
         label(x, box.y + (maxed ? 137 : controls + 181), "Enchant prestige " + std::to_string(tier) + " / " +
               std::to_string(Game::MaxEnchantPrestige) + " · +" + std::to_string(tier * 10) + "% enchant power", 16);
         if (maxed) {
-            label(x, box.y + 163, "Reset to level 0 for +10% power on this enchant.", 14);
+            label(x, box.y + 163, "Reset to 0 · +10% power · cap " + std::to_string(game.enchantCap(selectedEnchant, tier + 1)), 14);
             button({x, box.y + 196, width, 38}, "Prestige enchant", [this] {
                 confirmAction = "enchant_prestige";
                 confirmArgs = Json();
@@ -1039,11 +1038,11 @@ void UI::Impl::enchantDetail() {
         const int shown = std::clamp(level, 1, cap);
         std::ostringstream odds;
         odds << (level ? "Proc: " : "Level 1: ") << std::fixed << std::setprecision(1)
-             << shown * effect["chance_per_level"].asDouble() * 100 << "% for "
+             << std::min(1., shown * effect["chance_per_level"].asDouble()) * 100 << "% for "
              << compact(shown * effect["money_per_level"].asDouble() * (1 + .1 * tier)) << " money";
         label(x, box.y + infoY, odds.str(), 13);
     } else if (effect.isMember("cooldown")) {
-        const double chance = std::min(effect["chance_cap"].asDouble(),
+        const double chance = std::min(game.enchantChanceCap(selectedEnchant, level, effect["chance_cap"].asDouble()),
                                        std::max(1, level) * effect["chance_per_level"].asDouble());
         const std::string odds = (level == 0 ? "Level 1: 1 in " : "Proc: 1 in ") +
                                  blockCount(std::ceil(1 / std::max(chance, 1e-15)));

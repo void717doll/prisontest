@@ -33,7 +33,7 @@ void UI::Impl::refreshDevPick() {
     inputs["dev_pick_level"] = std::to_string(game.state.get("pick_level", 1).asInt());
     inputs["dev_pick_prestige"] = std::to_string(game.state.get("parts_prestige", 0).asInt() + 1);
     std::string enchant = devChoices.get("pick_enchant", "efficiency").asString();
-    const int cap = game.data.enchants["defs"][enchant].get("max", 0).asInt();
+    const int cap = game.enchantCap(enchant);
     inputs["dev_pick_enchant_level"] = std::to_string(cap >= 0 ? cap : 100000);
 }
 

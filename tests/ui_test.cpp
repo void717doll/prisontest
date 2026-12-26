@@ -344,7 +344,7 @@ void enchants(Fixture& f) {
         f.open("enchants");
     }
     f.game.state["enchant_prestige"]["greed"] = Game::MaxEnchantPrestige;
-    f.game.state["enchants"]["greed"] = cap;
+    f.game.state["enchants"]["greed"] = f.game.enchantCap("greed");
     f.click(greedCard);
     f.click(maxToggle);
     check(f.game.activeEnchantLevel("greed") == 0, "final prestige shows the compact toggle");

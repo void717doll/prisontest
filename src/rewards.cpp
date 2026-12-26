@@ -84,6 +84,26 @@ bool validContext(const Json& context) {
 }
 } // namespace
 
+void RewardQueue::automine(Game& game, Mine& mine, double seconds) {
+    if (mine.resetting() || !mine.remaining())
+        return;
+    const int paid = game.tickAutominer(seconds, mine.rewardSample());
+    if (!paid)
+        return;
+    mine.applyVirtualMining(paid, mine.generation());
+    const auto context = game.captureRewardContext();
+    std::vector<Proc> procs;
+    for (int i = 0; i < paid && jobs_.size() + 4 <= maximumJobs && !mine.resetting(); ++i) {
+        procs.clear();
+        game.rollBlockProcs(procs);
+        if (procs.empty())
+            continue;
+        const auto origin = mine.liveCell(game.random() % mine.remaining());
+        for (const auto& proc : procs)
+            enqueue(game, mine, proc, origin, context);
+    }
+}
+
 bool RewardQueue::enqueue(Game& game, Mine& mine, const Proc& proc, Cell origin, const Json& context) {
     if (jobs_.size() >= maximumJobs || !validSource(proc.id) || proc.level <= 0 || mine.resetting())
         return false;

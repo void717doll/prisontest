@@ -59,6 +59,7 @@ class Game {
     void recordMiningIncome(double money, double tokens, int blocks = 0);
     void recordEnchantPayout(const std::string& id, const std::string& wallet, double amount);
     Json captureRewardContext() const;
+    void rollBlockProcs(std::vector<Proc>& procs, bool guaranteed = false);
     double procChance(const std::string& id) const;
     bool skill(const char* track, int tier) const;
     std::string collectGoldenBlock();
@@ -94,6 +95,8 @@ class Game {
     void tutorialEvent(const std::string& event);
     Result tutorialAction(const std::string& action);
     static constexpr int MaxEnchantPrestige = 5;
+    double enchantChanceCap(const std::string& id, int level, double baseChance) const;
+    int enchantCap(const std::string& id, int tier = -1) const;
     int enchantPrestige(const std::string& id) const;
     Result prestigeEnchant(const std::string& id);
     Result prestigeParts();
