@@ -277,16 +277,23 @@ void salary(prison::Data data) {
 
 void enchantPrestigeAndRecords(const prison::Data& data) {
     prison::Game game(data);
-    for (int target : {10000, 20000, 30000, 40000, 40000, 50000}) {
-        check(game.enchantCap("token_greed") == target, "token greed tier cap");
+    for (int tier = 0; tier <= prison::Game::MaxEnchantPrestige; ++tier) {
+        check(game.enchantCap("token_greed") == 10000, "token greed cap stays fixed");
         game.state["tokens"] = 1e30;
-        check(game.buyEnchant("token_greed", 0).ok && game.enchantLevel("token_greed") == target,
-              "max purchase reaches the tier cap");
-        if (target < 50000)
+        check(game.buyEnchant("token_greed", 0).ok && game.enchantLevel("token_greed") == 10000 &&
+                  !game.buyEnchant("token_greed", 1).ok, "max purchase stops at 10000 at every tier");
+        if (tier < prison::Game::MaxEnchantPrestige)
             check(game.prestigeEnchant("token_greed").ok, "higher tier resets purchased levels");
     }
-    check(game.enchantCap("hatchery", 5) == 5 && game.enchantCap("speed", 5) == 10,
-          "hatchery and utility caps");
+    for (const auto& key : data.enchants["order"])
+        game.state["enchants"][key.asString()] = 50000;
+    game.loadSnapshot(game.snapshot());
+    for (const auto& key : data.enchants["order"]) {
+        const auto id = key.asString();
+        const int limit = data.enchants["defs"][id]["max"].asInt();
+        check(game.enchantLevel(id) == (limit < 0 ? 50000 : limit), "restore original enchant caps");
+    }
+    check(game.enchantPrestige("token_greed") == 5, "restoring the cap preserves prestige");
     game.newWorld();
     const int cap = data.enchants["defs"]["greed"]["max"].asInt();
     game.state["enchants"]["speed"] = 2;
@@ -315,18 +322,19 @@ void enchantPrestigeAndRecords(const prison::Data& data) {
         check(game.enchantPrestige("greed") == tier, "saved enchant prestige tier");
     }
     game.state["enchants"]["greed"] = game.enchantCap("greed");
-    check(!game.prestigeEnchant("greed").ok && game.enchantLevel("greed") == 5 * cap,
+    check(!game.prestigeEnchant("greed").ok && game.enchantLevel("greed") == cap,
           "prestige cap preserves levels");
-    game.state["enchants"]["greed"] = cap;
     const auto captured = game.captureRewardContext();
     game.state["disabled_enchants"]["greed"] = true;
     const auto plain = game.mineBlock("tier_a_smooth", false, false, "explosive", game.captureRewardContext());
     const auto boosted = game.mineBlock("tier_a_smooth", false, false, "explosive", captured);
     near(boosted.money, plain.money * 2.5, "greed V adds 50 percent to its own bonus on queued hits");
     near(boosted.xp, plain.xp, "greed does not change xp");
-    for (const char* id : {"jackhammer", "explosive", "veinminer"}) {
+    for (const char* id : {"jackhammer", "explosive", "veinminer", "drill", "food_finder",
+                           "fuel_finder", "sapphire_greed", "ruby_greed", "hyper_surge"}) {
         game.state["enchants"][id] = 100;
         const double chance = game.procChance(id);
+        check(chance > 0, "active enchant has a chance to trigger");
         game.state["enchant_prestige"][id] = 1;
         near(game.procChance(id), chance * 1.1, "tier one increases activation chance");
         game.state["disabled_enchants"][id] = true;

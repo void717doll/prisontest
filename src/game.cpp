@@ -282,7 +282,7 @@ double experienced(int level) {
         bonus = 2.8 + (level - 100) * .0026;
     if (level > 1000)
         bonus = 5.14 + (level - 1000) * .0008;
-    return 1.0 + bonus;
+    return 1.0 + std::min(7.0, bonus);
 }
 double fortune(Game& game, int raw, int maximum) {
     const int level = std::clamp(raw, 0, std::max(0, maximum));
@@ -345,10 +345,7 @@ double singleEnchantCost(const Game& game, const Json& enchant, int level) {
                                  ? field(late, "multiplier", 1) *
                                        std::pow(static_cast<double>(level) / start, field(late, "power"))
                                  : 1.0;
-    // keep the original price curve through the base cap, then ramp up continuously.
-    const int baseCap = integer(enchant, "max");
-    const double extra = baseCap > 0 ? std::max(0., double(level) / baseCap - 1) : 0;
-    const double cost = currency(game, price * lateScale * (1 + 25 * extra * extra));
+    const double cost = currency(game, price * lateScale);
     if (curve == "token_greed") {
         const double start = std::floor(field(definition, "base_cost", 1) * priceScale(game, 0));
         const double growth = (std::floor(cost) - start) / std::max(1., start);
@@ -369,15 +366,12 @@ int finderInterval(const Game& game, const char* id, const Json& context = Json(
                      integer(cfg, "blocks_per_drop_base", 1) -
                          static_cast<int>(std::floor(level * field(cfg, "blocks_per_level")))});
     const double power = level > 0 ? enchantPower(context.isObject() ? context : game.state, id) : 1;
-    const int actual = context.isObject() ? integer(context["enchants"], id) : game.activeEnchantLevel(id);
-    const int base = game.data.enchants["defs"][id]["max"].asInt();
-    const double extra = base > 0 ? std::max(0., double(actual) / base - 1) : 0;
-    return std::max(1, int(std::round(interval / (power * (1 + .25 * extra)))));
+    return std::max(1, int(std::round(interval / power)));
 }
 int crystalTier(const Game& game, const Json& context = Json()) {
     const double prestige =
         context.isObject() ? field(context, "prestige") : field(game.state, "total_prestige");
-    const int level = context.isObject() ? integer(context["enchants"], "crystalfinder")
+    const int level = context.isObject() ? integer(context["enchants"], "crystalfinder", 0, game.enchantCap("crystalfinder"))
                                          : game.activeEnchantLevel("crystalfinder");
     const double tier = 1 + std::floor((prestige + level / 100.0) / 5.0);
     return static_cast<int>(
@@ -466,7 +460,7 @@ void luckyReward(Game& game, MiningReward& reward) {
     if (level <= 0 || now < field(game.state, "_lucky_cooldown"))
         return;
     const double chance =
-        std::min(game.enchantChanceCap("lucky", level, field(cfg, "chance_cap", .015)),
+        std::min(field(cfg, "chance_cap", .015),
                  field(cfg, "base_chance", .0004) + level * field(cfg, "per_level_chance", .0001));
     if (unit(game) >= chance * enchantPower(game.state, "lucky"))
         return;
@@ -564,14 +558,14 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
                      (blockId.size() >= 4 && blockId.compare(blockId.size() - 4, 4, "_ore") == 0);
     const int fortuneLevel = integer(context["enchants"], "fortune", 0, 100000000);
     const double moneyBoost = field(context, "money_mult", 1);
-    const double fortuneRoll = fortune(game, fortuneLevel, game.enchantCap("fortune", integer(context["enchant_prestige"], "fortune")));
+    const double fortuneRoll = fortune(game, fortuneLevel, game.enchantCap("fortune"));
     const double value = field(block, "money", field(block, "sell_value", field(block, "base_money", 1)));
     reward.money = std::floor(currency(
         game, value * field(game.data.balance, "mine_sell_value_multiplier", 8) * moneyBoost *
                   (1 + (fortuneRoll - 1) * enchantPower(context, "fortune")) *
                   field(context, "pace_money", 1)));
     if (ore) {
-        const int greed = integer(context["enchants"], "token_greed", 0, 100000000);
+        const int greed = integer(context["enchants"], "token_greed", 0, game.enchantCap("token_greed"));
         const double amount = roll(game, integer(game.data.balance, "token_drop_min", 50),
                                    integer(game.data.balance, "token_drop_max", 750));
         const double multiplier = greedMultiplier(greed) *
@@ -580,19 +574,18 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
         reward.tokens = std::floor(
             currency(game, raw * field(context, "token_mult", 1) * field(context, "pace_token", 1)));
     }
-    const int greed = integer(context["enchants"], "greed", 0, 100000000),
-              combo = integer(context["enchants"], "combo", 0, 100000000);
+    const int greed = integer(context["enchants"], "greed", 0, game.enchantCap("greed")),
+              combo = integer(context["enchants"], "combo", 0, game.enchantCap("combo"));
     double greedMoney = 0, comboMoney = 0, comboTokens = 0;
     if (greed > 0 &&
         unit(game) < std::min({1.0, field(game.data.balance, "greed_proc_cap", 1),
                                field(game.data.balance, "greed_proc_base", .05) +
                                    greed * field(game.data.balance, "greed_proc_per_level", .008)})) {
         game.recordEnchantProc("greed");
-        const double extra = std::max(0., double(greed) / game.data.enchants["defs"]["greed"]["max"].asInt() - 1);
-        greedMoney = reward.money * enchantPower(context, "greed") * (1 + .25 * extra);
+        greedMoney = reward.money * enchantPower(context, "greed");
         reward.money += greedMoney;
     }
-    if (combo > 0 && unit(game) < std::min(.015, combo * .00005)) {
+    if (combo > 0 && unit(game) < std::min(.003, combo * .00005)) {
         game.recordEnchantProc("combo");
         const double power = enchantPower(context, "combo");
         comboMoney = reward.money * power;
@@ -601,7 +594,7 @@ MiningReward rollMiningReward(Game& game, const std::string& blockId, const std:
         reward.money += comboMoney;
         reward.tokens += comboTokens;
     }
-    const double xp = experienced(integer(context["enchants"], "experienced", 0, 100000000));
+    const double xp = experienced(integer(context["enchants"], "experienced", 0, game.enchantCap("experienced")));
     const double bonus = (xp - experienced(0)) * (enchantPower(context, "experienced") - 1);
     reward.xp = source == "jackhammer" || source == "veinminer"
                     ? 0
@@ -711,6 +704,11 @@ double Game::procChance(const std::string& id) const {
         return 0;
     const Json& cfg = data.enchants["effects"][id];
     const double power = enchantPower(state, id.c_str());
+    if (cfg.isMember("chance_cap")) {
+        const double chance = field(cfg, "chance_base") +
+                              std::min(level, enchantCap(id)) * field(cfg, "chance_per_level");
+        return std::min(1., std::min(chance, field(cfg, "chance_cap")) * power);
+    }
     if (id == "explosive") {
         double chance = .004;
         if (level >= 10)
@@ -722,12 +720,12 @@ double Game::procChance(const std::string& id) const {
         if (level >= 1000)
             chance = .275 + (level - 1000) * .000075;
         if (level >= 5000)
-            chance = .575 + (level - 5000) * .000015;
+            chance = .575;
         return std::clamp(chance * field(cfg, "explosive_proc_scale", .17) * power, 0.0, 1.0);
     }
     const double chance = field(cfg, (id + "_proc_base").c_str()) +
                           level * field(cfg, (id + "_proc_per_level").c_str());
-    return std::clamp(std::min(chance, enchantChanceCap(id, level, field(cfg, (id + "_proc_cap").c_str()))) * power, 0.0, 1.0);
+    return std::clamp(std::min(chance, field(cfg, (id + "_proc_cap").c_str())) * power, 0.0, 1.0);
 }
 
 Game::Game(const Data& source) : data(source) {
@@ -892,9 +890,10 @@ void Game::loadSnapshot(const Json& snapshot) {
         messages.removeMember(key);
     }
     messages["visual_enchants"] = visual;
-    for (const auto& id : state["enchants"].getMemberNames())
-        state["enchants"][id] = integer(state["enchants"], id.c_str(), 0,
-                                        id == "hatchery" ? enchantCap(id) : 100000000);
+    for (const auto& id : state["enchants"].getMemberNames()) {
+        const int limit = enchantCap(id);
+        state["enchants"][id] = integer(state["enchants"], id.c_str(), 0, limit < 0 ? 100000000 : limit);
+    }
     state["enchant_prestige"] = Json(::Json::objectValue);
     for (const auto& entry : data.enchants["order"]) {
         const auto id = entry.asString();
@@ -1615,12 +1614,10 @@ Json Game::robotUpgradeQuote(int index, int levels) const {
 void Game::premiumDrops(const Json& context) {
     const auto triggeredLevel = [&](const char* id) {
         const auto& def = data.enchants["defs"][id];
-        const auto& cfg = data.enchants["effects"][id];
         const int level = std::min(activeEnchantLevel(id), enchantCap(id));
         if (level <= 0 || integer(state, "pick_level", 1) < integer(def, "required_pickaxe_level", 1))
             return 0;
-        const double chance = field(cfg, "chance_base") + level * field(cfg, "chance_per_level");
-        return unit(*this) < std::min(enchantChanceCap(id, level, field(cfg, "chance_cap")), chance) ? level : 0;
+        return unit(*this) < procChance(id) ? level : 0;
     };
     for (const char* wallet : {"rubies", "sapphires"}) {
         const char* enchant = std::string(wallet) == "rubies" ? "ruby_greed" : "sapphire_greed";
@@ -1720,20 +1717,8 @@ Result Game::buyEnchant(const std::string& id, int count) {
     return {true, string(definition, "label", id) + ": " + std::to_string(current + bought) + "."};
 }
 
-double Game::enchantChanceCap(const std::string& id, int level, double baseChance) const {
-    const int base = enchantCap(id, 0);
-    const double extra = base > 0 ? std::max(0., double(level) / base - 1) : 0;
-    return std::min(1., baseChance * (1 + .25 * extra));
-}
-
-int Game::enchantCap(const std::string& id, int tier) const {
-    const auto& def = data.enchants["defs"][id];
-    const int base = def.get("max", -1).asInt();
-    if (base <= 0 || id == "hatchery" || !boolean(def, "prestige", true))
-        return base;
-    tier = tier < 0 ? enchantPrestige(id) : std::min(tier, MaxEnchantPrestige);
-    constexpr int multipliers[] = {1, 2, 3, 4, 4, 5};
-    return base * multipliers[tier];
+int Game::enchantCap(const std::string& id) const {
+    return data.enchants["defs"][id].get("max", -1).asInt();
 }
 
 int Game::enchantPrestige(const std::string& id) const {
