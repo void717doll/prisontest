@@ -54,7 +54,6 @@
       "max": 5
     },
     "hatchery": {
-      "prestige": false,
       "label": "Hatchery",
       "color": "#8dff95",
       "base_cost": 100000,

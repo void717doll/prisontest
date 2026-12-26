@@ -382,7 +382,7 @@
         "count": 1
       }
     ],
-    "upgrade_cost_multiplier": 100000
+    "upgrade_cost_multiplier": 100000000
   },
   "endgame": [
     "hyper_surge",

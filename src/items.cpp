@@ -1249,22 +1249,23 @@ Result Game::itemAction(const std::string& action, const Json& args) {
     return fail("Unknown item action: " + action);
 }
 
-void Game::tickItems(double, int blocks, int hatcheryLevel) {
+void Game::tickItems(double, int blocks, const Json& context) {
     if (blocks <= 0)
         return;
-    const double scale =
-        1 +
-        std::clamp(hatcheryLevel >= 0 ? hatcheryLevel : activeEnchantLevel("hatchery"), 0, 5) *
-            .03;
+    const int level = context.isObject() ? context["enchants"]["hatchery"].asInt() : activeEnchantLevel("hatchery");
+    const int tier = context.isObject() ? context["enchant_prestige"]["hatchery"].asInt() : enchantPrestige("hatchery");
+    // carry thousandths so a level change only affects newly mined blocks.
+    const int bonus = 3 * std::clamp(level, 0, 5) * (10 + std::clamp(tier, 0, MaxEnchantPrestige));
     for (auto& egg : state["pet_data"]["hatchery"])
         if (egg.isObject() && !egg.get("ready", false).asBool()) {
-            double raw =
-                egg.get("raw_progress", egg.get("progress", 0).asDouble() / scale).asDouble() + blocks;
+            const auto credit = std::int64_t(blocks) * bonus + egg.get("hatch_credit", 0).asInt();
             const double required = std::max(1.0, egg.get("required", 1).asDouble());
-            egg["raw_progress"] = raw;
-            egg["progress"] = std::min(required, std::floor(raw * scale));
+            egg["raw_progress"] = egg["raw_progress"].asDouble() + blocks;
+            egg["hatch_credit"] = int(credit % 1000);
+            egg["progress"] = std::min(required, egg["progress"].asDouble() + blocks + credit / 1000);
             egg["ready"] = egg["progress"].asDouble() >= required;
             if (egg["ready"].asBool()) {
+                egg.removeMember("hatch_credit");
                 rollPetMutation(egg);
                 addStatistic("pets_hatched");
                 recordProgress("hatches", 1, captureRewardContext());

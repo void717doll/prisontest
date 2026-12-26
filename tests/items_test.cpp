@@ -356,6 +356,15 @@ void hatcheryProgress(const prison::Data& data) {
     game.state["enchants"]["hatchery"] = 5;
     check(game.command("/giveegg 2 common").ok && game.useItem(1).ok, "start hatching an egg");
     game.tickItems(0, 1001);
+    check(game.prestigeEnchant("hatchery").ok && game.enchantLevel("hatchery") == 0,
+          "max hatchery can prestige");
+    game.tickItems(0, 1);
+    check(game.state["pet_data"]["hatchery"][0]["progress"].asInt() == 1152,
+          "prestiging keeps earned progress and resets speed");
+    game.state["enchants"]["hatchery"] = 5;
+    game.tickItems(0, 200);
+    check(game.state["pet_data"]["hatchery"][0]["progress"].asInt() == 1385,
+          "prestige one increases the hatchery bonus from 15 to 16.5 percent");
     const Value egg = game.state["pet_data"]["hatchery"][0];
     const auto random = game.random;
     check(game.transfer("hatchery", 0, "inventory").ok, "remove an unfinished egg");
@@ -371,7 +380,7 @@ void hatcheryProgress(const prison::Data& data) {
     game.loadSnapshot(game.snapshot());
     check(game.transfer("vault", 0, "inventory", 2).ok, "retrieve unfinished egg after reload");
     const auto lore = game.itemLore(game.state["inventory_slots"][2]);
-    check(std::find(lore.begin(), lore.end(), "Hatching: 4%") != lore.end(),
+    check(std::find(lore.begin(), lore.end(), "Hatching: 5%") != lore.end(),
           "stored egg tooltip retains hatch progress");
     check(game.useItem(2).ok, "resume hatching the stored egg");
     const auto& resumed = game.state["pet_data"]["hatchery"][0];
@@ -382,7 +391,7 @@ void hatcheryProgress(const prison::Data& data) {
     check(game.random == random && game.statistic("eggs_incubated") == 1,
           "resuming does not reroll or count the same egg twice");
     game.tickItems(0, 1);
-    check(game.state["pet_data"]["hatchery"][0]["progress"].asDouble() == 1152,
+    check(game.state["pet_data"]["hatchery"][0]["progress"].asDouble() == 1386,
           "resumed hatching keeps fractional enchant progress");
     game.tickItems(0, 20738);
     check(game.state["pet_data"]["hatchery"][0]["ready"].asBool(),

@@ -706,7 +706,7 @@ void combineCrystals(Fixture& f) {
 
 void filtersAndCurrencies(Fixture& f) {
     f.fresh();
-    f.game.state["rubies"] = 13000000;
+    f.game.state["rubies"] = 13000000000.;
     f.open("robots");
     f.paint("robot-balances");
     auto robot = item("robot");
@@ -720,8 +720,8 @@ void filtersAndCurrencies(Fixture& f) {
           "robot upgrade applies immediately");
     f.click({836, 242});
     check(f.game.state["robot_slots"][0]["level"].asInt() == 12, "robot ten-level purchase");
-    f.game.state["rubies"] = 1e12;
-    f.game.state["sapphires"] = 1e12;
+    f.game.state["rubies"] = 1e15;
+    f.game.state["sapphires"] = 1e15;
     f.paint();
     f.click({912, 242});
     check(f.game.state["robot_slots"][0]["level"].asInt() == 4000, "max buys beyond 100 up to cap");

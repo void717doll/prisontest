@@ -150,6 +150,8 @@ Json cleanItem(const Json& raw, int depth = 0) {
     if (!raw.isObject() || string(raw, "id").empty())
         return Json();
     Json item = raw;
+    if (item.isMember("hatch_credit"))
+        item["hatch_credit"] = integer(raw, "hatch_credit", 0, 999);
     if (item["id"] == "global_booster")
         item["id"] = "multiplier";
     for (const char* key : {"count", "tier", "amount", "xp", "duration", "remaining", "boost",
@@ -1936,10 +1938,8 @@ void Game::finishProc(int virtualBlocks, int compressedBlocks, const Json& conte
         return;
     const int compressed =
         std::clamp(compressedBlocks, 0, integer(data.balance, "proc_reward_block_cap", 250));
-    const int hatchery =
-        context.isObject() ? integer(context["enchants"], "hatchery") : activeEnchantLevel("hatchery");
     tickItems(0, std::min(virtualBlocks, std::numeric_limits<int>::max() - compressed) + compressed,
-              hatchery);
+              context);
     finderDrops(*this, true, compressed, context);
 }
 
@@ -1962,7 +1962,7 @@ void Game::awardBomb(int removed, int samples, int side, const Json& context, co
     }
     applyMiningReward(*this, reward, removed);
     awardBlocks(*this, removed);
-    tickItems(0, side, integer(context["enchants"], "hatchery"));
+    tickItems(0, side, context);
     finderDrops(*this, true, side, context);
 }
 
@@ -2022,7 +2022,7 @@ int Game::tickAutominer(double seconds, const Json& sample) {
         total.tokens += reward.tokens;
         total.xp += reward.xp;
         finderDrops(*this, false, 1, context, true);
-        tickItems(0, 1, integer(context["enchants"], "hatchery"));
+        tickItems(0, 1, context);
     }
     applyMiningReward(*this, total, bps);
     awardBlocks(*this, bps);
