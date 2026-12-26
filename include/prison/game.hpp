@@ -171,7 +171,7 @@ class Game {
     Result command(const std::string& text);
     Result giveTestItem(const Json& fields);
     Result customizeTestPick(const Json& fields);
-    void tickItems(double seconds, int blocks = 0, int hatcheryLevel = -1);
+    void tickItems(double seconds, int blocks = 0, const Json& context = Json());
     std::string itemName(const Json& item) const;
     std::vector<std::string> itemLore(const Json& item) const;
 

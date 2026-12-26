@@ -366,7 +366,9 @@ void transfersAndFilters(const Data& data, const std::filesystem::path& root) {
 void delayedRewards(const Data& data) {
     Game game(data);
     game.state["enchants"]["hatchery"] = 5;
+    game.state["enchant_prestige"]["hatchery"] = 5;
     const auto context = game.captureRewardContext();
+    game.state["enchant_prestige"]["hatchery"] = 0;
     game.state["enchants"]["experienced"] = 1000;
     game.state["enchants"]["hatchery"] = 0;
     game.state["pick_level"] = 4000;
@@ -380,8 +382,8 @@ void delayedRewards(const Data& data) {
     egg["ready"] = false;
     game.state["pet_data"]["hatchery"].append(egg);
     game.finishProc(49, 1, context);
-    check(game.state["pet_data"]["hatchery"][0]["progress"].asInt() == 57,
-          "queued hatchery progress did not use captured hatchery level");
+    check(game.state["pet_data"]["hatchery"][0]["progress"].asInt() == 61,
+          "queued hatchery progress uses captured level and prestige");
 
     game.newWorld();
     const auto bombContext = game.captureRewardContext();

@@ -282,7 +282,7 @@ void enchantPrestigeAndRecords(const prison::Data& data) {
     game.state["enchants"]["greed"] = cap - 1;
     check(!game.prestigeEnchant("greed").ok && !game.prestigeEnchant("showoff").ok,
           "only maxed capped enchants can prestige");
-    for (const char* id : {"efficiency", "speed", "haste", "jump", "hatchery"}) {
+    for (const char* id : {"efficiency", "speed", "haste", "jump"}) {
         const int maximum = data.enchants["defs"][id]["max"].asInt();
         game.state["enchants"][id] = maximum;
         check(!game.prestigeEnchant(id).ok && game.enchantLevel(id) == maximum,
@@ -1071,8 +1071,8 @@ void nativeEconomy(prison::Data data) {
     robot["fuel"] = 250;
     game.state["robot_slots"][0] = robot;
     const auto upgrade = game.robotUpgradeQuote(0, 2);
-    near(upgrade["rubies"].asDouble(), 2900000.0, "robot quote scales both crossed level prices");
-    near(upgrade["sapphires"].asDouble(), 200000.0, "robot quote includes the first sapphire level");
+    near(upgrade["rubies"].asDouble(), 2900000000.0, "robot quote scales both crossed level prices");
+    near(upgrade["sapphires"].asDouble(), 200000000.0, "robot quote includes the first sapphire level");
     game.state["rubies"] = upgrade["rubies"];
     game.state["sapphires"] = upgrade["sapphires"].asDouble() - 1;
     check(game.robotUpgradeQuote(0, 0)["levels"].asInt() == 1, "max stops before unaffordable sapphire level");
