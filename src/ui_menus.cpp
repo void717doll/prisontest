@@ -1021,7 +1021,7 @@ void UI::Impl::enchantDetail() {
         label(x, box.y + (maxed ? 137 : controls + 181), "Enchant prestige " + std::to_string(tier) + " / " +
               std::to_string(Game::MaxEnchantPrestige) + " · +" + std::to_string(tier * 10) + "% enchant power", 16);
         if (maxed) {
-            label(x, box.y + 163, "Reset to 0 · +10% power · cap " + std::to_string(game.enchantCap(selectedEnchant, tier + 1)), 14);
+            label(x, box.y + 163, "Reset to level 0 for +10% power on this enchant.", 14);
             button({x, box.y + 196, width, 38}, "Prestige enchant", [this] {
                 confirmAction = "enchant_prestige";
                 confirmArgs = Json();
@@ -1042,8 +1042,8 @@ void UI::Impl::enchantDetail() {
              << compact(shown * effect["money_per_level"].asDouble() * (1 + .1 * tier)) << " money";
         label(x, box.y + infoY, odds.str(), 13);
     } else if (effect.isMember("cooldown")) {
-        const double chance = std::min(game.enchantChanceCap(selectedEnchant, level, effect["chance_cap"].asDouble()),
-                                       std::max(1, level) * effect["chance_per_level"].asDouble());
+        const double chance = std::min(effect["chance_cap"].asDouble(),
+                                       std::max(1, level) * effect["chance_per_level"].asDouble()) * (1 + .1 * tier);
         const std::string odds = (level == 0 ? "Level 1: 1 in " : "Proc: 1 in ") +
                                  blockCount(std::ceil(1 / std::max(chance, 1e-15)));
         label(x, box.y + infoY, odds + " blocks · Cooldown " + clockText(effect["cooldown"].asDouble()), 13);

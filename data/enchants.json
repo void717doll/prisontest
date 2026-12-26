@@ -206,7 +206,7 @@
       "required_pickaxe_level": 300
     }
   },
-  "max_buy_amount": 50000,
+  "max_buy_amount": 20000,
   "step_scaling": {
     "10": 0.703,
     "50": 1.125,

@@ -95,8 +95,7 @@ class Game {
     void tutorialEvent(const std::string& event);
     Result tutorialAction(const std::string& action);
     static constexpr int MaxEnchantPrestige = 5;
-    double enchantChanceCap(const std::string& id, int level, double baseChance) const;
-    int enchantCap(const std::string& id, int tier = -1) const;
+    int enchantCap(const std::string& id) const;
     int enchantPrestige(const std::string& id) const;
     Result prestigeEnchant(const std::string& id);
     Result prestigeParts();

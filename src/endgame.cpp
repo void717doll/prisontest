@@ -172,11 +172,7 @@ void Game::rollEndgame(std::vector<Proc>& procs) {
         const auto id = entry.asString();
         if (!endgameReady(id))
             continue;
-        const auto& cfg = data.enchants["effects"][id];
-        const int level = std::min(activeEnchantLevel(id), enchantCap(id));
-        const double chance =
-            std::min(enchantChanceCap(id, level, cfg["chance_cap"].asDouble()), level * cfg["chance_per_level"].asDouble());
-        if (std::generate_canonical<double, 53>(random) < chance)
+        if (std::generate_canonical<double, 53>(random) < procChance(id))
             activateEndgame(id, procs);
     }
 }
