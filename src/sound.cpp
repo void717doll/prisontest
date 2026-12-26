@@ -20,8 +20,11 @@ SoundManager::SoundManager(const std::filesystem::path& root) {
         return;
     }
     constexpr const char* clips[] = {"pick_1", "pick_2", "pick_3", "rock_1", "rock_2", "rock_3",
-                                     "button", "equip", "feed", "dust", "craft", "identify"};
-    static_assert(std::size(clips) == miningClips + unsigned(ActionSound::None));
+                                     "button", "equip", "feed", "dust", "craft", "identify",
+                                     "prison/default_dig_cracky.1", "prison/default_dig_cracky.2",
+                                     "prison/default_dig_cracky.3", "prison/default_hard_footstep.1",
+                                     "prison/default_hard_footstep.2", "prison/default_hard_footstep.3"};
+    static_assert(std::size(clips) == retroStart + miningClips);
     for (unsigned i = 0; i < sounds_.size(); ++i) {
         SDL_AudioSpec src;
         Uint8* bytes = nullptr;
@@ -69,20 +72,22 @@ void SoundManager::mix(void* userdata, Uint8* stream, int length) {
     }
 }
 
-void SoundManager::play(MiningSound sound, float volume) {
+void SoundManager::play(MiningSound sound, float volume, bool retro) {
     if (!device_ || volume <= 0)
         return;
     unsigned family = sound == MiningSound::Break ? 1 : 0;
     Uint32 now = SDL_GetTicks();
     if (lastPlay_[family] && now - lastPlay_[family] < 60)
         return;
-    const auto& sample = sounds_[family * variants + nextClip_[family]];
+    const auto& sample = sounds_[(retro ? retroStart : 0) + family * variants + nextClip_[family]];
     nextClip_[family] = (nextClip_[family] + 1) % variants;
     if (sample.empty())
         return;
     const bool rapid = lastPlay_[family] && now - lastPlay_[family] < 180;
     lastPlay_[family] = now;
-    const float gain = sound == MiningSound::Break ? (rapid ? .57f : 1.f) : .42f;
+    float gain = retro ? .35f : .42f;
+    if (sound == MiningSound::Break)
+        gain = !retro && rapid ? .57f : 1.f;
     queue(sample, volume * gain);
 }
 

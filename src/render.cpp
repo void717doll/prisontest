@@ -227,6 +227,7 @@ struct Renderer::Impl {
     Mesh shell, heldMesh;
     GLuint heldTexture = 0;
     GLuint atlas = 0;
+    bool retro = false;
     Json atlasStyle;
     Image atlasSource;
     int stoneTile = -1, oreTile = -1;
@@ -322,11 +323,17 @@ struct Renderer::Impl {
         uiVertices.reserve(8192);
         uiCommands.reserve(256);
     }
-    ~Impl() {
+    void clearTextures() {
         for (auto& t : textures)
             glDeleteTextures(1, &t.second.id);
         for (auto& f : fonts)
             glDeleteTextures(1, &f.second.texture);
+        fonts.clear();
+        textures.clear();
+        heldTexture = 0;
+    }
+    ~Impl() {
+        clearTextures();
         for (auto& m : terrain)
             deleteBuffers(1, &m.vbo);
         deleteBuffers(1, &shell.vbo);
@@ -339,11 +346,19 @@ struct Renderer::Impl {
             FT_Done_FreeType(ft);
         SDL_GL_DeleteContext(context);
     }
+    std::filesystem::path artPath(const std::filesystem::path& path) const {
+        if (retro) {
+            auto original = data.root / "textures/retro" / path;
+            if (std::filesystem::is_regular_file(original))
+                return original;
+        }
+        return data.root / path;
+    }
     Texture& texture(const std::string& path) {
         auto it = textures.find(path);
         if (it != textures.end())
             return it->second;
-        Image i = loadImage(data.root / path);
+        Image i = loadImage(artPath(path));
         GLuint id = upload(i);
         return textures.emplace(path, Texture{id, std::move(i)}).first->second;
     }
@@ -393,7 +408,7 @@ struct Renderer::Impl {
         else if (id == "pet_food") {
             path = "prisontest_pets_food.png";
             c = hexColor("#cd792d");
-            amount = .45f;
+            amount = retro ? 0.f : .45f;
         } else if (id == "minebomb")
             path = "minebomb.png";
         else if (id == "liquid_xp")
@@ -420,13 +435,15 @@ struct Renderer::Impl {
             return found->second;
         const Image& base = texture("textures/" + path).image;
         Image im = base;
-        if (id == "pet")
+        if (retro && id == "pet")
+            tint(im, c, 70.f / 255);
+        else if (id == "pet")
             dyePet(im, c);
         else if (amount > 0)
-            tint(im, c, amount, true);
+            tint(im, c, amount, !retro || id == "pickaxe");
         if (enchanted)
             tint(im, glint, 32.f / 255);
-        if (path == "prisontest_pickaxe.png") {
+        if (!retro && path == "prisontest_pickaxe.png") {
             // Only the grayscale metal takes the tier color and enchantment glint.
             for (std::size_t p = 0; p < base.pixels.size(); p += 4) {
                 const auto* rgb = base.pixels.data() + p;
@@ -500,7 +517,7 @@ struct Renderer::Impl {
         lettering::Bitmap bitmap;
         int left = 0, top = 0;
         const auto index = cp < 128 ? lettering::alphabet.find(char(cp)) : std::string_view::npos;
-        if (index != std::string_view::npos) {
+        if (!retro && index != std::string_view::npos) {
             bitmap = lettering::rasterize(index, size);
             top = bitmap.height;
         } else {
@@ -541,9 +558,9 @@ struct Renderer::Impl {
         return result;
     }
     void makeAtlas(const Json& style) {
-        Image stone = loadImage(data.root / "textures/prisontest_stone.png"),
-              ore = loadImage(data.root / "textures/prisontest_ore.png"),
-              bedrock = loadImage(data.root / "textures/prisontest_void.png");
+        Image stone = loadImage(artPath("textures/prisontest_stone.png")),
+              ore = loadImage(artPath("textures/prisontest_ore.png")),
+              bedrock = loadImage(artPath("textures/prisontest_void.png"));
         Image a;
         tint(bedrock, {0, 0, 0, 1}, 170.f / 255);
         a.width = TerrainAtlasColumns * TerrainTileSize;
@@ -618,7 +635,7 @@ struct Renderer::Impl {
         auto putScenery = [&](int tile, const std::string& theme) {
             auto found = scenerySheets.find(theme);
             if (found == scenerySheets.end()) {
-                auto sheet = loadImage(data.root / "textures/environment" / (theme + ".png"));
+                auto sheet = loadImage(artPath("textures/environment/" + theme + ".png"));
                 if (sheet.width != 224 || sheet.height != 96)
                     throw std::runtime_error("invalid quarry texture sheet: " + theme);
                 found = scenerySheets.emplace(theme, std::move(sheet)).first;
@@ -632,7 +649,7 @@ struct Renderer::Impl {
                 const int offset = ((index / 7 * 32 + y) * sheet.width + index % 7 * 32) * 4;
                 std::memcpy(&image.pixels[y * 32 * 4], &sheet.pixels[offset], 32 * 4);
             }
-            if (tile == TerrainLeavesTile) {
+            if (!retro && tile == TerrainLeavesTile) {
                 // The sheet stores the theme color. Mid-gray leaves reproduce it exactly.
                 const std::array<int, 3> base{image.pixels[0], image.pixels[1], image.pixels[2]};
                 image = loadImage(data.root / "textures/prisontest_leaves.png");
@@ -868,6 +885,18 @@ float Renderer::height() const {
 }
 float Renderer::scale() const {
     return p->scale;
+}
+bool Renderer::retro() const {
+    return p->retro;
+}
+void Renderer::setRetro(bool enabled) {
+    if (p->retro == enabled)
+        return;
+    p->flushUi();
+    p->retro = enabled;
+    p->clearTextures();
+    const Json style = p->atlasStyle;
+    p->makeAtlas(style);
 }
 void Renderer::begin(float scale, Color sky) {
     p->flushUi();

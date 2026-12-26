@@ -235,9 +235,25 @@ void UI::Impl::scoreboard() {
     for (const auto& row : rows)
         width = std::max(width, 48 + loreWidth(row.label, 14) + draw.textWidth(row.value, 14));
     constexpr float step = 22;
-    const Rect box = hudRect("scoreboard", {draw.width() - width - 15, 55, width, 86 + rows.size() * step});
+    const Rect box = hudRect("scoreboard", {draw.width() - width - 15, 55, width, draw.retro() ? 60 + rows.size() * 21 : 86 + rows.size() * step});
     const float opacity = ctx.settings.get("scoreboard_opacity", .75).asFloat();
     const float left = box.x + 14, right = box.x + width - 14;
+    if (draw.retro()) {
+        Color color = dim(background, .4f);
+        color.a = opacity;
+        draw.rect(box, color);
+        float y = box.y + 9;
+        draw.text(left, y, rank + "  " + prestige, foreground, 14);
+        y += 21;
+        draw.text(left, y, nextLabel, foreground, 14);
+        loreLine(left + draw.textWidth(nextLabel, 14) + 8, y, next, 14);
+        for (const auto& row : rows) {
+            y += 21;
+            loreLine(left, y, row.label, 14);
+            draw.text(left + loreWidth(row.label, 14) + 8, y, row.value, row.ink, 14);
+        }
+        return;
+    }
     Color panel = chrome::mix(chrome::ink, background, .24f);
     panel.a = opacity;
     chrome::cut(draw, box, panel, 4);
@@ -284,18 +300,20 @@ void UI::Impl::hud() {
     Rect hotbar = hudRect("hotbar", {(width - size * 9) / 2, height - size - 12, size * 9, size});
     int selected = std::clamp(game.state.get("selected_hotbar_index", 0).asInt(), 0, 8);
     const Rect tray{hotbar.x - 9, hotbar.y - 6, hotbar.w + 16, hotbar.h + 10};
-    chrome::plate(draw, tray, dim(background, 1.15f), outline);
-    for (float x : {tray.x + 2, tray.x + tray.w - 8})
-        chrome::stud(draw, x, tray.y + 24, outline);
+    if (!draw.retro()) {
+        chrome::plate(draw, tray, dim(background, 1.15f), outline);
+        for (float x : {tray.x + 2, tray.x + tray.w - 8})
+            chrome::stud(draw, x, tray.y + 24, outline);
+    }
     for (int i = 0; i < 9; ++i) {
         Rect box{hotbar.x + i * size, hotbar.y, size - 2, size - 2};
         const Json& item = game.state["inventory_slots"][i];
         slot(box, "hotbar", i, item, false);
-        if (selected == i) {
+        if (!draw.retro() && selected == i) {
             draw.rect({box.x + 13, box.y - 4, 18, 4}, brass);
             draw.rect({box.x + 17, box.y, 10, 2}, brass);
         }
-        if (!item.isObject())
+        if (!draw.retro() && !item.isObject())
             draw.text(box.x + 18, box.y + 14, std::to_string(i + 1), dim(outline, 1.18f), 13);
     }
     const Json& held = game.state["inventory_slots"][selected];

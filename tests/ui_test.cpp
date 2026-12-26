@@ -975,6 +975,22 @@ void settings(Fixture& f) {
     f.click({640, y + 243});
     check(f.context.settings["background"] == "#102030", "valid pasted theme color applies");
     f.paint("theme");
+    check(!f.renderer.retro(), "current theme is the default");
+    const auto width = f.renderer.textWidth("Prison Tool", 15);
+    f.click({640, y + 295});
+    saveSettings(settingsFile, f.context.settings);
+    f.context.settings = loadSettings(settingsFile);
+    std::filesystem::remove(settingsFile);
+    f.paint("retro-theme");
+    check(f.renderer.retro() && f.renderer.textWidth("Prison Tool", 15) != width,
+          "retro switches to the original font");
+    f.open("title");
+    f.paint("retro-title");
+    f.open("theme");
+    f.click({640, y + 295});
+    f.paint();
+    check(!f.renderer.retro() && f.renderer.textWidth("Prison Tool", 15) == width,
+          "switching back restores the current font");
 }
 
 void chatAndWorlds(Fixture& f) {
