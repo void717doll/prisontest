@@ -1257,7 +1257,7 @@ void Game::tickItems(double, int blocks, const Json& context) {
     const int level = context.isObject() ? context["enchants"]["hatchery"].asInt() : activeEnchantLevel("hatchery");
     const int tier = context.isObject() ? context["enchant_prestige"]["hatchery"].asInt() : enchantPrestige("hatchery");
     // carry thousandths so a level change only affects newly mined blocks.
-    const int bonus = 3 * std::clamp(level, 0, 20) * (10 + std::clamp(tier, 0, MaxEnchantPrestige));
+    const int bonus = 3 * std::clamp(level, 0, enchantCap("hatchery")) * (10 + std::clamp(tier, 0, MaxEnchantPrestige));
     for (auto& egg : state["pet_data"]["hatchery"])
         if (egg.isObject() && !egg.get("ready", false).asBool()) {
             const auto credit = std::int64_t(blocks) * bonus + egg.get("hatch_credit", 0).asInt();
